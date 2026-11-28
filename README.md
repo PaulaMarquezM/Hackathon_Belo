@@ -54,7 +54,7 @@ La última fila resuelve la diferencia entre la política del motor y el flujo d
 |---|---|---|
 | 0:00–0:30 | Resumen en la pantalla de inicio: "Gastaste 18% más; suscripciones USD 112 de USD 100". Se presenta el problema de delegar sin perder control. | 3 |
 | 0:30–1:00 | Se responden seis dilemas con botones. Cada respuesta se traduce a una regla legible, con su origen y su valor; todavía no se activa ninguna. | 2 |
-| 1:00–1:45 | Simulador sobre 90 días: pago directo 41, te pregunto 6 y no pago 2, con la lista de casos. Se ajusta una regla, se vuelve a simular y recién entonces se activan las reglas. | 2 + 1 |
+| 1:00–1:45 | Simulador sobre 90 días (110 pagos): pago directo 95, te pregunto 13 y no pago 2, con la lista de casos. Se ajusta una regla, se vuelve a simular y recién entonces se activan las reglas. | 2 + 1 |
 | 1:45–2:15 | Llegan USD 800: impuestos, fijos, colchón y USD 180 a USDC (tasa de referencia 3% anual, variable, con riesgo). El motor pregunta, se aprueba, Belo cotiza y la persona lo aprueba en la app de Belo (le llega una notificación); Belo ejecuta una conversión real de monto chico y aparece el recibo. | 3 + 1 + 4 |
 | 2:15–2:40 | Cobro duplicado: el agente de seguridad propone congelar la tarjeta, el motor pregunta y se aprueba (modo simulado: el MCP de Belo no expone tarjetas). | 3 + 4 |
 | 2:40–3:00 | Historial de recibos: qué pasó, por qué, cuánto y qué regla, de cada operación aprobada o frenada. Cierre: la IA propone, las reglas deciden y la persona confirma. | 4 |
