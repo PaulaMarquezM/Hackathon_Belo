@@ -1,5 +1,6 @@
 import { ArrowDownLeft, ChevronDown, Repeat2, ShieldAlert, Wallet } from "lucide-react";
 import type { ReactNode } from "react";
+import type { Propuesta } from "@/lib/contrato/types";
 import {
   calcularRepartoIngreso,
   calcularResumen,
@@ -58,7 +59,13 @@ function Detalle({
   );
 }
 
-export function Resumen({ datos }: { datos: DatosOperativos }) {
+export function Resumen({
+  datos,
+  onPropuestaPreparada,
+}: {
+  datos: DatosOperativos;
+  onPropuestaPreparada?: (propuesta: Propuesta) => void;
+}) {
   const resumen = calcularResumen(datos);
   const subs = detectarSuscripciones(datos);
   const semana = pagosSemanales(datos, "USD");
@@ -241,7 +248,7 @@ export function Resumen({ datos }: { datos: DatosOperativos }) {
                   El rendimiento es variable y tiene riesgo {reparto.tasa.riesgo}.
                 </p>
               )}
-              <PrepararPropuesta movimientoId={ingreso.id} />
+              <PrepararPropuesta movimientoId={ingreso.id} onPropuestaPreparada={onPropuestaPreparada} />
             </div>
           ) : (
             <p className="mt-2 text-sm text-slate-600">

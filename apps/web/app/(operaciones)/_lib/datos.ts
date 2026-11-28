@@ -11,6 +11,8 @@ export async function cargarDatosOperativos(): Promise<DatosOperativos> {
     process.env.BELO_MODE === "real"
       ? { ...datosDemo, saldos: [], tasas: [], precioUsdc: null, reglas: [] }
       : datosDemo;
+  const conservarReglasDemo =
+    process.env.BELO_MODE !== "real" && process.env.NEXT_PUBLIC_USE_MOCKS !== "false";
   const sinPermisos = { ...base, reglas: [] };
   try {
     const respuesta = await consultarReglas();
@@ -18,6 +20,7 @@ export async function cargarDatosOperativos(): Promise<DatosOperativos> {
     if (!respuesta.ok) return sinPermisos;
     const resultado = reglasResponseSchema.safeParse(await respuesta.json());
     if (!resultado.success) return sinPermisos;
+    if (!resultado.data.reglas.length && conservarReglasDemo) return base;
     return { ...base, reglas: resultado.data.reglas };
   } catch {
     return sinPermisos;

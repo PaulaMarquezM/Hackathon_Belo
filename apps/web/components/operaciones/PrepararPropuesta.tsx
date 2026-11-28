@@ -1,12 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { eventoResponseSchema } from "@/lib/contrato/schemas";
 import type { Propuesta } from "@/lib/contrato/types";
 
-export function PrepararPropuesta({ movimientoId }: { movimientoId: string }) {
-  const router = useRouter();
+export function PrepararPropuesta({
+  movimientoId,
+  onPropuestaPreparada,
+}: {
+  movimientoId: string;
+  onPropuestaPreparada?: (propuesta: Propuesta) => void;
+}) {
   const [propuesta, setPropuesta] = useState<Propuesta>();
   const [cargando, setCargando] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -22,8 +26,8 @@ export function PrepararPropuesta({ movimientoId }: { movimientoId: string }) {
       if (!r.ok) throw new Error();
       const { propuesta } = eventoResponseSchema.parse(await r.json());
       setPropuesta(propuesta);
-      if (!propuesta) setAviso("El ingreso ya no tiene una propuesta disponible.");
-      router.refresh();
+      if (propuesta) onPropuestaPreparada?.(propuesta);
+      else setAviso("El ingreso ya no tiene una propuesta disponible.");
     } catch {
       setAviso("No pudimos cargar la propuesta. Volvé a intentarlo.");
     } finally {

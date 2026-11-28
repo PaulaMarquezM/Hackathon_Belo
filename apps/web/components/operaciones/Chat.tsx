@@ -1,8 +1,8 @@
 "use client";
 
 import { ArrowUp, ChevronRight, MessageCircle } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { chatResponseSchema } from "@/lib/contrato/schemas";
 
 const preguntas = [
@@ -14,7 +14,13 @@ const preguntas = [
 ];
 type Turno = { pregunta: string; respuesta: string; fuentes: string[] };
 
-export function Chat({ movimientos = {} }: { movimientos?: Record<string, string> }) {
+export function Chat({
+  movimientos = {},
+  integrada = false,
+}: {
+  movimientos?: Record<string, string>;
+  integrada?: boolean;
+}) {
   const router = useRouter();
   const [mensaje, setMensaje] = useState("");
   const [turnos, setTurnos] = useState<Turno[]>([]);
@@ -37,6 +43,9 @@ export function Chat({ movimientos = {} }: { movimientos?: Record<string, string
       if (!r.ok) throw new Error();
       const respuesta = chatResponseSchema.parse(await r.json());
       setTurnos((anteriores) => [...anteriores, { pregunta, ...respuesta }]);
+      // La sesión de IA se contabiliza en una cookie httpOnly. Refrescamos sólo
+      // tras una respuesta exitosa para que CostoIA reciba el uso actualizado;
+      // no existe un efecto que pueda volver a disparar esta solicitud.
       router.refresh();
     } catch {
       setMensaje(pregunta);
@@ -117,7 +126,7 @@ export function Chat({ movimientos = {} }: { movimientos?: Record<string, string
           e.preventDefault();
           void enviar(mensaje);
         }}
-        className="sticky bottom-3 flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_2px_14px_rgba(15,23,42,0.12)]"
+        className={(integrada ? "" : "sticky bottom-3 ") + "flex items-center gap-2 rounded-full bg-white p-1.5 pl-4 shadow-[0_2px_14px_rgba(15,23,42,0.12)]"}
       >
         <input
           value={mensaje}

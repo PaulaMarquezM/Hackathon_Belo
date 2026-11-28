@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { orquestar } from "@belo/agentes/orquestar";
 import { procesarSolicitud } from "@/app/(operaciones)/_lib/rutas";
+import { registrarPropuestaOperativa } from "@/app/api/propuestas/_control";
 import { eventoRequestSchema, eventoResponseSchema } from "@/lib/contrato/schemas";
 
 export function POST(request: NextRequest) {
@@ -10,6 +11,7 @@ export function POST(request: NextRequest) {
     eventoResponseSchema,
     async (evento, datos, sesion) => {
       const { propuesta, alerta } = await orquestar({ evento }, datos, sesion);
+      if (propuesta) registrarPropuestaOperativa(propuesta);
       return { propuesta, alerta };
     },
   );
