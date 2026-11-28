@@ -41,6 +41,6 @@ Frase que aparece al final: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo 
 ## Antes de ensayar
 
 - **El paso 3 del simulador depende de Slice 1.** Mientras `/api/motor/simular` no exista, el simulador muestra el resultado de ejemplo (rotulado "Ejemplo") y **los números no cambian** al ajustar. Hay que ensayarlo con el endpoint real y anotar acá los números después del ajuste.
-- **Orden respecto del README:** el README dice que se confirman las reglas y después se simula. En la app se **simula primero y se activa al final**, para que nada quede activo sin haberlo probado. Hay que ajustar el texto del guion o avisar al presentador.
+- **Orden:** se **simula primero y se activa al final**, para que nada quede activo sin haberlo probado. El README ya lo dice así.
 - Abrir la demo en una pestaña limpia: las respuestas se guardan en la pestaña y una prueba anterior puede dejar otras opciones marcadas.
 - Comprobar en `GET /api/reglas` que quedaron exactamente estas 7 reglas antes del tramo de 1:45.
