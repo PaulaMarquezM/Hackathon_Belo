@@ -48,7 +48,7 @@ export function InicioControl({
   datos,
   usoIA,
 }: {
-  propuestaInicial: Propuesta;
+  propuestaInicial: Propuesta | null;
   decisionInicial: Decision | null;
   datos: DatosOperativos;
   usoIA: UsoIA;
@@ -98,7 +98,7 @@ export function InicioControl({
         <Resumen datos={datos} onPropuestaPreparada={recibirPropuesta} />
       </section>
 
-      <section aria-labelledby="propuesta-title" className="mt-5">
+      {propuesta && !datos.problemaHistorial && <section aria-labelledby="propuesta-title" className="mt-5">
         <div className="mb-2 flex items-center gap-2">
           <IconoCirculo icono={SlidersHorizontal} tono="ambar" />
           <div>
@@ -109,11 +109,11 @@ export function InicioControl({
         <PropuestaCard
           decisionInicial={decision?.propuestaId === propuesta.id ? decision : null}
           key={`${propuesta.id}-${versionPropuesta}`}
-          onNuevaPropuestaDemo={() => void generarNuevaPropuestaDemo()}
+          onNuevaPropuestaDemo={propuestaInicial ? () => void generarNuevaPropuestaDemo() : undefined}
           propuestaInicial={propuesta}
         />
         {errorPropuesta && <p className="mt-2 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{errorPropuesta}</p>}
-      </section>
+      </section>}
 
       <section aria-labelledby="chat-title" className="mt-5 rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <div className="mb-4 flex items-center gap-3">

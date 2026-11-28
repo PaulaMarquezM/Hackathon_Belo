@@ -275,7 +275,11 @@ export const proponerReglasRequestSchema = z.object({ respuestas: z.array(respue
 export const confirmarReglasRequestSchema = z.object({ reglas: z.array(reglaSchema) }).strict();
 export const reglasResponseSchema = z.object({ reglas: z.array(reglaSchema) }).strict();
 export const eventoRequestSchema = z.object({ tipo: z.enum(["ingreso", "cobro"]), movimientoId: idSchema }).strict();
-export const eventoResponseSchema = z.object({ propuesta: propuestaSchema.optional(), alerta: alertaSeguridadSchema.optional() }).strict();
+export const eventoResponseSchema = z.object({
+  propuesta: propuestaSchema.optional(),
+  alerta: alertaSeguridadSchema.optional(),
+  respuesta: textoLargoSchema.optional(),
+}).strict();
 export const orquestarRequestSchema = z.object({ mensaje: textoLargoSchema.optional(), evento: z.object({ tipo: textoCortoSchema, movimientoId: idSchema }).strict().optional() }).strict();
 export const orquestarResponseSchema = z.object({ agente: agenteIdSchema, propuesta: propuestaSchema.optional(), respuesta: textoLargoSchema.optional() }).strict();
 export const resumenResponseSchema = z.object({ saldos: z.array(saldoSchema), gastoSemanal: montoNoNegativoSchema, suscripciones: montoNoNegativoSchema, alertas: z.array(alertaSeguridadSchema) }).strict();

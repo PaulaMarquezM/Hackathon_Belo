@@ -86,7 +86,9 @@ export function Resumen({
   return (
     <div className="space-y-5">
       <section aria-label="Gastos y saldos" className={tarjeta + " !p-5"}>
-        <div className="flex items-center justify-between gap-4">
+        {datos.problemaHistorial ? (
+          <p role="status" className="text-sm text-slate-600">{datos.problemaHistorial.mensaje}</p>
+        ) : <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-medium text-slate-600">Gasto semanal en USD</h2>
             <p className="mt-1 text-[34px] font-bold leading-tight tracking-tight text-slate-900 tabular-nums">
@@ -109,7 +111,7 @@ export function Resumen({
               />
             ))}
           </div>
-        </div>
+        </div>}
         <div className="mt-4 border-t border-slate-100 pt-3">
           <div className="-mt-2 flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
@@ -125,7 +127,7 @@ export function Resumen({
             )}
           </div>
           {!resumen.saldos.length && (
-            <p className="text-sm text-slate-600">Pendientes de conexión con Belo.</p>
+            <p className="text-sm text-slate-600">{datos.saldosNoDisponibles ? "Saldos no disponibles." : "Sin saldos disponibles."}</p>
           )}
           <dl className="grid grid-cols-3 gap-2">
             {resumen.saldos.map((s) => (
@@ -138,7 +140,7 @@ export function Resumen({
         </div>
       </section>
 
-      <section aria-label="Suscripciones" className={tarjeta}>
+      {!datos.problemaHistorial && <section aria-label="Suscripciones" className={tarjeta}>
         <div className="flex items-center gap-3">
           <span className={circulo + " bg-[#F4EEFF] text-[#5300DA]"}>
             <Repeat2 className="h-5 w-5" aria-hidden="true" />
@@ -174,7 +176,7 @@ export function Resumen({
             </span>
           </p>
         ))}
-      </section>
+      </section>}
 
       {resumen.alertas.map((alerta) => {
         const movimiento = datos.movimientos.find((m) => m.id === alerta.movimientoId);

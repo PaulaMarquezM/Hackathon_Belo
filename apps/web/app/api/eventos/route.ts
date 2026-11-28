@@ -10,9 +10,10 @@ export function POST(request: NextRequest) {
     eventoRequestSchema,
     eventoResponseSchema,
     async (evento, datos, sesion) => {
-      const { propuesta, alerta } = await orquestar({ evento }, datos, sesion);
+      const { propuesta, alerta, respuesta } = await orquestar({ evento }, datos, sesion);
       const propuestaRegistrada = propuesta ? await registrarPropuestaOperativa(propuesta) : undefined;
       return {
+        respuesta,
         propuesta: propuestaRegistrada,
         alerta: alerta && propuestaRegistrada ? { ...alerta, propuesta: propuestaRegistrada } : alerta,
       };

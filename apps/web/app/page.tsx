@@ -10,9 +10,9 @@ export default async function HomePage() {
   const [datos, cookieStore, propuestaInicial] = await Promise.all([
     cargarDatosOperativos(),
     cookies(),
-    cargarPropuestaDemo(mockPropuestaIngreso),
+    process.env.BELO_MODE === "real" ? null : cargarPropuestaDemo(mockPropuestaIngreso),
   ]);
-  const decisionInicial = await cargarDecision(propuestaInicial.id);
+  const decisionInicial = propuestaInicial ? await cargarDecision(propuestaInicial.id) : null;
   const usoIA = resumirUsoIA(cookieStore.get(COOKIE_SESION_IA)?.value);
 
   return <InicioControl datos={datos} decisionInicial={decisionInicial} propuestaInicial={propuestaInicial} usoIA={usoIA} />;

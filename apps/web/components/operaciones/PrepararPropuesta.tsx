@@ -24,10 +24,10 @@ export function PrepararPropuesta({
         body: JSON.stringify({ tipo: "ingreso", movimientoId }),
       });
       if (!r.ok) throw new Error();
-      const { propuesta } = eventoResponseSchema.parse(await r.json());
+      const { propuesta, respuesta } = eventoResponseSchema.parse(await r.json());
       setPropuesta(propuesta);
       if (propuesta) onPropuestaPreparada?.(propuesta);
-      else setAviso("El ingreso ya no tiene una propuesta disponible.");
+      else setAviso(respuesta ?? "El ingreso ya no tiene una propuesta disponible.");
     } catch {
       setAviso("No pudimos cargar la propuesta. Volvé a intentarlo.");
     } finally {
