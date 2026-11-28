@@ -15,6 +15,14 @@ const clasesEstado: Record<Recibo["estado"], string> = {
   expirado: "bg-slate-100 text-slate-500",
 };
 
+const filtros: Array<{ id: "todos" | Recibo["estado"]; etiqueta: string }> = [
+  { id: "todos", etiqueta: "Todos" },
+  { id: "ejecutado", etiqueta: "Ejecutados" },
+  { id: "bloqueado", etiqueta: "Bloqueados" },
+  { id: "rechazado", etiqueta: "Rechazados" },
+  { id: "expirado", etiqueta: "Expirados" },
+];
+
 function dinero(monto: number, moneda: string) {
   if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
   return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
@@ -24,6 +32,7 @@ export function HistorialRecibos() {
   const router = useRouter();
   const [recibos, setRecibos] = useState<Recibo[]>([mockRecibo]);
   const [error, setError] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<"todos" | Recibo["estado"]>("todos");
 
   useEffect(() => {
     void fetch("/api/recibos", { cache: "no-store" })
@@ -35,12 +44,31 @@ export function HistorialRecibos() {
       .catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No pudimos cargar el historial."));
   }, []);
 
+  const recibosFiltrados = filtro === "todos" ? recibos : recibos.filter((recibo) => recibo.estado === filtro);
+
   return (
     <Pantalla onAtras={() => router.push("/")}>
       <Titulo bajada="Cada decisión queda clara y a mano." titulo="Tus recibos" />
       {error && <p className="rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{error}</p>}
+      <div aria-label="Filtrar recibos" className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist">
+        {filtros.map((opcion) => {
+          const seleccionada = filtro === opcion.id;
+          return (
+            <button
+              aria-pressed={seleccionada}
+              className={`min-h-11 shrink-0 rounded-full px-4 text-[13px] font-semibold transition ${seleccionada ? "bg-violeta text-white" : "bg-violeta-50 text-violeta hover:bg-violeta-100"}`}
+              key={opcion.id}
+              onClick={() => setFiltro(opcion.id)}
+              role="tab"
+              type="button"
+            >
+              {opcion.etiqueta}
+            </button>
+          );
+        })}
+      </div>
       <section aria-label="Historial de recibos" className="space-y-3">
-        {recibos.map((recibo) => (
+        {recibosFiltrados.map((recibo) => (
           <article className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]" key={recibo.id}>
             <div className="flex items-start gap-3">
               <IconoCirculo icono={ReceiptText} tono={recibo.estado === "ejecutado" ? "menta" : recibo.estado === "bloqueado" ? "rosa" : "ambar"} />
@@ -63,6 +91,12 @@ export function HistorialRecibos() {
             <IconoCirculo icono={ReceiptText} tono="violeta" grande />
             <p className="mt-3 text-[15px] font-semibold text-slate-900">Todavía no hay recibos</p>
             <p className="mt-1 text-[13px] text-slate-500">Cuando decidas sobre una operación, va a aparecer acá.</p>
+          </div>
+        )}
+        {!error && recibos.length > 0 && recibosFiltrados.length === 0 && (
+          <div className="rounded-2xl bg-white p-5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+            <p className="text-[15px] font-semibold text-slate-900">No hay recibos de este tipo</p>
+            <p className="mt-1 text-[13px] text-slate-500">Probá con otro filtro para ver tus decisiones.</p>
           </div>
         )}
       </section>

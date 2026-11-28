@@ -4,6 +4,7 @@ import {
   crearReciboDeterminista,
   evaluarYGuardar,
   guardarRecibo,
+  reabrirPropuestaExpirada,
   respuestaError,
   transicionarPropuesta,
 } from "@/app/api/propuestas/_control";
@@ -19,7 +20,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!propuesta) return respuestaError("No encontramos esa propuesta.", 404, "PROPUESTA_NO_ENCONTRADA");
 
     // Reevaluación #2: siempre ocurre justo antes de pedir una cotización.
-    const evaluacion = await evaluarYGuardar(request, propuesta, true);
+    const listaParaEvaluar = await reabrirPropuestaExpirada(propuesta);
+    const evaluacion = await evaluarYGuardar(request, listaParaEvaluar, true);
     if (evaluacion.decision.decision === "bloquear") {
       await guardarRecibo(
         evaluacion.propuesta.fuente,
