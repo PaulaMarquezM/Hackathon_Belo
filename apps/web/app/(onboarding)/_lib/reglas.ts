@@ -133,6 +133,26 @@ export function valorRegla(regla: Regla): string {
   }
 }
 
+/** Perfil de permisos en una frase, en la voz del agente. Prioriza las reglas que más pesan. */
+export function resumirPerfil(reglas: Regla[]): string {
+  const porTipo = new Map(reglas.map((r) => [r.tipo, r]));
+  const partes: string[] = [];
+  const pago = porTipo.get("max_por_pago");
+  if (pago?.tipo === "max_por_pago") partes.push(`pago solo hasta ${usd(pago.parametros.monto)}`);
+  const colchon = porTipo.get("saldo_minimo");
+  if (colchon?.tipo === "saldo_minimo") partes.push(`nunca dejo tu saldo bajo ${usd(colchon.parametros.monto)}`);
+  const inversion = porTipo.get("inversion_autorizada");
+  if (inversion?.tipo === "inversion_autorizada") {
+    const { productos, topeVolatiles } = inversion.parametros;
+    partes.push(topeVolatiles > 0 ? `invierto en ${productos.join(", ")} y hasta ${topeVolatiles}% en cripto` : `solo invierto en ${productos.join(", ")}`);
+  }
+  if (partes.length < 3 && porTipo.has("destinatario_nuevo")) partes.push("te pregunto antes de pagarle a alguien nuevo");
+
+  if (partes.length === 0) return reglas.length > 0 ? "Te pregunto según las reglas que elegiste." : "Sin reglas: todo te lo pregunto.";
+  const frase = partes.length === 1 ? partes[0] : `${partes.slice(0, -1).join(", ")} y ${partes.at(-1)}`;
+  return `${frase.charAt(0).toUpperCase()}${frase.slice(1)}.`;
+}
+
 /** Valores para elegir con un toque en la hoja de ajuste. */
 export function opcionesRapidas(regla: Regla): number[] {
   switch (regla.tipo) {

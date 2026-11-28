@@ -4,7 +4,7 @@ import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { describirRegla, valorRegla } from "@/app/(onboarding)/_lib/reglas";
+import { describirRegla, resumirPerfil, valorRegla } from "@/app/(onboarding)/_lib/reglas";
 import type { BorradorReglas, Dilema, Regla, RespuestaDilema } from "@/lib/contrato/types";
 
 import { type Simulacion, cargarDilemas, confirmarReglas, proponerReglas, simular } from "./api";
@@ -220,7 +220,8 @@ export function FlujoOnboarding() {
           <Check className="h-10 w-10" strokeWidth={3} />
         </span>
         <h1 className="mt-6 text-[26px] font-bold text-slate-900">¡Listo!</h1>
-        <p className="mt-1.5 text-[15px] text-slate-500">Tus {reglas.length} reglas están activas.<br />Cada pago igual lo aprobás vos.</p>
+        <p className="mt-3 max-w-xs text-lg font-semibold leading-snug text-violeta">{resumirPerfil(reglas)}</p>
+        <p className="mt-2 text-[15px] text-slate-500">{reglas.length} {reglas.length === 1 ? "regla activa" : "reglas activas"}. Los movimientos reales igual los confirmás en Belo.</p>
       </div>
       <ul className="mt-8 flex flex-col gap-2">
         {reglas.map((regla) => (

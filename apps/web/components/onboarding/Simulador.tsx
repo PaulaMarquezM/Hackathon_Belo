@@ -50,6 +50,7 @@ export function Simulador({ resultado, anterior, reglas }: Props) {
           ))}
         </ul>
       </div>
+      <p className="-mt-3 text-center text-xs text-slate-400">Con datos simulados. No garantiza lo que pase después.</p>
 
       <div>
         <div className="mb-3 flex items-center justify-between">
