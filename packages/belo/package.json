@@ -7,9 +7,12 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./seed": "./src/mock/seed.ts"
+    "./seed": "./src/mock/seed.ts",
+    "./real/servidor": "./src/real/servidor.ts"
   },
   "dependencies": {
-    "@belo/motor": "workspace:*"
+    "@belo/motor": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.24.0",
+    "zod": "^3.24.1"
   }
 }
