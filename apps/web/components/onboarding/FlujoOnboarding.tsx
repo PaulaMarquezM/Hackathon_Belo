@@ -49,6 +49,12 @@ export function FlujoOnboarding() {
 
   const huella = JSON.stringify(reglas.map((r) => [r.id, r.parametros]));
   const reglaEditada = reglas.find((r) => r.id === editando) ?? null;
+  // La explicación del borrador nombra el valor original: si lo cambiaste, ya no aplica.
+  const original = borrador?.reglas.find((r) => r.id === editando);
+  const porque =
+    reglaEditada && original && JSON.stringify(original.parametros) === JSON.stringify(reglaEditada.parametros)
+      ? borrador?.explicaciones.find((e) => e.reglaId === reglaEditada.id)?.texto
+      : undefined;
 
   async function irAReglas(respuestasFinales: Record<string, string>) {
     setCargando("proponer");
@@ -112,6 +118,7 @@ export function FlujoOnboarding() {
   const hoja = (
     <HojaRegla
       regla={reglaEditada}
+      porque={porque}
       onCambiar={(nueva) => setReglas((actuales) => actuales.map((r) => (r.id === nueva.id ? nueva : r)))}
       onQuitar={(quitada) => {
         const restantes = reglas.filter((r) => r.id !== quitada.id);
@@ -183,10 +190,10 @@ export function FlujoOnboarding() {
         <Titulo
           titulo="Así habría actuado"
           bajada="Tus últimos 90 días, sin mover plata."
-          extra={simulacion.deEjemplo && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">Ejemplo</span>}
         />
 
-        <div className="-mx-5 mb-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        {/* Tus reglas en dos columnas: el valor arriba y en negrita, el nombre abajo. Tocá una para cambiarla. */}
+        <div className="mb-5 grid grid-cols-2 gap-2">
           {reglas.map((regla) => {
             const Icono = ICONO_REGLA[regla.tipo];
             return (
@@ -194,11 +201,15 @@ export function FlujoOnboarding() {
                 key={regla.id}
                 type="button"
                 onClick={() => setEditando(regla.id)}
-                className="flex shrink-0 items-center gap-1.5 rounded-full bg-white py-2 pl-2.5 pr-3.5 text-sm shadow-[0_1px_3px_rgba(15,23,42,0.08)] active:scale-95"
+                className="flex items-center gap-2.5 rounded-2xl bg-white p-3 text-left shadow-[0_1px_3px_rgba(15,23,42,0.06)] active:scale-[0.98]"
               >
-                <Icono className="h-4 w-4 text-violeta" />
-                <span className="text-slate-500">{describirRegla(regla).titulo}</span>
-                <span className="font-semibold text-slate-900">{valorRegla(regla)}</span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violeta-50 text-violeta">
+                  <Icono className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-bold leading-tight text-slate-900">{valorRegla(regla)}</span>
+                  <span className="mt-0.5 block text-xs leading-snug text-slate-500">{describirRegla(regla).titulo}</span>
+                </span>
               </button>
             );
           })}
@@ -237,7 +248,7 @@ export function FlujoOnboarding() {
 function FilaRegla({ regla, onTocar }: { regla: Regla; onTocar?: () => void }) {
   const { titulo, detalle: completo, efecto } = describirRegla(regla);
   // Con el valor a la derecha, el subtítulo solo dice qué hace.
-  const detalle = onTocar ? (efecto === "frena" ? "Lo freno" : "Te pregunto") : completo;
+  const detalle = onTocar ? (efecto === "frena" ? "No lo pago" : "Te pregunto") : completo;
   const contenido = (
     <>
       <IconoCirculo icono={ICONO_REGLA[regla.tipo]} />

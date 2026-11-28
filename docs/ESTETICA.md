@@ -13,7 +13,7 @@ Tomados del logo de belo.app. Están en `apps/web/tailwind.config.ts`.
 | Color principal: botones, selección, links, íconos | `violeta` | `#5300DA` |
 | Hover o pulsado del principal | `violeta-700` | `#4300B2` |
 | Fondo de íconos y pastillas suaves | `violeta-50` / `violeta-100` | `#F4EEFF` / `#E7DBFF` |
-| Acento positivo: "Recomendado", "Pagaría solo" | `menta-50` + `menta-800` | `#E5FFF7` / `#007A55` |
+| Acento positivo: "Recomendado", "Pago directo" | `menta-50` + `menta-800` | `#E5FFF7` / `#007A55` |
 | Fondo de pantalla | `fondo` | `#FAFAFA` |
 | Tarjetas | `bg-white` | `#FFFFFF` |
 | Texto principal / secundario | `text-slate-900` / `text-slate-500` | |
@@ -22,9 +22,9 @@ Colores de decisión (siempre los mismos en toda la app):
 
 | Decisión | Texto | Color |
 | --- | --- | --- |
-| permitir | "Pagaría solo" / "Pagado" | menta (`#00D99A` en gráficas) |
-| preguntar | "Te preguntaría" / "Esperando tu OK" | ámbar (`amber-50` + `amber-700`, `#F5A524`) |
-| bloquear | "Lo frenaría" / "Frenado" | rosa (`rose-50` + `rose-600`, `#F43F5E`) |
+| permitir | "Pago directo" / "Pagado" | menta (`#00D99A` en gráficas) |
+| preguntar | "Te pregunto" / "Esperando tu OK" | ámbar (`amber-50` + `amber-700`, `#F5A524`) |
+| bloquear | "No pago" / "Frenado" | rosa (`rose-50` + `rose-600`, `#F43F5E`) |
 
 **No usar:** verde esmeralda, botones negros (`slate-900`), fondos de color fuerte de pantalla completa, degradados de color ni bordes grises marcados en las tarjetas. La menta **nunca** se usa como color de texto sobre blanco: no se lee.
 
@@ -43,7 +43,7 @@ Usen `Pantalla` de `components/onboarding/ui.tsx`:
 
 ```
 ┌─────────────────────────────┐
-│ <   ━━━━ ━━━ ━━━      Demo  │  ← flecha atrás, pasos opcionales, etiqueta Demo
+│ <   ━━━━ ━━━ ━━━            │  ← flecha atrás y pasos opcionales
 │                             │
 │ (ícono en círculo)          │  ← opcional, 64 px, violeta-50
 │ Título corto                │  ← 26 px bold
@@ -95,7 +95,7 @@ Usen `Pantalla` de `components/onboarding/ui.tsx`:
 - Primero la pregunta o la acción, después el ejemplo: "¿Hasta cuánto pago sin preguntarte?" / "Ej.: un proveedor te cobra USD 250."
 - Con números, no con conceptos: "Más de USD 100, te pregunto" y no "Se aplicará un umbral de aprobación".
 - Nada de jerga técnica ni de IA: no "regla 3 activada", no "el modelo determinó". Decí qué pasó y por qué en una frase.
-- Lo simulado se marca siempre con una pastilla gris pequeña ("Demo", "Ejemplo"), no con párrafos de aviso.
+- Sin pastillas "Demo" ni "Ejemplo". Si algo es simulado, se dice en una sola línea gris donde importa (ej.: "Con datos simulados." debajo del gráfico), no con avisos.
 - Botones con verbos cortos: "Continuar", "Probar con mis pagos", "Activar reglas", "Aprobar", "Rechazar".
 
 ## 7. Checklist antes de abrir un PR con pantallas
@@ -106,4 +106,4 @@ Usen `Pantalla` de `components/onboarding/ui.tsx`:
 - [ ] Todo se ajusta con toques; no hay `<input type="number">`.
 - [ ] Hay flecha `<` para volver y una sola acción principal abajo.
 - [ ] Los íconos son de lucide dentro de `IconoCirculo`.
-- [ ] Lo simulado tiene su pastilla "Demo" o "Ejemplo".
+- [ ] No hay pastillas "Demo" ni "Ejemplo".

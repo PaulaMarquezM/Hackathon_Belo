@@ -33,7 +33,7 @@ Frase que aparece al final: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo 
 4. Tocar **Probar con mis pagos**.
 
 **1:00–1:45 · Simulador**
-1. Mostrar la dona: **41 pagaría solo, 6 te preguntaría, 2 lo frenaría** sobre 90 días.
+1. Mostrar la dona: **41 pago directo, 6 te pregunto, 2 no pago** sobre 90 días.
 2. Tocar un caso frenado (por ejemplo "Compra de equipo, USD 900") para mostrar el porqué y qué regla lo frenó.
 3. **Ajuste:** tocar la pastilla **Pagos grandes · USD 100**, elegir **USD 300** y tocar **Listo**. La simulación se recalcula sola y los números viejos quedan tachados al lado.
 4. Tocar **Activar reglas** y mostrar la pantalla de **¡Listo!** con la frase de una línea.
