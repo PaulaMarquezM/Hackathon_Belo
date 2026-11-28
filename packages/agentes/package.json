@@ -1,0 +1,27 @@
+{
+  "name": "@belo/agentes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./ia": "./ia.ts",
+    "./calculos": "./calculos.ts",
+    "./fixtures": "./fixtures.ts",
+    "./orquestar": "./orquestar.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.118",
+    "ai": "^7.0.173",
+    "server-only": "^0.0.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
