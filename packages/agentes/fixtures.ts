@@ -100,3 +100,32 @@ export const datosDemo: DatosOperativos = {
 export const mockResumen = calcularResumen(datosDemo);
 export const mockPropuestaIngreso = propuestaDeIngreso(ingresoDemo, datosDemo)!;
 export const mockRespuestaChat = responderPregunta("gasto_semanal", datosDemo);
+
+// ── Datos de la app: el seed de Slice 1 ────────────────────────────────────────
+// La foto de arriba queda solo para las pruebas unitarias de este paquete. La app,
+// el resumen, el chat y la propuesta de ingreso usan el mismo historial que el motor
+// y el simulador, así todas las pantallas cuentan la misma historia.
+import { detectarAlertas } from "@belo/motor";
+import { SEED_IDS, seedMovimientos, seedReglas, seedSaldos, seedTasas } from "../belo/src/mock/seed";
+
+const corteSeed = "2026-11-28T16:00:00.000Z";
+const movimientosSeed = [...seedMovimientos];
+
+export const ingresoSeed: Movimiento = movimientosSeed.find((m) => m.id === SEED_IDS.ingreso800)!;
+
+export const datosSeed: DatosOperativos = {
+  al: corteSeed,
+  reglas: [...seedReglas],
+  saldos: [...seedSaldos],
+  movimientos: movimientosSeed,
+  alertas: detectarAlertas(movimientosSeed, { ahora: new Date(corteSeed) }),
+  tasas: [...seedTasas],
+  // 20% de impuestos y USD 460 de gastos fijos que cubre este ingreso → excedente de USD 180.
+  presupuesto: { porcentajeImpuestos: 20, gastosFijosUsd: 460 },
+  precioUsdc: { referenciaUsd: 1, compraUsd: 1.01 },
+};
+
+export const mockResumenSeed = calcularResumen(datosSeed);
+export const mockPropuestaIngresoSeed = propuestaDeIngreso(ingresoSeed, datosSeed)!;
+export const mockRespuestaChatSeed = responderPregunta("gasto_semanal", datosSeed);
+export const mockAlertaDuplicadoSeed: AlertaSeguridad = datosSeed.alertas.find((a) => a.tipo === "duplicado")!;

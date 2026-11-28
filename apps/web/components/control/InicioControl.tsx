@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart3, ChevronRight, MessageCircle, ReceiptText, SlidersHorizontal } from "lucide-react";
+import { BarChart3, ChevronRight, MessageCircle, ReceiptText, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { DatosOperativos } from "@belo/agentes/calculos";
@@ -12,7 +12,7 @@ import { Chat } from "@/components/operaciones/Chat";
 import { CostoIA } from "@/components/operaciones/CostoIA";
 import { Resumen } from "@/components/operaciones/Resumen";
 import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
-import type { Propuesta } from "@/lib/contrato/types";
+import type { Decision, Propuesta } from "@/lib/contrato/types";
 
 type UsoIA = ReturnType<typeof resumirUsoIA>;
 
@@ -44,15 +44,19 @@ function EnlaceInicio({
 
 export function InicioControl({
   propuestaInicial,
+  decisionInicial,
   datos,
   usoIA,
 }: {
   propuestaInicial: Propuesta;
+  decisionInicial: Decision | null;
   datos: DatosOperativos;
   usoIA: UsoIA;
 }) {
   const [propuesta, setPropuesta] = useState(propuestaInicial);
+  const [decision, setDecision] = useState(decisionInicial);
   const [versionPropuesta, setVersionPropuesta] = useState(0);
+  const [errorPropuesta, setErrorPropuesta] = useState<string | null>(null);
   const movimientos = useMemo(
     () =>
       Object.fromEntries(
@@ -65,8 +69,22 @@ export function InicioControl({
   );
 
   function recibirPropuesta(propuestaPreparada: Propuesta) {
+    setErrorPropuesta(null);
     setPropuesta(propuestaPreparada);
+    setDecision(null);
     setVersionPropuesta((versionActual) => versionActual + 1);
+  }
+
+  async function generarNuevaPropuestaDemo() {
+    setErrorPropuesta(null);
+    try {
+      const respuesta = await fetch("/api/propuestas/demo", { method: "POST" });
+      const datos = (await respuesta.json().catch(() => ({}))) as { propuesta?: Propuesta; error?: string };
+      if (!respuesta.ok || !datos.propuesta) throw new Error(datos.error ?? "No pudimos crear una nueva propuesta.");
+      recibirPropuesta(datos.propuesta);
+    } catch (error) {
+      setErrorPropuesta(error instanceof Error ? error.message : "No pudimos crear una nueva propuesta.");
+    }
   }
 
   return (
@@ -88,7 +106,13 @@ export function InicioControl({
             <p className="text-[13px] text-slate-500">La propuesta se revisa antes de mover dinero.</p>
           </div>
         </div>
-        <PropuestaCard key={`${propuesta.id}-${versionPropuesta}`} propuestaInicial={propuesta} />
+        <PropuestaCard
+          decisionInicial={decision?.propuestaId === propuesta.id ? decision : null}
+          key={`${propuesta.id}-${versionPropuesta}`}
+          onNuevaPropuestaDemo={() => void generarNuevaPropuestaDemo()}
+          propuestaInicial={propuesta}
+        />
+        {errorPropuesta && <p className="mt-2 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{errorPropuesta}</p>}
       </section>
 
       <section aria-labelledby="chat-title" className="mt-5 rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
@@ -96,7 +120,7 @@ export function InicioControl({
           <IconoCirculo icono={MessageCircle} />
           <div>
             <h2 className="text-[15px] font-semibold text-slate-900" id="chat-title">Preguntale a tu analista</h2>
-            <p className="text-[13px] text-slate-500">Responde con tus movimientos de demo.</p>
+            <p className="text-[13px] text-slate-500">Responde según tus movimientos.</p>
           </div>
         </div>
         <Chat integrada movimientos={movimientos} />
@@ -109,6 +133,7 @@ export function InicioControl({
       <section className="mt-5 space-y-2" aria-label="Más opciones">
         <EnlaceInicio bajada="Reglas que cuidan tus movimientos" href="/onboarding" icono={SlidersHorizontal} titulo="Configurar permisos" />
         <EnlaceInicio bajada="Probá tus reglas con 90 días" href="/onboarding" icono={BarChart3} titulo="Simular tus reglas" />
+        <EnlaceInicio bajada="Probá las garantías del motor" href="/nucleo" icono={ShieldCheck} titulo="Modo ataque" />
         <EnlaceInicio bajada="Decisiones y comprobantes guardados" href="/control" icono={ReceiptText} titulo="Ver recibos" />
       </section>
     </Pantalla>

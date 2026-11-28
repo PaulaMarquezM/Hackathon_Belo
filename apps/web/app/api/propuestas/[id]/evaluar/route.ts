@@ -2,7 +2,7 @@ import {
   cargarPropuesta,
   crearReciboDeterminista,
   evaluarYGuardar,
-  guardarRecibo,
+  guardarReciboSiNoExiste,
   reabrirPropuestaExpirada,
   respuestaError,
 } from "@/app/api/propuestas/_control";
@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const listaParaEvaluar = await reabrirPropuestaExpirada(propuesta);
     const resultado = await evaluarYGuardar(request, listaParaEvaluar, false);
     if (resultado.decision.decision === "bloquear") {
-      await guardarRecibo(
+      await guardarReciboSiNoExiste(
         resultado.propuesta.fuente,
         crearReciboDeterminista(resultado.propuesta.dato, resultado.decision, "bloqueado", null),
       );

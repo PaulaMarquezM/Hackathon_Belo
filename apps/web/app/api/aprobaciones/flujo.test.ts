@@ -1,5 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const { evaluarMotor } = vi.hoisted(() => ({ evaluarMotor: vi.fn() }));
+
+vi.mock("@belo/motor", async () => {
+  const actual = await vi.importActual<typeof import("@belo/motor")>("@belo/motor");
+  return { ...actual, evaluar: evaluarMotor };
+});
+
+// Cinturón y tiradores: aun con .env.local presente, esta suite no puede abrir
+// una conexión a Supabase ni tocar la propuesta demo compartida.
+vi.mock("@/lib/supabase/server", () => ({
+  createSupabaseServerClient: () => {
+    throw new Error("Supabase está deshabilitado para flujo.test.ts");
+  },
+}));
+
+import { estadoMock, reiniciarMock } from "@belo/belo";
 import { POST as confirmarAprobacion } from "@/app/api/aprobaciones/[id]/confirmar/route";
 import { POST as ejecutarAprobacion } from "@/app/api/aprobaciones/[id]/ejecutar/route";
 import { POST as iniciarAprobacion } from "@/app/api/aprobaciones/[id]/iniciar/route";
@@ -27,6 +43,7 @@ beforeEach(() => {
   estado.cotizaciones.clear();
   estado.aprobadores.clear();
   estado.recibos.clear();
+  reiniciarMock();
   // Estas pruebas ejercitan exclusivamente el fallback de Slice 4.
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
@@ -44,6 +61,8 @@ afterEach(() => {
   aprobadoresPrevios.forEach((valor, id) => estado.aprobadores.set(id, valor));
   estado.recibos.clear();
   recibosPrevios.forEach((valor, id) => estado.recibos.set(id, valor));
+  reiniciarMock();
+  evaluarMotor.mockReset();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -66,7 +85,7 @@ function resultadoMotor(decision: DecisionMotor): ResultadoEvaluacion {
 }
 
 function usarMotor(decision: DecisionMotor) {
-  vi.stubGlobal("fetch", vi.fn(async () => Response.json(resultadoMotor(decision))));
+  evaluarMotor.mockReturnValue(resultadoMotor(decision));
 }
 
 async function iniciar(propuesta: Propuesta) {
@@ -195,7 +214,10 @@ describe("flujo de cotización mock", () => {
     estado.propuestas.set(propuesta.id, propuesta);
     usarMotor("preguntar");
     const { cotizacion } = await iniciar(propuesta);
-    guardarCotizacionMock({ ...estado.cotizaciones.get(cotizacion.id)!, expiraEn: "2020-01-01T00:00:00.000Z" });
+    estadoMock().cotizaciones.set(cotizacion.id, {
+      ...estadoMock().cotizaciones.get(cotizacion.id)!,
+      expiraEn: "2020-01-01T00:00:00.000Z",
+    });
 
     const respuesta = await confirmar(cotizacion.id, "confirmar");
 

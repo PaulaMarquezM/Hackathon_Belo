@@ -1,0 +1,24 @@
+{
+  "name": "@belo/belo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./seed": "./src/mock/seed.ts",
+    "./real/servidor": "./src/real/servidor.ts"
+  },
+  "dependencies": {
+    "@belo/motor": "workspace:*",
+    "@modelcontextprotocol/sdk": "^1.24.0",
+    "zod": "^3.24.1"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

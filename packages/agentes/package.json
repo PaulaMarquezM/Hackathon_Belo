@@ -16,7 +16,8 @@
     "@ai-sdk/openai": "^4.0.118",
     "ai": "^7.0.173",
     "server-only": "^0.0.1",
-    "zod": "^3.25.76"
+    "zod": "^3.25.76",
+    "@belo/motor": "workspace:*"
   },
   "devDependencies": {
     "vitest": "^4.0.0"

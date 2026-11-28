@@ -6,6 +6,7 @@ import { CheckCircle2, Clock3, Landmark, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { BotonPrincipal, IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
+import { decisionCopy, nombreRegla } from "@/components/control/decisionCopy";
 import { TimelineAprobacion } from "@/components/control/TimelineAprobacion";
 import type { CotizacionOperacion, Decision, Propuesta } from "@/lib/contrato/types";
 
@@ -37,10 +38,6 @@ function segundosRestantes(expiraEn: string, ahora: number) {
 function tiempoRestante(segundos: number) {
   const minutos = Math.floor(segundos / 60);
   return `${String(minutos).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`;
-}
-
-function nombreRegla(id: string) {
-  return id.replace(/^regla[-_]?/i, "").replaceAll("_", " ").replaceAll("-", " ");
 }
 
 async function cargarEstado(id: string) {
@@ -95,8 +92,8 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
     try {
       const ruta = accion === "ejecutar" ? "ejecutar" : "confirmar";
       const cuerpo = accion === "ejecutar"
-        ? { aprobadoPor: "Persona demo" }
-        : { accion, aprobadoPor: "Persona demo" };
+        ? { aprobadoPor: "Vos" }
+        : { accion, aprobadoPor: "Vos" };
       const respuesta = await fetch(`/api/aprobaciones/${cotizacionId}/${ruta}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -105,8 +102,12 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       const datos = (await respuesta.json().catch(() => ({}))) as { cotizacion?: CotizacionOperacion; recibo?: { id: string }; error?: string };
       if (!respuesta.ok) throw new Error(datos.error ?? "No pudimos completar la acción.");
       if (datos.cotizacion && estado) setEstado({ ...estado, cotizacion: datos.cotizacion });
-      if (datos.recibo) setMensaje("Listo. Guardamos el recibo de esta operación.");
-      else await refrescar();
+      if (datos.recibo) {
+        setMensaje("Listo. Guardamos el recibo de esta operación.");
+        // Ejecutar devuelve el recibo y movimiento; la fuente de verdad del
+        // token sigue siendo Belo. La releemos para ocultar el botón usado.
+        await refrescar();
+      } else await refrescar();
     } catch (error) {
       setMensaje(error instanceof Error ? error.message : "No pudimos completar la acción.");
     } finally {
@@ -141,7 +142,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       const inicio = await fetch(`/api/aprobaciones/${actual.propuesta.id}/iniciar`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ aprobadoPor: "Persona demo" }),
+        body: JSON.stringify({ aprobadoPor: "Vos" }),
       });
       const datosInicio = (await inicio.json().catch(() => ({}))) as {
         cotizacion?: { approvalUrl?: string };
@@ -183,7 +184,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
     <BotonPrincipal disabled={ocupado} onClick={() => void enviar("confirmar")}>
       {ocupado ? "Preparando…" : esBeloReal ? "Aprobar en Belo" : "Confirmar operación"}
     </BotonPrincipal>
-  ) : confirmada ? (
+  ) : confirmada && !esBeloReal ? (
     <BotonPrincipal disabled={ocupado} onClick={() => void enviar("ejecutar")}>
       {ocupado ? "Ejecutando…" : "Ejecutar operación"}
     </BotonPrincipal>
@@ -210,12 +211,12 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
           <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Vence</dt><dd className="text-right font-semibold text-slate-900">{new Date(cotizacion.expiraEn).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
           {pendiente && <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Quedan</dt><dd aria-live="polite" className={`font-bold tabular-nums ${vencida ? "text-rose-600" : "text-violeta"}`}>{tiempoRestante(restantes)}</dd></div>}
         </dl>
-        <TimelineAprobacion estado={vencida ? "expirada" : cotizacion.estado} />
+        <TimelineAprobacion decision={estado.decision?.decision} estado={vencida ? "expirada" : cotizacion.estado} />
       </section>
 
       {estado.decision && (
         <section aria-label="Motivo de la decisión" className="mt-4 rounded-2xl bg-amber-50 p-4 text-[13px] leading-5 text-slate-700">
-          <p className="font-semibold text-slate-900">¿Por qué te pedimos confirmación?</p>
+          <p className="font-semibold text-slate-900">{decisionCopy[estado.decision.decision].etiqueta}</p>
           <p className="mt-1">{estado.decision.explicacion}</p>
           <p className="mt-2 text-slate-600">
             Reglas aplicadas: {estado.decision.reglasAplicadas.length ? estado.decision.reglasAplicadas.map(nombreRegla).join(", ") : "sin regla adicional"}.
@@ -232,6 +233,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       )}
       {pendiente && esBeloReal && <p className="mt-4 text-center text-[13px] leading-5 text-slate-500">Al tocar aprobar, confirmala en Belo. Esta página se actualiza sola.</p>}
       {vencida && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">La cotización venció. Pedí una nueva para volver a revisarla antes de confirmar.</p>}
+      {confirmada && esBeloReal && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-5 text-amber-700">Belo termina la operación desde su app. Esta pantalla se actualiza sola.</p>}
       {!vencida && cotizacion.estado !== "pendiente" && !confirmada && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">Esta cotización terminó como {textoEstado(cotizacion.estado).toLowerCase()}. El recibo quedó en tu historial.</p>}
 
       <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta" href="/control">Ver recibos</Link>

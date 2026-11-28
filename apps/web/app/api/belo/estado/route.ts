@@ -1,10 +1,13 @@
+import { modoBelo } from "@belo/belo";
+import { estaConectado } from "@belo/belo/real/servidor";
+
 import { beloEstadoResponseSchema } from "@/lib/contrato/schemas";
 
-/**
- * Placeholder de Slice 1. Mantiene la navegación operativa en modo mock hasta
- * que el flujo OAuth real reemplace este handler.
- */
-export function GET() {
-  const modo = process.env.BELO_MODE === "real" ? "real" : "mock";
-  return Response.json(beloEstadoResponseSchema.parse({ modo, conectado: false }));
+export const dynamic = "force-dynamic";
+
+/** { modo, conectado } para el distintivo "Belo real" / "Simulado" y el botón "Conectar Belo". */
+export function GET(request: Request) {
+  const modo = modoBelo();
+  const conectado = modo === "real" ? estaConectado(request) : false;
+  return Response.json(beloEstadoResponseSchema.parse({ modo, conectado }));
 }
