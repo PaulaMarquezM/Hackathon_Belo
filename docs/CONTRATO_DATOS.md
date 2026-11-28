@@ -4,7 +4,9 @@
 
 Este contrato permite que las cuatro personas construyan en paralelo. Cada slice programa contra estos tipos, endpoints y mocks, nunca contra la implementación interna de otro.
 
-Ver también: [ARQUITECTURA.md](ARQUITECTURA.md) para propiedad de carpetas y [WORKFLOW_EQUIPO.md](WORKFLOW_EQUIPO.md) para congelamiento, ramas y merges.
+Ver también: [ARQUITECTURA.md](ARQUITECTURA.md) para propiedad de carpetas, [WORKFLOW_EQUIPO.md](WORKFLOW_EQUIPO.md) para congelamiento, ramas y merges, y [MCP_BELO.md](MCP_BELO.md) para el MCP real de Belo.
+
+> **Cambio v2 (MCP real de Belo):** las secciones 4, 5, 6, 7 y 8 incluyen los ajustes para usar el MCP real. Slice 4 los aplica en types.ts, schemas.ts y mocks.ts en un commit propio y avisa en el chat. El resto del contrato no cambia.
 
 ---
 
@@ -241,7 +243,7 @@ export interface ResultadoSimulacion {
 }
 ~~~
 
-**Dueño de escritura de Movimiento:** Slice 1 mantiene seed.json y la capa de repositorio de Belo Mock. El único camino que agrega un movimiento de salida después del seed es transaction.approve del Mock. Slice 3 puede leer y resumir; Slice 4 puede desencadenar el adapter, pero no escribir directamente en movimientos.
+**Dueño de escritura de Movimiento:** Slice 1 mantiene seed.json y la capa de repositorio del Belo Mock. En modo mock, el único camino que agrega un movimiento de salida después del seed es transaction.approve del Mock. En modo real, los movimientos los crea Belo al ejecutar; el adapter solo los lee y no se copian a Supabase. Slice 3 puede leer y resumir; Slice 4 puede desencadenar el adapter, pero no escribir directamente en movimientos.
 
 ## 4. Decisión, cotización temporal y recibo
 
@@ -272,9 +274,11 @@ export interface CotizacionOperacion {
   moneda: Moneda;
   comision: number;
   estado: EstadoCotizacion;
-  approvalUrl: string;
+  approvalUrl: string;      // real: link de Belo · mock: /aprobar/[token]
   expiraEn: string;
   creadaEn: string;
+  origen: "belo" | "mock"; // v2: de qué adapter salió
+  idExterno: string | null; // v2: id de la cotización en Belo; null en mock
 }
 
 export interface Recibo {
@@ -291,15 +295,17 @@ export interface Recibo {
 }
 ~~~
 
-**Dueño de escritura de Decision, CotizacionOperacion y Recibo:** Slice 4. El motor devuelve un objeto sin efectos; Slice 4 lo persiste como Decision. Belo Mock mantiene la cotización temporal en su adapter y la expone a Slice 4. La creación del Recibo usa números y estados del motor/mock, no una cifra inventada por IA.
+**Dueño de escritura de Decision, CotizacionOperacion y Recibo:** Slice 4. El motor devuelve un objeto sin efectos; Slice 4 lo persiste como Decision. El adapter de Belo (real o mock) mantiene la cotización temporal y la expone a Slice 4; en modo real, el estado lo determina Belo. La creación del Recibo usa números y estados del motor/mock, no una cifra inventada por IA.
 
-## 5. Respuestas exactas de las siete herramientas MCP
+## 5. Operaciones de dominio del adapter de Belo
 
-Las herramientas se exponen por POST /api/mcp con transporte MCP del SDK. Las interfaces siguientes describen el resultado de dominio que se serializa en content estructurado. El nombre de herramienta se conserva aunque el Mock implemente internamente adaptadores auxiliares.
+> **v2:** estos nombres (auth.sign_in, account.balances, …) ya no son herramientas MCP públicas: son las **operaciones de dominio** que expone `BeloAdapter` en packages/belo. El adapter real las traduce a las herramientas reales del MCP de Belo (inventario en [MCP_BELO.md §7](MCP_BELO.md)); el adapter mock las implementa con el seed. Exponer el mock por POST /api/mcp queda como P1.
+>
+> Diferencias en modo real: auth.sign_in es el OAuth de Belo; account.yields sale del seed (Belo no documenta tasas); card.manage solo existe en mock; transaction.approve **no se llama**, porque Belo ejecuta cuando la persona confirma con el código del mail, y en su lugar se usa `estadoCotizacion`.
 
 ~~~typescript
 export interface AuthSignInResponse {
-  usuario: { id: string; nombre: string; modo: "simulado" };
+  usuario: { id: string; nombre: string; modo: "simulado" | "real" };
 }
 
 export interface AccountBalancesResponse {
@@ -341,7 +347,21 @@ export interface CardManageResponse {
   tarjetaEstado: "activa" | "congelada";
 }
 
-export interface TransactionApproveRequest {
+// v2: transferencias (destino belotag, mail, CVU, CBU, alias o dirección cripto)
+export interface CotizarTransferenciaRequest {
+  destino: string;
+  monto: number;
+  moneda: Moneda;
+  propuestaId: string;
+}
+
+// v2: estado de la conexión con Belo para la UI
+export interface BeloEstadoResponse {
+  modo: "real" | "mock";
+  conectado: boolean;
+}
+
+export interface TransactionApproveRequest {   // solo modo mock
   cotizacionId: string;
   aprobadoPor: string;
 }
@@ -357,24 +377,28 @@ export interface McpError {
     | "COTIZACION_EXPIRADA"
     | "COTIZACION_NO_CONFIRMADA"
     | "COTIZACION_YA_EJECUTADA"
-    | "REGLA_REEVALUADA_BLOQUEA";
+    | "REGLA_REEVALUADA_BLOQUEA"
+    | "BELO_NO_CONECTADO"        // v2: falta OAuth o venció el token
+    | "BELO_SIN_PERMISO"         // v2: no se tildó el permiso de operar
+    | "BELO_RATE_LIMIT"          // v2: 429 de Belo
+    | "MONTO_SUPERA_TOPE_REAL";  // v2: supera BELO_MONTO_MAX_REAL
   message: string;
 }
 ~~~
 
-Regla para approvalUrl: exchange.fx y card.manage retornan siempre una cotización para una propuesta monetaria válida. El helper interno cotizarOperacion puede ser usado por el Route Handler de Slice 4 para pagos/transferencias sin crear una octava herramienta MCP pública. Toda CotizacionOperacion vence a los 15 minutos y no se reutiliza.
+Regla para approvalUrl: exchange.fx (y card.manage en mock) retornan siempre una cotización para una propuesta monetaria válida. Las transferencias usan `cotizarTransferencia` del adapter. Toda CotizacionOperacion vence a los 15 minutos y no se reutiliza; en modo real, Belo puede actualizar la cotización dentro de ese plazo, y si cambia el monto se reevalúa antes de mostrar el link.
 
 ## 6. Persistencia: las cinco tablas
 
 | Tabla | Campos principales | Quién escribe | Quién lee |
 |---|---|---|---|
-| movimientos | id, fecha, destino, monto, moneda, categoría, tipo, dirección | Slice 1 a través de Belo Mock | Todos por endpoints/servicios de lectura |
+| movimientos | id, fecha, destino, monto, moneda, categoría, tipo, dirección | Slice 1 a través del Belo Mock (solo seed; los movimientos reales no se persisten) | Todos por endpoints/servicios de lectura |
 | reglas | id, tipo, parametros JSON, activa, origen_dilema | Slice 2 tras confirmación | Motor, simulador, agentes y Slice 4 |
 | propuestas | id, agente, tipo, destino, monto, moneda, motivo, estado, metadata | Slice 3 crea; Slice 4 transiciona | Todos según flujo |
 | decisiones | id, propuesta_id, decisión, reglas_aplicadas, aprobado_por, reevaluacion | Slice 4 | UI, recibos y demo |
 | recibos | id, propuesta_id, texto, fecha, estado, monto, moneda | Slice 4 | UI e historial |
 
-CotizacionOperacion no requiere tabla P0. Belo Mock puede mantenerla en almacenamiento de proceso o en metadata de propuesta. Si el equipo decide persistirla para el deploy, añade campos JSON a propuestas antes de crear una tabla nueva.
+CotizacionOperacion no requiere tabla P0. El adapter puede mantenerla en almacenamiento de proceso o en metadata de propuesta. Si el equipo decide persistirla para el deploy, añade campos JSON a propuestas antes de crear una tabla nueva.
 
 ## 7. Contrato de API de Next.js
 
@@ -382,7 +406,10 @@ Todas las rutas devuelven JSON. Los errores usan el formato uniforme { error, co
 
 | Método | Ruta | Dueño | Entrada | Respuesta |
 |---|---|---|---|---|
-| POST | /api/mcp | Slice 1 | Mensaje MCP JSON-RPC | Resultado de una de las siete herramientas MCP |
+| GET | /api/belo/conectar | Slice 1 | — | Redirección al login OAuth de Belo |
+| GET | /api/belo/oauth/callback | Slice 1 | code, state (OAuth) | Redirección a la app con la sesión de Belo guardada en servidor |
+| GET | /api/belo/estado | Slice 1 | — | BeloEstadoResponse |
+| POST | /api/mcp | Slice 1 (P1) | Mensaje MCP JSON-RPC | Expone el Belo Mock como servidor MCP; no lo usa la demo |
 | POST | /api/motor/evaluar | Slice 1 | { propuesta, reglas, historial } | ResultadoEvaluacion |
 | POST | /api/motor/simular | Slice 1 | { reglas } | ResultadoSimulacion |
 | GET | /api/onboarding/dilemas | Slice 2 | — | { dilemas: Dilema[] } |
@@ -396,12 +423,12 @@ Todas las rutas devuelven JSON. Los errores usan el formato uniforme { error, co
 | POST | /api/propuestas/:id/evaluar | Slice 4 | — | { propuesta: Propuesta, resultado: ResultadoEvaluacion, decision: Decision } |
 | POST | /api/aprobaciones/:propuestaId/iniciar | Slice 4 | { aprobadoPor: string } | { cotizacion: CotizacionOperacion } |
 | GET | /api/aprobaciones/:cotizacionId | Slice 4 | — | { cotizacion: CotizacionOperacion, propuesta: Propuesta } |
-| POST | /api/aprobaciones/:cotizacionId/confirmar | Slice 4 | { accion: "confirmar" | "rechazar", aprobadoPor: string } | { cotizacion: CotizacionOperacion } |
-| POST | /api/aprobaciones/:cotizacionId/ejecutar | Slice 4 | { aprobadoPor: string } | { movimiento: Movimiento, recibo: Recibo } |
+| POST | /api/aprobaciones/:cotizacionId/confirmar | Slice 4 | { accion: "confirmar" | "rechazar", aprobadoPor: string } | { cotizacion: CotizacionOperacion } — solo mock; en real la confirmación ocurre en Belo |
+| POST | /api/aprobaciones/:cotizacionId/ejecutar | Slice 4 | { aprobadoPor: string } | { movimiento: Movimiento, recibo: Recibo } — en real no ejecuta: consulta el estado en Belo y emite el recibo al quedar ejecutada |
 | GET | /api/recibos | Slice 4 | — | { recibos: Recibo[] } |
 | GET | /api/recibos/:id | Slice 4 | — | Recibo |
 
-La ruta /aprobar/[token] no es un endpoint de API: es una página de Slice 4 que consume GET y POST de aprobaciones. El approvalUrl debe apuntar allí en el entorno demo.
+La ruta /aprobar/[token] no es un endpoint de API: es una página de Slice 4 que consume GET y POST de aprobaciones. En modo mock, approvalUrl apunta allí. En modo real, /aprobar/[cotizacionId] muestra la evidencia propia (regla, motivo, monto, comisión, vencimiento) y un botón que abre el approvalUrl de Belo; luego consulta GET /api/aprobaciones/:cotizacionId cada pocos segundos hasta un estado final.
 
 ## 8. Reglas de transición para impedir estados imposibles
 
@@ -411,13 +438,15 @@ pendiente_evaluacion → bloqueada | requiere_revision | apta_para_cotizar
 requiere_revision → apta_para_cotizar | cancelada
 apta_para_cotizar → cotizada
 cotizada → aprobada_externamente | rechazada | expirada
-aprobada_externamente → ejecutada | bloqueada
+aprobada_externamente → ejecutada | bloqueada   (solo mock)
 ~~~
+
+En modo real, confirmar en Belo ejecuta en el mismo paso: `cotizada → ejecutada | rechazada | expirada`. Por eso la reevaluación final ocurre antes de mostrar el link de Belo, no después de la confirmación.
 
 - bloqueada genera recibo inmediatamente y nunca cotización.
 - rechazada o expirada generan recibo sin ejecutar.
-- ejecutar exige cotización confirmada, no vencida y una reevaluación final Permitir o Preguntar ya aceptada.
-- congelar_tarjeta se trata como acción sensible y también pasa por cotización/aprobación en el mock.
+- ejecutar exige cotización confirmada, no vencida y una reevaluación final Permitir o Preguntar ya aceptada. En modo real, esa reevaluación es la previa al link.
+- congelar_tarjeta se trata como acción sensible y pasa por cotización/aprobación en el mock. El MCP de Belo no expone tarjetas: en modo real queda como alerta y propuesta sin ejecución.
 
 ## 9. Estrategia de mocks para trabajar sin bloqueos
 

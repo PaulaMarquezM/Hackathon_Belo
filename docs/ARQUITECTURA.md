@@ -1,10 +1,10 @@
 # Arquitectura Técnica — Belo Permisos
 
-Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints compartidos, y [WORKFLOW_EQUIPO.md](WORKFLOW_EQUIPO.md) para la integración diaria.
+Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints compartidos, [WORKFLOW_EQUIPO.md](WORKFLOW_EQUIPO.md) para la integración diaria y [MCP_BELO.md](MCP_BELO.md) para la integración con el MCP real de Belo.
 
 ## 1. Principio no negociable
 
-**Ninguna IA mueve dinero.** Los agentes generan Propuesta JSON con Zod; el paquete motor evalúa reglas; la aplicación prepara una cotización temporal; la persona confirma; y solo entonces el Belo Mock registra la ejecución simulada. La separación es funcional y debe mantenerse aunque un mismo endpoint componga varias llamadas.
+**Ninguna IA mueve dinero.** Los agentes generan Propuesta JSON con Zod; el paquete motor evalúa reglas; la aplicación pide una cotización a Belo; la persona confirma en el link de Belo con el código del mail; y solo entonces Belo ejecuta. En modo mock, el Belo Mock simula esos mismos pasos. La separación es funcional y debe mantenerse aunque un mismo endpoint componga varias llamadas.
 
 ## 2. Stack
 
@@ -16,7 +16,7 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
 | IA | Vercel AI SDK con el proveedor/modelo disponible al equipo | generateObject y schemas estrictos; cada prompt tiene una salida estructurada, no parsing de texto libre. |
 | Motor de reglas | TypeScript puro en packages/motor | Funciones puras, testeables con Vitest y reutilizables por simulador, aprobación y API. |
 | Agentes | Prompts y schemas en packages/agentes | Agentes especializados sin framework multiagente ni permisos para ejecutar herramientas monetarias. |
-| Belo simulado | SDK oficial MCP para TypeScript en packages/belo-mock | Expone las siete herramientas del reto y permite sustituir su adaptador en el futuro. |
+| Belo | Cliente del SDK oficial MCP para TypeScript en packages/belo, contra `https://b2b.belo.app/mcp` con OAuth | Interfaz BeloAdapter con dos implementaciones: real (MCP de Belo) y mock (seed). Se elige con `BELO_MODE`. |
 | Datos | Supabase Postgres con RLS | Cinco tablas simples, persistencia de demo y panel de inspección. La service role vive solo en servidor. |
 | Pruebas | Vitest | Prioridad para el motor, riesgo, vencimiento de cotización y flujo de ejecución. |
 | Deploy | Vercel | Un solo deploy para la app; variables de entorno configuradas en el proyecto, nunca en Git. |
@@ -57,24 +57,24 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
                                                └────────────┬──────────────────┘
                                                             ▼
                      ┌──────────────────────────────────────────────────────────────┐
-                     │ packages/belo-mock                                             │
-                     │ cotizarOperacion → approval_url temporal, vence en 15 min     │
-                     │ re-evaluar antes de emitir cotización y antes de ejecutar     │
+                     │ packages/belo — BeloAdapter (real: MCP de Belo · mock: seed)   │
+                     │ cotización → link de aprobación de Belo, vence en 15 min      │
+                     │ re-evaluar antes de cotizar y antes de entregar el link       │
                      └──────────────────────────────┬───────────────────────────────┘
                                                     ▼
                                       ┌───────────────────────────┐
-                                      │ Página temporal de Belo   │
+                                      │ Página de aprobación Belo │
                                       │ destino, monto, comisión  │
-                                      │ confirmar / rechazar      │
+                                      │ código por mail → confirma│
                                       └─────────────┬─────────────┘
                                                     ▼
                               ┌─────────────────────────────────────────┐
-                              │ transaction.approve en Belo Mock         │
-                              │ registra movimiento simulado + recibo    │
+                              │ Belo ejecuta al confirmar                │
+                              │ la app consulta el estado → recibo       │
                               └─────────────────────────────────────────┘
 ~~~
 
-Los agentes de Slice 3 leen actividad, saldos, tasa y reglas por interfaces de dominio. Nunca llaman a exchange.fx, card.manage ni transaction.approve. Esas capacidades solo son invocadas por el flujo de Slice 4 después de que el motor y la confirmación lo permiten.
+Los agentes de Slice 3 leen actividad, saldos, tasa y reglas por interfaces de dominio. Nunca piden cotizaciones ni operaciones al adapter de Belo. Esas capacidades solo las invoca el flujo de Slice 4 después de que el motor lo permite.
 
 ## 4. Cómo se reconcilian permiso del motor y aprobación de Belo
 
@@ -82,12 +82,13 @@ El motor responde Permitir cuando ninguna regla obliga a revisión adicional. Es
 
 1. Una Propuesta recibe una evaluación inicial.
 2. Si el resultado es Preguntar, la persona acepta o revisa la tarjeta interna.
-3. Antes de generar cotización, Slice 4 vuelve a llamar a evaluar() con el historial actual.
-4. Para cualquier operación monetaria no bloqueada, Belo Mock devuelve CotizacionOperacion con approval_url y expiresAt.
-5. La página de approval_url confirma o rechaza la cotización simulada.
-6. Justo antes de transaction.approve, Slice 4 reevalúa otra vez. Si el saldo o una regla cambió, se detiene y genera el recibo correspondiente.
+3. Antes de pedir cotización, Slice 4 vuelve a llamar a evaluar() con el saldo y el historial actuales.
+4. Para cualquier operación monetaria no bloqueada, el adapter de Belo devuelve CotizacionOperacion con el link de aprobación de Belo y su vencimiento.
+5. Justo antes de mostrar el link, Slice 4 reevalúa otra vez, también si la cotización se actualizó. Si el saldo o una regla cambió, se detiene y genera el recibo correspondiente.
+6. La persona abre el link de Belo y confirma con el código que le llega por mail. **En ese momento Belo ejecuta**: después ya no se puede frenar, por eso la reevaluación final va antes.
+7. La app consulta el estado de la cotización hasta que quede ejecutada, rechazada o expirada, y emite el recibo.
 
-Así se enseña una política de límites clara y, al mismo tiempo, la experiencia de cotización/aprobación temporal documentada para Belo. No se implementa envío de correo ni OTP real; la pantalla temporal simula la confirmación y conserva la semántica de vencimiento.
+Así se enseña una política de límites clara y, al mismo tiempo, se usa la aprobación real de Belo. En modo mock, la página /aprobar/[token] simula la confirmación y conserva la semántica de vencimiento. Detalle en [MCP_BELO.md](MCP_BELO.md).
 
 ## 5. Propiedad estricta de carpetas
 
@@ -102,9 +103,10 @@ La regla es trabajar dentro de la carpeta propia. Los cambios a contrato, config
         (onboarding)/                     → Slice 2: dilemas, reglas y simulador
         (operaciones)/                    → Slice 3: resumen y chat
         (control)/                        → Slice 4: aprobaciones y recibos
-        aprobar/[token]/                  → Slice 4: destino de approval_url
+        aprobar/[token]/                  → Slice 4: evidencia propia + link de Belo
         api/
-          mcp/                            → Slice 1
+          belo/                           → Slice 1: OAuth (conectar, callback, estado)
+          mcp/                            → Slice 1: solo P1 (expone el mock como servidor MCP)
           motor/                          → Slice 1
           onboarding/                     → Slice 2
           reglas/                         → Slice 2
@@ -124,7 +126,7 @@ La regla es trabajar dentro de la carpeta propia. Los cambios a contrato, config
   packages/
     motor/                                → Slice 1: catálogo, evaluar, simulador, tests
     agentes/                              → Slice 3: prompts, schemas, orquestar
-    belo-mock/                            → Slice 1: herramientas MCP, seed, cotización
+    belo/                                 → Slice 1: BeloAdapter, adapter real (MCP + OAuth), mock (seed, cotización)
   supabase/
     migrations/                           → Slice 4
   docs/                                   → Planeación; cambios coordinados
@@ -138,25 +140,28 @@ El paquete motor no importa Next.js, Supabase, SDK de IA ni MCP. Recibe datos pl
 |---|---|---|
 | packages/motor | Evaluar siete reglas, detectar duplicado/comercio nuevo, simular 90 días. | Llamar modelos, escribir DB o ejecutar una operación. |
 | packages/agentes | Convertir contexto calculado a explicación/propuesta JSON; enrutar evento. | Calcular montos finales, inventar una regla o llamar herramientas monetarias. |
-| packages/belo-mock | Exponer datos simulados, emitir cotización temporal y ejecutar solo una cotización confirmada. | Consultar cuentas reales o ignorar vencimiento/aprobación. |
+| packages/belo | Traducir el MCP real de Belo a tipos del contrato, pedir cotizaciones, consultar su estado; en modo mock, simular lo mismo con el seed. | Ejecutar sin la aprobación de la persona en Belo, superar BELO_MONTO_MAX_REAL, exponer tokens al navegador o ignorar el vencimiento. |
 | apps/web | Presentar flujos y componer llamados validados. | Duplicar lógica de motor o manipular movimiento sin el adapter. |
 | Supabase | Persistir el estado de demo. | Ser la fuente de lógica de decisiones o de secretos del navegador. |
 
 ## 7. Decisiones explícitas para evitar sobre-ingeniería
 
 - **No framework de agentes.** orquestar(evento) es una función de TypeScript. Los eventos conocidos se enrutan por código; el chat puede usar una clasificación breve y validada.
-- **No MCP real como dependencia de demo.** Puede haber lista de espera o restricciones de acceso. El Belo Mock es el camino feliz garantizado; el adaptador real queda preparado pero no bloquea.
-- **No autenticación real de consumidor.** La sesión de demo es un usuario simulado. La seguridad que se demuestra es la de permisos y aprobación, no registro de identidad.
+- **MCP real con plan B.** La demo usa el MCP real de Belo, pero el Belo Mock tiene la misma interfaz y se activa con `BELO_MODE=mock` si hay 429, el login falla o el link vence en vivo. Nadie necesita el login para desarrollar.
+- **Sin login propio.** La app no tiene usuarios ni contraseñas: la única identidad real es el OAuth de Belo de quien conecta su cuenta. La seguridad que se demuestra es la de permisos y aprobación.
 - **No background workers, colas ni cron.** La detección ocurre sobre seed/historial al abrir la pantalla o al ingresar un evento de demo.
 - **No recomendaciones de inversión.** El producto describe alternativas ya autorizadas por la persona, muestra referencia de rendimiento y riesgo, y pide confirmación.
 - **No conversión monetaria “inteligente” por IA.** Los importes provienen de fórmulas y del motor; el modelo solo los explica.
 - **No tablas extra.** Los cinco modelos definidos bastan para el hackathon. Cotizaciones temporales viven en estado mock o en metadatos de propuesta; si se persisten, se guardan dentro de parámetros, no se abre una sexta migración sin acuerdo.
-- **No diseño de SDK genérico.** El MCP simula exactamente siete herramientas y el dataset de la demo; no intenta cubrir todos los productos bancarios.
+- **No diseño de SDK genérico.** El adapter cubre solo lo que usa la demo (saldos, movimientos, cotizar conversión o transferencia, estado de cotización); no envuelve todas las herramientas de Belo.
 
 ## 8. Seguridad mínima
 
 - Las variables de Supabase y del proveedor de IA están en archivos locales de entorno y en Vercel; nunca se suben al repositorio público.
+- Los tokens OAuth de Belo viven solo en servidor (cookie httpOnly cifrada o memoria del proceso). Nunca en el navegador, en logs, en el repo ni en Supabase.
+- El adapter real tiene un tope de monto en código (`BELO_MONTO_MAX_REAL`) independiente de las reglas del usuario, porque mueve dinero real.
+- Los saldos y movimientos reales no se persisten: se consultan en vivo y solo el recibo guarda monto, moneda y estado.
 - La service role se usa únicamente en Route Handlers de servidor. El navegador usa una clave pública limitada o consume solo endpoints propios.
 - RLS queda activado aun para datos simulados. El identificador de usuario de demo se resuelve en servidor y no se confía sin validar desde el cliente.
 - Toda respuesta de IA se valida con Zod antes de usarse. Si falla, se muestra un fallback seed/mocked y la demo continúa.
-- approval_url utiliza token aleatorio de un solo uso, asociado a cotización, vencimiento y estado. Una cotización expirada, rechazada o ya ejecutada nunca llega a transaction.approve.
+- En modo real, el link de aprobación lo genera Belo y la confirmación exige el código del mail. En modo mock, approval_url usa un token aleatorio de un solo uso asociado a cotización, vencimiento y estado. Una cotización expirada, rechazada o ya ejecutada nunca se vuelve a ejecutar.

@@ -1,6 +1,6 @@
 # Slice 4 — Aprobación Humana, Recibos e Integración Continua
 
-Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/CONTRATO_DATOS.md) · [../docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) · [../docs/WORKFLOW_EQUIPO.md](../docs/WORKFLOW_EQUIPO.md).
+Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/CONTRATO_DATOS.md) · [../docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) · [../docs/WORKFLOW_EQUIPO.md](../docs/WORKFLOW_EQUIPO.md) · [../docs/MCP_BELO.md](../docs/MCP_BELO.md).
 
 ## 🎯 Tu misión en una frase
 
@@ -8,7 +8,7 @@ Crear el contrato y la base común desde la hora 1, convertir las decisiones del
 
 ## 📦 Contexto del producto
 
-Tu trabajo es donde el usuario siente que conserva control. Una Propuesta de otro agente no equivale a una operación. Tú muestras qué se quiere hacer, cuánto, por qué y bajo qué regla; reevalúas antes de cotizar; simulas la approval_url temporal; exiges confirmación; reevalúas antes de ejecutar; y generas un recibo incluso si el resultado fue bloquear, rechazar o expirar.
+Tu trabajo es donde el usuario siente que conserva control. Una Propuesta de otro agente no equivale a una operación. Tú muestras qué se quiere hacer, cuánto, por qué y bajo qué regla; reevalúas antes de cotizar; reevalúas otra vez antes de entregar el link de aprobación de Belo; la persona confirma en Belo con el código del mail; consultas el resultado; y generas un recibo incluso si el resultado fue bloquear, rechazar o expirar.
 
 También arrancas el trabajo compartido: types.ts, schemas.ts, mocks.ts y la migración de las cinco tablas. Eso no significa que implementes los otros slices. Tu rol de integración debe ocupar una porción pequeña y frecuente del tiempo, mientras construyes tu capacidad vertical.
 
@@ -22,9 +22,16 @@ También arrancas el trabajo compartido: types.ts, schemas.ts, mocks.ts y la mig
 ROL
 Eres un ingeniero full-stack senior responsable de “Aprobación Humana, Recibos e
 Integración Continua” de Belo Permisos. Construyes la capa donde una propuesta se
-vuelve una decisión visible, una cotización temporal, una confirmación y finalmente
-un recibo simulado. Además cuidas el contrato y la salud de main durante el
+vuelve una decisión visible, una cotización de Belo, una confirmación en Belo y
+finalmente un recibo. Además cuidas el contrato y la salud de main durante el
 hackathon. Trabajas con Next.js, TypeScript, Supabase, Zod y Tailwind.
+
+TAREA v2 — MCP real de Belo (antes de seguir con tu feature)
+A. Aplicar en types.ts, schemas.ts y mocks.ts los cambios v2 de
+   docs/CONTRATO_DATOS.md (origen, idExterno, CotizarTransferenciaRequest,
+   BeloEstadoResponse, nuevos códigos de error) en un commit propio y avisar.
+B. Agregar BELO_MODE, BELO_MONTO_MAX_REAL y la clave de cifrado de la sesión de
+   Belo a apps/web/.env.example, sin valores secretos.
 
 TAREA DE DÍA 0 — haz esto antes de tu feature, con las otras tres personas mirando
 en vivo
@@ -61,17 +68,27 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
    monto, moneda, motivo, explicación y reglas aplicadas. “Revisar” abre detalle;
    “Aprobar” inicia el flujo sin ejecutar aún.
 3. Implementar POST /api/aprobaciones/:propuestaId/iniciar. Antes de cotizar vuelve
-   a llamar evaluar(). Si sigue permitido, usa el adapter de Belo Mock para crear
-   CotizacionOperacion y approvalUrl temporal. Para una decisión Permitir, también
+   a llamar evaluar(). Si sigue permitido, usa BeloAdapter de Slice 1 para crear
+   CotizacionOperacion y approvalUrl temporal (link de Belo en real, /aprobar en mock). Para una decisión Permitir, también
    se emite cotización si mueve dinero: permitir significa sin revisión de política
    adicional, no saltarse la confirmación tipo Belo.
 4. Construir la página /aprobar/[token]. Debe mostrar destino, monto, moneda,
-   comisión, vencimiento y estado de la cotización. Al confirmar/rechazar llama
-   POST /api/aprobaciones/:cotizacionId/confirmar. No implementes email/OTP real:
-   simula la confirmación, pero conserva token de un uso y vencimiento de 15 minutos.
-5. Implementar POST /api/aprobaciones/:cotizacionId/ejecutar. Comprueba que la
-   cotización está confirmada/no vencida y vuelve a evaluar justo antes de invocar
-   transaction.approve. Si la reevaluación bloquea, no ejecuta y crea recibo bloqueado.
+   comisión, vencimiento, estado, regla aplicada y motivo.
+   - Modo real: antes de habilitar el botón "Aprobar en Belo", reevalúa con
+     evaluar() (también si Belo actualizó la cotización y cambió el monto). El
+     botón abre el approvalUrl de Belo; la persona confirma allí con el código del
+     mail y Belo ejecuta. La página consulta GET /api/aprobaciones/:cotizacionId
+     cada pocos segundos hasta ejecutada, rechazada o expirada.
+   - Modo mock: confirmar/rechazar llama POST /api/aprobaciones/:cotizacionId/
+     confirmar, con token de un uso y vencimiento de 15 minutos.
+5. Implementar POST /api/aprobaciones/:cotizacionId/ejecutar.
+   - Modo mock: comprueba que la cotización está confirmada/no vencida y vuelve a
+     evaluar justo antes de transaction.approve. Si bloquea, no ejecuta y crea
+     recibo bloqueado.
+   - Modo real: no ejecuta nada. Consulta estadoCotizacion y, con estado final,
+     crea el recibo.
+5b. Botón "Conectar Belo" en la navegación raíz (usa /api/belo/conectar de Slice 1)
+   y un distintivo visible "Belo real" o "Simulado" según /api/belo/estado.
 6. Generar Recibo para ejecutado, bloqueado, rechazado y expirado. El texto simple
    se arma desde datos deterministas: qué pasó, por qué, cuánto, regla aplicada,
    quién aprobó y fecha. Puede usar plantilla; no dependas de IA.
@@ -81,16 +98,17 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
 
 OBJETIVO FUNCIONAL P1 — solo si P0 está verde
 9. Toast o timeline visual de estados de la cotización.
-10. Un botón “crear nueva cotización” visible cuando el enlace venció.
+10. Un botón “pedir nueva cotización” visible cuando el link venció; vuelve a pasar
+    por evaluar().
 11. Página de auditoría que filtre recibos por estado.
 
 FUERA DE ALCANCE
-- Catálogo, evaluación de reglas, seed, detecciones, simulador y herramientas MCP:
-  Slice 1. Tú las consumes; no las copias.
+- Catálogo, evaluación de reglas, seed, detecciones, simulador, BeloAdapter y
+  OAuth de Belo: Slice 1. Tú los consumes; no los copias ni importas el SDK de MCP.
 - Dilemas y configuración/confirmación de reglas: Slice 2.
 - Prompts, orquestación, cálculo de resumen, agentes y chat: Slice 3.
-- Cuentas reales, credenciales reales de Belo, transferencias reales, emails y OTP
-  reales.
+- Manejar tokens de Belo, códigos del mail o la página de confirmación de Belo: eso
+  lo resuelven Belo y el adapter de Slice 1.
 
 ENDPOINTS QUE IMPLEMENTAS
 - POST /api/propuestas/:id/evaluar
@@ -105,8 +123,9 @@ REQUISITOS TÉCNICOS
 - Usa transiciones de estado del contrato. Un cliente no puede enviar “ejecutada”,
   reglasAplicadas ni una Decision confiable.
 - Mantén dos reevaluaciones explícitas: una antes de emitir cotización y otra
-  inmediatamente antes de transaction.approve.
-- Genera approvalUrl con el token devuelto por Belo Mock; no fabriques una segunda
+  inmediatamente antes de mostrar el link de Belo (en mock, antes de
+  transaction.approve).
+- Usa el approvalUrl devuelto por el adapter tal cual; no fabriques una segunda
   cotización en la UI.
 - Todas las operaciones monetarias no bloqueadas obtienen CotizacionOperacion.
   Esto reconcilia el motor permitir/preguntar con el flujo de confirmación temporal
@@ -126,9 +145,13 @@ RESPONSABILIDAD DE INTEGRACIÓN CONTINUA — paralela a la feature
 CRITERIOS DE ACEPTACIÓN
 - Propuesta bloqueada recibe Decision y Recibo sin generar cotización.
 - Propuesta Preguntar muestra tarjeta, se reevalúa y obtiene approvalUrl de 15 minutos.
-- Propuesta Permitir que mueve dinero también requiere confirmación temporal del Mock.
+- Propuesta Permitir que mueve dinero también requiere confirmación en Belo (o en el
+  Mock en modo mock).
 - Cotización rechazada, vencida, no confirmada o usada no puede ejecutar.
-- Una cotización confirmada se reevalúa antes de transaction.approve.
+- La reevaluación final ocurre antes de mostrar el link de Belo; en mock, antes de
+  transaction.approve.
+- En modo real, una conversión de monto chico termina en recibo ejecutado tras
+  confirmar en Belo con el código del mail.
 - Cada estado final tiene recibo con explicación, monto, moneda, reglas y aprobador.
 - main sigue arrancando durante el hackathon.
 
@@ -148,15 +171,17 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 - [ ] Implementar evaluación de Propuesta sin duplicar evaluar().
 - [ ] Construir tarjeta Aprobar/Revisar con causa, monto, regla y estado explícitos.
 - [ ] Implementar la primera reevaluación antes de cotizar.
-- [ ] Implementar página /aprobar/[token] con expiración y confirmación/rechazo.
-- [ ] Implementar la segunda reevaluación antes de transaction.approve.
+- [ ] Aplicar los cambios v2 del contrato (MCP real) y avisar en el chat.
+- [ ] Implementar página /aprobar/[token] con evidencia propia, botón al link de Belo y consulta de estado; confirmación simulada en mock.
+- [ ] Implementar la segunda reevaluación antes de mostrar el link de Belo (en mock, antes de transaction.approve).
+- [ ] Agregar "Conectar Belo" y el distintivo real/simulado en la navegación raíz.
 - [ ] Crear recibos para ejecutado, bloqueado, rechazado y expirado.
 - [ ] Conectar navegación raíz e historial de recibos.
 - [ ] Hacer una ronda de salud de integración cada 2–3 horas.
 
 ## 🔗 Cómo te conectas con los demás slices
 
-- **Slice 1** te entrega evaluar(), el adapter de Belo Mock, sus cotizaciones y ejecución. Tú compones el flujo y persistes estados, sin reimplementar reglas.
+- **Slice 1** te entrega evaluar(), BeloAdapter (real y mock), el OAuth de Belo, sus cotizaciones y el estado de cada una. Tú compones el flujo y persistes estados, sin reimplementar reglas.
 - **Slice 2** provee reglas activas y sus nombres/orígenes; se muestran en la tarjeta y recibo.
 - **Slice 3** crea las Propuestas que llegas a evaluar y enlaza desde el Resumen al control humano.
 - **Tú** eres el punto de coordinación para cambios de contrato, migraciones, mocks compartidos, root navigation y estado de main.
@@ -164,7 +189,8 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 ## 🏁 Definition of Done
 
 - [ ] El contrato y la migración están disponibles para el equipo desde el Día 0.
-- [ ] Una Propuesta del ingreso USD 800 recorre evaluar → tarjeta → cotización → approvalUrl → confirmar → reevaluar → ejecutar → recibo.
+- [ ] Una Propuesta del ingreso USD 800 recorre evaluar → tarjeta → cotización → approvalUrl → confirmar → reevaluar → ejecutar → recibo en mock.
+- [ ] En real, una conversión de monto chico recorre evaluar → tarjeta → reevaluar → cotización de Belo → confirmar en Belo con el código → recibo ejecutado.
 - [ ] Un estado bloqueado/rechazado/expirado también termina en recibo y no mueve saldo.
 - [ ] approvalUrl vence a los 15 minutos y no admite uso doble.
 - [ ] La navegación raíz permite llegar al resumen, control de aprobación e historial.

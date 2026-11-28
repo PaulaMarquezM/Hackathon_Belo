@@ -2,7 +2,7 @@
 
 > Nombre de trabajo. Puede cambiarse en el pitch o en la interfaz sin cambiar el contrato, el modelo de datos ni los nombres de paquetes.
 
-Un agente financiero para freelancers y personas de Latinoamérica que analizan dinero en varias monedas. Detecta gastos y riesgos, configura reglas desde situaciones cotidianas, propone ahorro e inversión, y puede preparar pagos u operaciones con dinero simulado de Belo. Nunca decide ni mueve dinero por cuenta propia: la IA propone, un motor determinista decide y la persona conserva la confirmación final.
+Un agente financiero para freelancers y personas de Latinoamérica que analizan dinero en varias monedas. Detecta gastos y riesgos, configura reglas desde situaciones cotidianas, propone ahorro e inversión, y puede preparar operaciones en Belo a través de su MCP. Nunca decide ni mueve dinero por cuenta propia: la IA propone, un motor determinista decide y la persona conserva la confirmación final.
 
 ## Índice de documentos
 
@@ -11,12 +11,13 @@ Un agente financiero para freelancers y personas de Latinoamérica que analizan 
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Stack, flujo completo, propiedad de carpetas y decisiones contra la sobre-ingeniería. |
 | [docs/CONTRATO_DATOS.md](docs/CONTRATO_DATOS.md) | Tipos, schemas, mocks, dueños de escritura, herramientas MCP y endpoints compartidos. Léelo antes de implementar. |
 | [docs/WORKFLOW_EQUIPO.md](docs/WORKFLOW_EQUIPO.md) | Día 0, ramas, merges, checkpoints, demo y regla de recorte de alcance. |
-| [team/01-nucleo-motor-belo-mock.md](team/01-nucleo-motor-belo-mock.md) | Prompt y tareas del Slice 1: motor determinista, datos de 90 días y Belo Mock. |
+| [docs/MCP_BELO.md](docs/MCP_BELO.md) | Integración con el MCP real de Belo: OAuth, adapter real/mock, aprobación con código por mail y demo con monto chico. |
+| [team/01-nucleo-motor-belo-mock.md](team/01-nucleo-motor-belo-mock.md) | Prompt y tareas del Slice 1: motor determinista, datos de 90 días, adapter del MCP real de Belo y Belo Mock de respaldo. |
 | [team/02-dilemas-onboarding.md](team/02-dilemas-onboarding.md) | Prompt y tareas del Slice 2: dilemas, reglas confirmadas y simulador interactivo. |
 | [team/03-agentes-operativos.md](team/03-agentes-operativos.md) | Prompt y tareas del Slice 3: orquestador, agentes operativos, resumen y chat. |
 | [team/04-aprobacion-recibos-integracion.md](team/04-aprobacion-recibos-integracion.md) | Prompt y tareas del Slice 4: contrato, Supabase, aprobación humana, recibos e integración continua. |
 
-**Orden de lectura para las cuatro personas antes de iniciar:** este README → docs/ARQUITECTURA.md → docs/CONTRATO_DATOS.md → docs/WORKFLOW_EQUIPO.md. Después cada integrante trabaja con su archivo de team/.
+**Orden de lectura para las cuatro personas antes de iniciar:** este README → docs/ARQUITECTURA.md → docs/CONTRATO_DATOS.md → docs/WORKFLOW_EQUIPO.md → docs/MCP_BELO.md. Después cada integrante trabaja con su archivo de team/.
 
 ---
 
@@ -29,8 +30,8 @@ Un agente financiero para freelancers y personas de Latinoamérica que analizan 
 1. **Control demostrable, no promesas de IA.** El modelo no tiene capacidad de ejecutar operaciones. Solo produce propuestas JSON validadas. La decisión real sale de una función pura y testeada que responde permitir, preguntar o bloquear.
 2. **La configuración se entiende sin lenguaje financiero.** En lugar de formularios de reglas abstractas, la persona responde seis dilemas cotidianos. Después ve la regla resultante, su origen y una simulación sobre 90 días antes de confirmarla.
 3. **Resuelve un caso latinoamericano concreto.** El flujo está diseñado para un freelancer con ingresos en USD, gastos en ARS y una alternativa de ahorro en USDC; separa impuestos, gastos fijos, colchón y excedente sin presentar la inversión como una recomendación.
-4. **La confianza aparece en cada pantalla.** Propuesta, decisión, cotización temporal, aprobación, ejecución simulada y recibo dejan un rastro visible. El jurado puede verificar por qué pasó cada cosa.
-5. **El MVP es viable en cuatro días.** El demo usa datos simulados, un Belo Mock intercambiable por el MCP real y una sola aplicación Next.js. No depende de datos de usuarios ni de acceso a producción.
+4. **La confianza aparece en cada pantalla.** Propuesta, decisión, cotización temporal, aprobación en Belo, ejecución y recibo dejan un rastro visible. El jurado puede verificar por qué pasó cada cosa.
+5. **El MVP es viable en cuatro días.** El demo se conecta al MCP real de Belo para saldos y una operación de monto chico, y usa un historial simulado de 90 días para todo lo demás. Un Belo Mock con la misma interfaz permite desarrollar sin login y sirve de plan B en vivo.
 
 ## La decisión central: reglas primero
 
@@ -42,9 +43,9 @@ El motor recibe una Propuesta, las Reglas activas y el Historial, y responde:
 |---|---|---|
 | Bloquear | Una regla de seguridad o autorización lo impide. | Motivo claro y recibo de operación no ejecutada. |
 | Preguntar | La acción supera un límite o necesita revisión. | Tarjeta Aprobar o Revisar con monto, motivo y reglas aplicadas. |
-| Permitir | Ninguna regla de política la detiene. | La propuesta queda apta para cotización; si mueve dinero, Belo Mock igualmente exige confirmación del enlace temporal. |
+| Permitir | Ninguna regla de política la detiene. | La propuesta queda apta para cotización; si mueve dinero, Belo igualmente exige confirmación en su link temporal. |
 
-La última fila resuelve la diferencia entre la política del motor y el flujo de Belo: **permitir no significa saltarse la confirmación de una operación monetaria**. Significa que no requiere una segunda revisión de política. Toda acción simulada que mueve fondos obtiene una cotización y una approval_url con vencimiento; solo después de la confirmación temporal se ejecuta y se emite el recibo.
+La última fila resuelve la diferencia entre la política del motor y el flujo de Belo: **permitir no significa saltarse la confirmación de una operación monetaria**. Significa que no requiere una segunda revisión de política. Toda acción que mueve fondos obtiene una cotización y un link de aprobación de Belo con vencimiento; solo cuando la persona confirma en Belo con el código del mail se ejecuta, y recién entonces se emite el recibo.
 
 ## Guion de demo — 3 minutos exactos
 
@@ -54,9 +55,9 @@ La última fila resuelve la diferencia entre la política del motor y el flujo d
 | 0:25–0:50 | Se responden seis dilemas. Cada respuesta se traduce a una regla legible y el usuario confirma el conjunto. | 2 |
 | 0:50–1:15 | Simulador sobre 90 días: habría permitido 41, preguntado 6 y bloqueado 2. Se ajusta una regla y se vuelve a simular. | 1 + 2 |
 | 1:15–1:55 | Entra un ingreso de USD 800. El agente propone impuestos, fijos, colchón y USD 180 a USDC; el motor explica por qué pregunta. | 3 + 1 |
-| 1:55–2:25 | Se usa la tarjeta Aprobar. El motor reevalúa, Belo Mock emite una cotización y una approval_url temporal; se confirma y transaction.approve ejecuta la simulación. | 4 + 1 |
+| 1:55–2:25 | Se usa la tarjeta Aprobar. El motor reevalúa, el MCP de Belo emite una cotización y su link de aprobación de 15 minutos; se confirma en Belo con el código del mail y Belo ejecuta una conversión real de monto chico. | 4 + 1 |
 | 2:25–2:45 | Aparece el recibo: qué pasó, por qué, monto, regla aplicada, quién aprobó y fecha. | 4 |
-| 2:45–3:00 | Un cobro duplicado propone congelar la tarjeta. Cierre: la IA propone, las reglas deciden y la persona confirma. | 3 + 4 |
+| 2:45–3:00 | Un cobro duplicado propone congelar la tarjeta (alerta y propuesta en modo simulado: el MCP de Belo no expone tarjetas). Cierre: la IA propone, las reglas deciden y la persona confirma. | 3 + 4 |
 
 La operación de 1:15–2:25 es la demostración de punta a punta obligatoria. Se ensaya con el mismo seed.json que alimenta todos los números mostrados.
 
@@ -66,7 +67,7 @@ Cada persona es dueña de una capacidad de punta a punta: su lógica, schemas, e
 
 | Slice | Dueño de | Valor que entrega |
 |---|---|---|
-| 1. Núcleo Determinista y Belo Mock | seed de 90 días, motor evaluar(), detección de riesgos, simulador, servidor MCP y pruebas. | Una fuente de verdad segura y reproducible para cada decisión y operación simulada. |
+| 1. Núcleo Determinista y Belo | seed de 90 días, motor evaluar(), detección de riesgos, simulador, adapter del MCP real de Belo con OAuth, Belo Mock de respaldo y pruebas. | Una fuente de verdad segura y reproducible para cada decisión y operación simulada. |
 | 2. Configuración Inteligente y Onboarding | Seis dilemas, traducción a reglas válidas, confirmación y simulador visual. | La persona entiende y acepta los límites antes de delegar. |
 | 3. Agentes Operativos | Orquestación, ahorro e inversión, suscripciones, seguridad, analista, resumen y chat. | Alertas y propuestas útiles, con números calculados por código y explicados por IA. |
 | 4. Aprobación, Recibos e Integración | Contrato Día 0, Supabase, tarjeta de revisión, approval_url, recibos, raíz de navegación y salud de main. | El control humano visible, el cierre auditable del flujo y una app integrada. |
@@ -76,10 +77,11 @@ El producto funciona como una sola aplicación porque comparte el contrato de da
 ## Decisiones ya tomadas
 
 - Stack: Next.js con App Router y TypeScript, Tailwind, Supabase Postgres, Vercel AI SDK, Zod, MCP SDK de TypeScript y Vitest.
-- Un monorepo pequeño con una app web y tres paquetes de dominio: motor, agentes y belo-mock. No hay microservicios ni orquestador de agentes externo.
+- Un monorepo pequeño con una app web y tres paquetes de dominio: motor, agentes y belo (adapter real + mock). No hay microservicios ni orquestador de agentes externo.
 - Todo monto, total, detección de duplicado y decisión se calcula con código determinista. La IA redacta, clasifica dentro de esquemas y propone; no inventa cifras ni reglas.
 - Las siete reglas admitidas forman un catálogo cerrado. La IA solo propone instancias válidas y la persona las confirma.
-- Datos exclusivamente simulados. No se conecta una cuenta real ni se usan saldos, movimientos o credenciales reales de participantes.
-- El MCP real se trata como adaptador futuro. El demo depende del Belo Mock, pero conserva herramientas, cotización y aprobación temporal compatibles con el flujo esperado.
-- La aprobación humana se resuelve en dos capas: tarjeta interna de revisar para decisiones Preguntar y approval_url temporal para toda operación monetaria que se vaya a ejecutar en el mock.
+- **Se usa el MCP real de Belo** (`https://b2b.belo.app/mcp`, OAuth): saldos en vivo y una conversión real de monto chico, aprobada por la persona en Belo con el código del mail. Ver [docs/MCP_BELO.md](docs/MCP_BELO.md).
+- Historial, simulador, detecciones, resumen y chat usan el seed simulado de 90 días. Los datos reales de la cuenta no se persisten en Supabase y las credenciales nunca salen del servidor.
+- El Belo Mock se conserva detrás de la misma interfaz (`BELO_MODE=mock`) para desarrollar sin login y como plan B en la demo.
+- La aprobación humana se resuelve en dos capas: tarjeta interna de revisar para decisiones Preguntar y el link de aprobación de Belo (15 minutos, código por mail) para toda operación monetaria. En modo mock, ese link se simula.
 - No hay consejo financiero personalizado. USDC se muestra como una opción autorizada por el usuario, con rendimiento de referencia variable y riesgo explícito.

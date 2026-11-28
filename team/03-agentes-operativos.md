@@ -79,7 +79,7 @@ OBJETIVO FUNCIONAL P1 — solo si P0 está verde
 10. Añadir explicación de por qué un agente fue seleccionado para una pregunta de chat.
 
 FUERA DE ALCANCE
-- Implementar reglas, detecciones, saldos, simulador o servidor MCP: Slice 1.
+- Implementar reglas, detecciones, saldos, simulador o adapter de Belo (MCP real y mock): Slice 1.
 - Dilemas, edición/confirmación de reglas: Slice 2.
 - Decidir/aprobar, cotizar, ejecutar, persistir Decision o emitir Recibo: Slice 4.
 - Recomendación financiera personalizada, operaciones reales y herramientas que
