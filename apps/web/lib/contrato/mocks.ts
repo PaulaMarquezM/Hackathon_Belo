@@ -1,6 +1,6 @@
-import { ejecutarSimulacion } from "@belo/motor";
+import { mockAlertaDuplicado, mockPropuestaIngreso, mockRespuestaChat, mockResumen } from "@belo/agentes/fixtures";
 import { seedMovimientos, seedSaldos, seedTasas } from "@belo/belo/seed";
-
+import { ejecutarSimulacion } from "@belo/motor";
 import type {
   BorradorReglas,
   CasoSimulado,
@@ -21,13 +21,11 @@ import type {
 /** Activa fixtures durante el desarrollo y como contingencia de la demo. */
 export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
-/**
- * Fixtures de Slice 4. Los demás slices añaden sus exports en las secciones
- * señaladas abajo: el archivo es único para evitar formas de datos paralelas.
- */
+export { mockAlertaDuplicado, mockPropuestaIngreso, mockRespuestaChat, mockResumen };
+
 export const mockDecisionPregunta = {
   id: "dec-demo-pregunta-001",
-  propuestaId: "prop-demo-usdc-001",
+  propuestaId: mockPropuestaIngreso.id,
   decision: "preguntar",
   reglasAplicadas: ["regla-demo-destinatario-nuevo"],
   explicacion: "El destinatario es nuevo y requiere confirmación humana.",
@@ -35,19 +33,6 @@ export const mockDecisionPregunta = {
   creadaEn: "2026-11-28T15:00:00.000Z",
   reevaluacion: false,
 } satisfies Decision;
-
-export const mockPropuestaIngreso = {
-  id: "prop-demo-usdc-001",
-  tipo: "conversion",
-  destino: "Conversión demo a USDC",
-  monto: 120,
-  moneda: "USD",
-  motivo: "Separar una parte del ingreso demo de USD 800 en una moneda estable.",
-  agente: "ahorro_inversion",
-  creadaEn: "2026-11-28T15:00:00.000Z",
-  estado: "pendiente_evaluacion",
-  metadata: { monedaDestino: "USDC", tasaReferenciaAnual: 3 },
-} satisfies Propuesta;
 
 // ── Slice 1 ────────────────────────────────────────────────────────────────
 // Datos reales del seed determinista (packages/belo/src/mock/seed.ts) y del motor.
@@ -77,29 +62,14 @@ export const mockResultadoPregunta = {
   evaluadoEn: mockDecisionPregunta.creadaEn,
 } satisfies ResultadoEvaluacion;
 
-export const mockResumen = {
-  saldos: [
-    { moneda: "USD" as const, disponible: 800 },
-    { moneda: "USDC" as const, disponible: 240 },
-  ],
-  gastoSemanal: 112,
-  suscripciones: 36,
-  alertas: [],
-};
-
-export const mockRespuestaChat = {
-  respuesta: "Tu propuesta está esperando una confirmación antes de mover dinero.",
-  fuentes: ["seed demo"],
-};
-
 export const mockRecibo = {
   id: "rec-demo-ejecutado-001",
-  propuestaId: "prop-demo-usdc-001",
+  propuestaId: mockPropuestaIngreso.id,
   decisionId: mockDecisionPregunta.id,
-  texto: "Operación ejecutada: 120 USD a Belo Demo. Regla aplicada: destinatario nuevo. Aprobó: Usuario demo.",
+  texto: `Operación ejecutada: ${mockPropuestaIngreso.monto} ${mockPropuestaIngreso.moneda} a ${mockPropuestaIngreso.destino}. Regla aplicada: destinatario nuevo. Aprobó: Usuario demo.`,
   estado: "ejecutado",
-  monto: 120,
-  moneda: "USD",
+  monto: mockPropuestaIngreso.monto,
+  moneda: mockPropuestaIngreso.moneda,
   reglasAplicadas: mockDecisionPregunta.reglasAplicadas,
   aprobadoPor: "Usuario demo",
   creadoEn: "2026-11-28T15:10:00.000Z",
@@ -115,10 +85,10 @@ export const mockEstadoAprobacion = {
 export const mockCotizacion = {
   id: "cot-demo-usdc-001",
   propuestaId: mockDecisionPregunta.propuestaId,
-  destino: "Conversión demo a USDC",
-  monto: 120,
-  moneda: "USD",
-  comision: 1.2,
+  destino: mockPropuestaIngreso.destino,
+  monto: mockPropuestaIngreso.monto,
+  moneda: mockPropuestaIngreso.moneda,
+  comision: Number((mockPropuestaIngreso.monto * 0.01).toFixed(2)),
   estado: "pendiente",
   approvalUrl: "http://localhost:3000/aprobar/cot-demo-usdc-001",
   expiraEn: "2026-11-28T15:15:00.000Z",
@@ -232,4 +202,3 @@ export const mockBorradorReglas = {
     { reglaId: "00000000-0000-4000-8000-000000000007", dilemaId: "dilema-colchon-inversion", texto: 'Respondiste "Guardá USD 500 e invertí en USDC". Solo puedo proponerte invertir en USDC. Cualquier otra inversión la freno.' },
   ],
 } satisfies BorradorReglas;
-// Slice 3 puede complementar los fallbacks bootstrap con mockAlertaDuplicado.

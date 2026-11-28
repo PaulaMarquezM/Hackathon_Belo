@@ -125,6 +125,16 @@ export function respuestaError(error: string, status: number, code?: string) {
   return Response.json(apiErrorSchema.parse({ error, code }), { status });
 }
 
+/**
+ * Slice 3 entrega borradores validados por el contrato. En modo demo viven en
+ * el mismo estado de proceso que consume Slice 4, para que evaluar y aprobar
+ * puedan cargar exactamente la propuesta que vio la persona.
+ */
+export function registrarPropuestaOperativa(propuesta: Propuesta) {
+  estadoControlDemo().propuestas.set(propuesta.id, propuesta);
+  return propuesta;
+}
+
 export async function cargarPropuesta(id: string): Promise<RegistroControl<Propuesta> | null> {
   const memoria = estadoControlDemo().propuestas.get(id);
   if (memoria) return { dato: memoria, fuente: "memoria" };
