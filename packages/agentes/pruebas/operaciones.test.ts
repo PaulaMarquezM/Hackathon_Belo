@@ -22,7 +22,7 @@ import {
 import { orquestar } from "../orquestar";
 
 vi.mock("server-only", () => ({}));
-beforeEach(() => vi.stubEnv("ANTHROPIC_API_KEY", ""));
+beforeEach(() => vi.stubEnv("OPENAI_API_KEY", ""));
 
 describe("foto de operaciones", () => {
   it("publica los cuatro fixtures con la forma del contrato", () => {

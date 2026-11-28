@@ -1,6 +1,6 @@
 import "server-only";
 
-import { anthropic } from "@ai-sdk/anthropic";
+import { openai } from "@ai-sdk/openai";
 import { generateText, NoObjectGeneratedError, Output, type LanguageModelUsage } from "ai";
 import { z } from "zod";
 
@@ -16,8 +16,8 @@ export type UsoAgente =
 
 // USD por millón de tokens, según docs/COSTOS.md.
 const tarifas: Record<string, { entrada: number; salida: number }> = {
-  "claude-haiku-5-5": { entrada: 0.1, salida: 0.5 },
-  "claude-sonnet-5-5": { entrada: 2, salida: 10 },
+  "gpt-4o-mini": { entrada: 0.15, salida: 0.6 },
+  "gpt-4o": { entrada: 2.5, salida: 10 },
 };
 
 type Medicion = {
@@ -84,17 +84,19 @@ export async function generarConIA<T>({
   respaldo: NoInfer<T>;
 }): Promise<T> {
   const local = schema.parse(respaldo);
-  if (!process.env.ANTHROPIC_API_KEY?.trim()) return local;
+  if (!process.env.OPENAI_API_KEY?.trim()) return local;
 
   const modelo =
     uso === "dilemas"
-      ? process.env.IA_MODELO_DILEMAS?.trim() || "claude-sonnet-5-5"
-      : process.env.IA_MODELO_RAPIDO?.trim() || "claude-haiku-5-5";
+      ? process.env.IA_MODELO_DILEMAS?.trim() || "gpt-4o"
+      : process.env.IA_MODELO_RAPIDO?.trim() || "gpt-4o-mini";
 
   for (let intento = 0; intento < 2; intento++) {
     try {
       const resultado = await generateText({
-        model: anthropic(modelo),
+        model: openai.chat(modelo),
+        // El borrador de reglas admite campos opcionales. Output.object valida ambos modos con Zod.
+        providerOptions: { openai: { strictJsonSchema: uso !== "dilemas" } },
         system:
           intento === 0 ? sistema : sistema + " Corregí la salida anterior y respetá exactamente el esquema.",
         prompt: contexto,

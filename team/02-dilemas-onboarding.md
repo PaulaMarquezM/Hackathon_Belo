@@ -14,7 +14,7 @@ La experiencia debe dar seguridad sin prometer inteligencia financiera. La IA pu
 
 ---
 
-## 🧠 Prompt listo para Codex / Claude Code
+## 🧠 Prompt listo para Codex
 
 > Copia y pega el bloque siguiente como instrucción inicial dentro del repositorio del equipo.
 
@@ -60,7 +60,7 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
 2. Implementar GET /api/onboarding/dilemas para servir fixtures estables y
    POST /api/onboarding/reglas/proponer. El endpoint recibe RespuestaDilema[] y
    usa el helper de IA de packages/agentes (Slice 3) con IA_MODELO_DILEMAS
-   (Claude Sonnet 5.5, el modelo mejor) solo para traducir la intención a
+   (GPT-4o, el modelo de razonamiento) solo para traducir la intención a
    BorradorReglas. Hasta que el helper esté publicado, usa el mapping determinista
    de fallback. Valida la
    salida con el schema discriminado; si falla, reintenta una vez y después usa
@@ -165,4 +165,4 @@ prueba indicando el conjunto de reglas exacto usado en el guion del demo.
 - [ ] La interfaz deja claro que se trata de historial y dinero simulados.
 - [ ] El tramo 0:30–1:45 de la demo puede ejecutarse de memoria y sin ayuda de otro slice.
 - [ ] Onboarding y simulador se usan bien en celular.
-- [ ] La traducción de dilemas usa Claude Sonnet 5.5 a través del helper de IA.
+- [ ] La traducción de dilemas usa GPT-4o a través del helper de IA.

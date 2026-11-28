@@ -10,8 +10,10 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.118",
     "@belo/agentes": "workspace:*",
     "@supabase/supabase-js": "^2.57.4",
+    "ai": "^7.0.173",
     "lucide-react": "^1.73.0",
     "next": "^16.0.1",
     "react": "^19.2.0",
@@ -30,6 +32,6 @@
     "vitest": "^5.1.0"
   },
   "engines": {
-    "node": ">=20.9.0"
+    "node": ">=22"
   }
 }
