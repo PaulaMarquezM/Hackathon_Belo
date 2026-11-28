@@ -14,7 +14,7 @@ La parte importante es la disciplina: el modelo no calcula totales, no decide se
 
 ---
 
-## 🧠 Prompt listo para Codex / Claude Code
+## 🧠 Prompt listo para Codex
 
 > Copia y pega el bloque siguiente como instrucción inicial dentro del repositorio del equipo.
 
@@ -48,10 +48,10 @@ Trabajas exclusivamente dentro de:
 OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
 0. PRIMER MERGE: crear el helper de IA en packages/agentes, el único punto por
    donde pasa toda llamada al modelo (también las de Slice 2). Usa Vercel AI SDK
-   con el proveedor de Anthropic y dos modelos, configurables por entorno:
-   - IA_MODELO_RAPIDO=claude-haiku-5-5 para orquestador, analista, suscripciones,
+   con `@ai-sdk/openai` y dos modelos, configurables por entorno:
+   - IA_MODELO_RAPIDO=gpt-4o-mini para orquestador, analista, suscripciones,
      seguridad y ahorro;
-   - IA_MODELO_DILEMAS=claude-sonnet-5-5 solo para dilemas → reglas.
+   - IA_MODELO_DILEMAS=gpt-4o solo para dilemas → reglas.
    Registra en cada llamada modelo, tokens de entrada y salida y costo calculado
    con la tabla de docs/COSTOS.md. Para la demo, los registros viven en memoria del
    servidor.

@@ -14,7 +14,7 @@ Tu módulo no es un backend genérico ni una IA. Es la barrera que hace creíble
 
 ---
 
-## 🧠 Prompt listo para Codex / Claude Code
+## 🧠 Prompt listo para Codex
 
 > Copia y pega el bloque siguiente como instrucción inicial dentro del repositorio del equipo. El agente debe implementar solo este slice; no debe rediseñar el contrato ni tocar archivos de otros owners.
 

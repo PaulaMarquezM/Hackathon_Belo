@@ -14,7 +14,7 @@ También arrancas el trabajo compartido: types.ts, schemas.ts, mocks.ts y la mig
 
 ---
 
-## 🧠 Prompt listo para Codex / Claude Code
+## 🧠 Prompt listo para Codex
 
 > Copia y pega el bloque siguiente como instrucción inicial dentro del repositorio del equipo.
 
@@ -33,8 +33,8 @@ A. Aplicar en types.ts, schemas.ts y mocks.ts los cambios v2 de
 B. Las variables nuevas ya están en apps/web/.env.example marcadas como
    POR DEFINIR. Tú eres responsable de decidir y cargar sus valores:
    - IA_MODELO_RAPIDO e IA_MODELO_DILEMAS: confirmar con Slice 3 (sugeridos:
-     claude-haiku-5-5 y claude-sonnet-5-5, ver docs/COSTOS.md).
-   - ANTHROPIC_API_KEY: conseguir la clave y repartirla por un canal privado.
+     gpt-4o-mini y gpt-4o, ver docs/COSTOS.md).
+   - OPENAI_API_KEY: conseguir la clave y repartirla por un canal privado.
    - BELO_MONTO_MAX_REAL: acordar el tope con Slice 1 (sugerido: 5 USD).
    - BELO_SESSION_SECRET: generar uno por entorno.
    Anotar lo decidido en el chat y quitar el "POR DEFINIR" del archivo. Los
@@ -190,7 +190,7 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 - [ ] Construir tarjeta Aprobar/Revisar con causa, monto, regla y estado explícitos.
 - [ ] Implementar la primera reevaluación antes de cotizar.
 - [ ] Aplicar los cambios v2 del contrato (MCP real) y avisar en el chat.
-- [ ] Decidir y cargar las variables POR DEFINIR de .env.example (modelos de IA, clave de Anthropic, tope real de Belo, secreto de sesión).
+- [ ] Configurar en cada entorno los modelos de IA, la clave de OpenAI, el tope real de Belo y el secreto de sesión.
 - [ ] Implementar página /aprobar/[token] con evidencia propia, botón que pide la aprobación a Belo, aviso de "aprobá en tu app de Belo" y consulta de estado; confirmación simulada en mock.
 - [ ] Implementar la segunda reevaluación antes de pedir la aprobación a Belo (en mock, antes de transaction.approve).
 - [ ] Agregar "Conectar Belo" y el distintivo real/simulado en la navegación raíz.

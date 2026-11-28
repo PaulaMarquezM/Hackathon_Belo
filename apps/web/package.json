@@ -10,7 +10,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.125",
     "@supabase/supabase-js": "^2.57.4",
+    "ai": "^7.0.183",
     "lucide-react": "^1.82.0",
     "next": "^16.0.1",
     "react": "^19.2.0",

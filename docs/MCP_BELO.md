@@ -124,7 +124,7 @@ Propuesta (Slice 3)
 
 ## 7. Inventario de herramientas reales
 
-Relevado conectando el MCP desde Claude. Sin datos personales. Los nombres de permiso son los que piden las herramientas; en la pantalla de Belo se ven como "Consultar" y "Operar".
+Relevado en una sesión de prueba del MCP real. Sin datos personales. Los nombres de permiso son los que piden las herramientas; en la pantalla de Belo se ven como "Consultar" y "Operar".
 
 | Herramienta real | Permiso | Input | Output (forma) | Se usa para |
 |---|---|---|---|---|
