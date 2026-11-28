@@ -50,7 +50,8 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
    supermercado, transporte, restaurantes, Netflix, Spotify y un SaaS de trabajo.
    Debe incluir estos casos plantados y reconocibles: Netflix sube 20%, un cobro
    duplicado con mismo comercio/monto dentro de 24 horas, un comercio nuevo y un
-   ingreso de USD 800. No uses ningún dato real.
+   ingreso de USD 800. No uses ningún dato real. account.yields del mock devuelve
+   una tasa de referencia de USDC del 3% anual, marcada como variable.
 2. Implementar packages/motor/evaluar(propuesta, reglas, historial) como función
    pura. Implementa exactamente siete reglas:
    max_por_pago, max_diario_destinatario, destinatario_nuevo, subida_precio,
@@ -164,6 +165,7 @@ nota corta en el PR indicando qué casos del seed corresponden al guion de demo.
 
 - [ ] Leer contrato, arquitectura y workflow antes de crear archivos.
 - [ ] Diseñar seed.json de 90 días y documentar ids de los cuatro casos de demo.
+- [ ] Incluir en el mock la tasa de referencia USDC del 3% anual (account.yields).
 - [ ] Crear catálogo cerrado de siete reglas con tests antes de construir MCP.
 - [ ] Implementar evaluar() y confirmar el orden de prioridad en Vitest.
 - [ ] Implementar detección de duplicado y comercio nuevo sin IA.

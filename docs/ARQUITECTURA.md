@@ -11,15 +11,15 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
 | Capa | Elección | Por qué |
 |---|---|---|
 | Aplicación | Next.js con App Router y TypeScript | Un único repositorio y despliegue para vistas, Route Handlers y páginas de aprobación. |
-| Estilos | Tailwind CSS | Velocidad y consistencia visual sin crear un sistema de diseño durante el hackathon. |
+| Estilos | Tailwind CSS, responsive y pensado primero para celular | Velocidad y consistencia visual sin crear un sistema de diseño durante el hackathon. Cada pantalla se revisa a 375 px de ancho. |
 | Validación | Zod | Los límites entre UI, IA, motor, MCP y Supabase se validan con el mismo contrato. |
-| IA | Vercel AI SDK con el proveedor/modelo disponible al equipo | generateObject y schemas estrictos; cada prompt tiene una salida estructurada, no parsing de texto libre. |
+| IA | Vercel AI SDK con el proveedor de Anthropic: Claude Haiku 5.5 (`claude-haiku-5-5`) para casi todo y Claude Sonnet 5.5 (`claude-sonnet-5-5`) solo para dilemas → reglas | generateObject y schemas estrictos; cada prompt tiene una salida estructurada, no parsing de texto libre. Un único helper en packages/agentes elige el modelo y registra tokens y costo ([COSTOS.md](COSTOS.md)). |
 | Motor de reglas | TypeScript puro en packages/motor | Funciones puras, testeables con Vitest y reutilizables por simulador, aprobación y API. |
 | Agentes | Prompts y schemas en packages/agentes | Agentes especializados sin framework multiagente ni permisos para ejecutar herramientas monetarias. |
 | Belo | Cliente del SDK oficial MCP para TypeScript en packages/belo, contra `https://b2b.belo.app/mcp` con OAuth | Interfaz BeloAdapter con dos implementaciones: real (MCP de Belo) y mock (seed). Se elige con `BELO_MODE`. |
 | Datos | Supabase Postgres con RLS | Cinco tablas simples, persistencia de demo y panel de inspección. La service role vive solo en servidor. |
 | Pruebas | Vitest | Prioridad para el motor, riesgo, vencimiento de cotización y flujo de ejecución. |
-| Deploy | Vercel | Un solo deploy para la app; variables de entorno configuradas en el proyecto, nunca en Git. |
+| Deploy | Vercel, plan gratuito | Un solo deploy para la app; variables de entorno configuradas en el proyecto, nunca en Git. Alcanza para el hackathon porque las llamadas de IA son cortas y tienen plantilla de respaldo. |
 | Paquetes | pnpm workspace sin Turborepo | Suficiente para importar paquetes locales sin añadir una capa de build/orquestación innecesaria. |
 
 ## 3. Flujo de punta a punta
@@ -150,12 +150,20 @@ El paquete motor no importa Next.js, Supabase, SDK de IA ni MCP. Recibe datos pl
 - **MCP real con plan B.** La demo usa el MCP real de Belo, pero el Belo Mock tiene la misma interfaz y se activa con `BELO_MODE=mock` si hay 429, el login falla o el link vence en vivo. Nadie necesita el login para desarrollar.
 - **Sin login propio.** La app no tiene usuarios ni contraseñas: la única identidad real es el OAuth de Belo de quien conecta su cuenta. La seguridad que se demuestra es la de permisos y aprobación.
 - **No background workers, colas ni cron.** La detección ocurre sobre seed/historial al abrir la pantalla o al ingresar un evento de demo.
-- **No recomendaciones de inversión.** El producto describe alternativas ya autorizadas por la persona, muestra referencia de rendimiento y riesgo, y pide confirmación.
+- **No recomendaciones de inversión personalizadas.** El agente de ahorro propone poner el sobrante en USDC solo si la persona lo autorizó, con una tasa de referencia del 3% anual mostrada como variable y con riesgo, y siempre pide confirmación. Nunca dice "te recomiendo comprar".
 - **No conversión monetaria “inteligente” por IA.** Los importes provienen de fórmulas y del motor; el modelo solo los explica.
 - **No tablas extra.** Los cinco modelos definidos bastan para el hackathon. Cotizaciones temporales viven en estado mock o en metadatos de propuesta; si se persisten, se guardan dentro de parámetros, no se abre una sexta migración sin acuerdo.
 - **No diseño de SDK genérico.** El adapter cubre solo lo que usa la demo (saldos, movimientos, cotizar conversión o transferencia, estado de cotización); no envuelve todas las herramientas de Belo.
 
-## 8. Seguridad mínima
+## 8. Experiencia de uso
+
+- **Una sola pantalla de inicio** (`app/page.tsx`, Slice 4) con tres bloques: resumen (componentes de Slice 3), propuestas pendientes con la tarjeta Aprobar/Revisar (Slice 4) y chat del analista (Slice 3). Las demás pantallas (onboarding, simulador, recibos) se abren desde ahí.
+- **Responsive, pensado primero para celular.** Cada slice hace sus pantallas usables a 375 px; Slice 4 lo verifica en cada ronda de integración.
+- **Aprobar con un toque.** La tarjeta muestra monto, motivo y regla en lenguaje simple, con los botones Aprobar y Revisar.
+- **Valores por defecto listos.** Las reglas propuestas tras los dilemas vienen precargadas; la persona solo ajusta lo que quiere.
+- **Español simple, sin jerga.** "No pagué esto porque es un comercio nuevo", nunca "regla 3 activada".
+
+## 9. Seguridad mínima
 
 - Las variables de Supabase y del proveedor de IA están en archivos locales de entorno y en Vercel; nunca se suben al repositorio público.
 - Los tokens OAuth de Belo viven solo en servidor (cookie httpOnly cifrada o memoria del proceso). Nunca en el navegador, en logs, en el repo ni en Supabase.

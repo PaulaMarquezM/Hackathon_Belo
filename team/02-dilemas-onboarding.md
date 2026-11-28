@@ -49,10 +49,17 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
    c) un comercio/destinatario nunca visto;
    d) Netflix aumenta 20%;
    e) suscripciones mensuales superan el presupuesto;
-   f) saldo mínimo e inversión en USDC autorizada, con opción de no autorizarla.
+   f) saldo mínimo e inversión en USDC autorizada, con opción de no autorizarla
+      (por ejemplo: "Te sobran USD 180, ¿cuánto pongo a rendir?", mostrando la
+      tasa de referencia del 3% anual como variable y con riesgo).
+   Cada dilema se responde con botones y trae una opción por defecto marcada; la
+   persona nunca llena un formulario de reglas.
 2. Implementar GET /api/onboarding/dilemas para servir fixtures estables y
    POST /api/onboarding/reglas/proponer. El endpoint recibe RespuestaDilema[] y
-   usa Vercel AI SDK solo para traducir la intención a BorradorReglas. Valida la
+   usa el helper de IA de packages/agentes (Slice 3) con IA_MODELO_DILEMAS
+   (Claude Sonnet 5.5, el modelo mejor) solo para traducir la intención a
+   BorradorReglas. Hasta que el helper esté publicado, usa el mapping determinista
+   de fallback. Valida la
    salida con el schema discriminado; si falla, reintenta una vez y después usa
    un mapping determinista de fallback.
 3. Construir una pantalla de revisión: cada regla muestra límite, moneda/porcentaje,
@@ -100,6 +107,11 @@ REQUISITOS TÉCNICOS
   su endpoint y usa mockResultadoSimulacion cuando el endpoint no esté listo.
 - Usa generateObject o equivalente estructurado; el modelo no devuelve Markdown ni
   decide el estado activa de una Regla.
+- No llames al modelo directamente: pasa por el helper de IA para que se use el
+  modelo de dilemas y se registren los tokens (es la llamada más cara del producto,
+  ver docs/COSTOS.md).
+- Dilemas, revisión de reglas y simulador se usan bien en celular (375 px), con
+  botones grandes y textos en español simple.
 - Llena mockDilemas y mockBorradorReglas en el primer día si Slice 4 aún no los
   creó como fixtures base.
 
@@ -148,4 +160,6 @@ prueba indicando el conjunto de reglas exacto usado en el guion del demo.
 - [ ] Todas las reglas confirmadas son instancias Zod válidas del catálogo cerrado.
 - [ ] El simulador muestra contadores y casos sobre 90 días con un cambio observable tras un ajuste.
 - [ ] La interfaz deja claro que se trata de historial y dinero simulados.
-- [ ] El tramo 0:25–1:15 de la demo puede ejecutarse de memoria y sin ayuda de otro slice.
+- [ ] El tramo 0:30–1:45 de la demo puede ejecutarse de memoria y sin ayuda de otro slice.
+- [ ] Onboarding y simulador se usan bien en celular.
+- [ ] La traducción de dilemas usa Claude Sonnet 5.5 a través del helper de IA.

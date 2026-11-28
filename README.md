@@ -11,6 +11,7 @@ Un agente financiero para freelancers y personas de Latinoamérica que analizan 
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Stack, flujo completo, propiedad de carpetas y decisiones contra la sobre-ingeniería. |
 | [docs/CONTRATO_DATOS.md](docs/CONTRATO_DATOS.md) | Tipos, schemas, mocks, dueños de escritura, herramientas MCP y endpoints compartidos. Léelo antes de implementar. |
 | [docs/WORKFLOW_EQUIPO.md](docs/WORKFLOW_EQUIPO.md) | Día 0, ramas, merges, checkpoints, demo y regla de recorte de alcance. |
+| [docs/COSTOS.md](docs/COSTOS.md) | Estimación de costo de IA por usuario activo al mes, para el pitch, y cómo se mide en la app. |
 | [docs/MCP_BELO.md](docs/MCP_BELO.md) | Integración con el MCP real de Belo: OAuth, adapter real/mock, aprobación con código por mail y demo con monto chico. |
 | [team/01-nucleo-motor-belo-mock.md](team/01-nucleo-motor-belo-mock.md) | Prompt y tareas del Slice 1: motor determinista, datos de 90 días, adapter del MCP real de Belo y Belo Mock de respaldo. |
 | [team/02-dilemas-onboarding.md](team/02-dilemas-onboarding.md) | Prompt y tareas del Slice 2: dilemas, reglas confirmadas y simulador interactivo. |
@@ -51,15 +52,14 @@ La última fila resuelve la diferencia entre la política del motor y el flujo d
 
 | Tiempo | Qué se muestra | Slice responsable |
 |---|---|---|
-| 0:00–0:25 | Resumen: gastos crecieron 18%; suscripciones USD 112 contra un tope de USD 100. Se presenta el problema de delegar sin perder control. | 3 |
-| 0:25–0:50 | Se responden seis dilemas. Cada respuesta se traduce a una regla legible y el usuario confirma el conjunto. | 2 |
-| 0:50–1:15 | Simulador sobre 90 días: habría permitido 41, preguntado 6 y bloqueado 2. Se ajusta una regla y se vuelve a simular. | 1 + 2 |
-| 1:15–1:55 | Entra un ingreso de USD 800. El agente propone impuestos, fijos, colchón y USD 180 a USDC; el motor explica por qué pregunta. | 3 + 1 |
-| 1:55–2:25 | Se usa la tarjeta Aprobar. El motor reevalúa, el MCP de Belo emite una cotización y su link de aprobación de 15 minutos; se confirma en Belo con el código del mail y Belo ejecuta una conversión real de monto chico. | 4 + 1 |
-| 2:25–2:45 | Aparece el recibo: qué pasó, por qué, monto, regla aplicada, quién aprobó y fecha. | 4 |
-| 2:45–3:00 | Un cobro duplicado propone congelar la tarjeta (alerta y propuesta en modo simulado: el MCP de Belo no expone tarjetas). Cierre: la IA propone, las reglas deciden y la persona confirma. | 3 + 4 |
+| 0:00–0:30 | Resumen en la pantalla de inicio: "Gastaste 18% más; suscripciones USD 112 de USD 100". Se presenta el problema de delegar sin perder control. | 3 |
+| 0:30–1:00 | Se responden seis dilemas con botones. Cada respuesta se traduce a una regla legible, con su origen, y el usuario confirma el conjunto. | 2 |
+| 1:00–1:45 | Simulador sobre 90 días: habría pagado 41, preguntado 6 y frenado 2, con la lista de casos. Se ajusta una regla y se vuelve a simular. | 2 + 1 |
+| 1:45–2:15 | Llegan USD 800: impuestos, fijos, colchón y USD 180 a USDC (tasa de referencia 3% anual, variable, con riesgo). El motor pregunta, se aprueba, Belo cotiza y la persona confirma en el link de Belo con el código del mail; Belo ejecuta una conversión real de monto chico y aparece el recibo. | 3 + 1 + 4 |
+| 2:15–2:40 | Cobro duplicado: el agente de seguridad propone congelar la tarjeta, el motor pregunta y se aprueba (modo simulado: el MCP de Belo no expone tarjetas). | 3 + 4 |
+| 2:40–3:00 | Historial de recibos: qué pasó, por qué, cuánto y qué regla, de cada operación aprobada o frenada. Cierre: la IA propone, las reglas deciden y la persona confirma. | 4 |
 
-La operación de 1:15–2:25 es la demostración de punta a punta obligatoria. Se ensaya con el mismo seed.json que alimenta todos los números mostrados.
+La operación de 1:45–2:15 es la demostración de punta a punta obligatoria. Se ensaya con el mismo seed.json que alimenta todos los números mostrados. Es el tramo más ajustado, porque incluye esperar el código del mail de Belo: la cuenta queda conectada y el correo abierto antes de empezar, y si el código tarda se pasa a `BELO_MODE=mock` sin cortar el guion.
 
 ## Los cuatro slices verticales
 
@@ -84,4 +84,7 @@ El producto funciona como una sola aplicación porque comparte el contrato de da
 - Historial, simulador, detecciones, resumen y chat usan el seed simulado de 90 días. Los datos reales de la cuenta no se persisten en Supabase y las credenciales nunca salen del servidor.
 - El Belo Mock se conserva detrás de la misma interfaz (`BELO_MODE=mock`) para desarrollar sin login y como plan B en la demo.
 - La aprobación humana se resuelve en dos capas: tarjeta interna de revisar para decisiones Preguntar y el link de aprobación de Belo (15 minutos, código por mail) para toda operación monetaria. En modo mock, ese link se simula.
-- No hay consejo financiero personalizado. USDC se muestra como una opción autorizada por el usuario, con rendimiento de referencia variable y riesgo explícito.
+- No hay consejo financiero personalizado. El agente de ahorro e inversión **sí propone** poner el sobrante a rendir en USDC, pero solo si la persona autorizó ese producto (regla inversion_autorizada), con una **tasa de referencia del 3% anual** mostrada como variable y con riesgo explícito. Nunca dice "te recomiendo comprar".
+- Dos modelos de IA: Claude Haiku 5.5 para casi todo y Claude Sonnet 5.5 solo para dilemas → reglas. Costo estimado: unos USD 0,03 por usuario activo al mes ([docs/COSTOS.md](docs/COSTOS.md)).
+- Una sola pantalla de inicio con resumen, propuestas pendientes y chat. Diseño responsive, pensado primero para celular. Interfaz en español simple, sin jerga ("No pagué esto porque es un comercio nuevo", nunca "regla 3 activada").
+- El plan gratuito de Vercel alcanza para el hackathon: las llamadas de IA son cortas y siempre tienen una plantilla de respaldo.

@@ -30,8 +30,9 @@ TAREA v2 — MCP real de Belo (antes de seguir con tu feature)
 A. Aplicar en types.ts, schemas.ts y mocks.ts los cambios v2 de
    docs/CONTRATO_DATOS.md (origen, idExterno, CotizarTransferenciaRequest,
    BeloEstadoResponse, nuevos códigos de error) en un commit propio y avisar.
-B. Agregar BELO_MODE, BELO_MONTO_MAX_REAL y la clave de cifrado de la sesión de
-   Belo a apps/web/.env.example, sin valores secretos.
+B. Agregar BELO_MODE, BELO_MONTO_MAX_REAL, la clave de cifrado de la sesión de
+   Belo, ANTHROPIC_API_KEY, IA_MODELO_RAPIDO e IA_MODELO_DILEMAS a
+   apps/web/.env.example, sin valores secretos.
 
 TAREA DE DÍA 0 — haz esto antes de tu feature, con las otras tres personas mirando
 en vivo
@@ -92,8 +93,13 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
 6. Generar Recibo para ejecutado, bloqueado, rechazado y expirado. El texto simple
    se arma desde datos deterministas: qué pasó, por qué, cuánto, regla aplicada,
    quién aprobó y fecha. Puede usar plantilla; no dependas de IA.
-7. Construir historial de recibos y dashboard/navegación raíz que conecte:
-   resumen → propuesta → aprobar/revisar → approvalUrl → recibo.
+7. Construir la pantalla de inicio única (app/page.tsx) con tres bloques: resumen
+   y chat (componentes de Slice 3) y propuestas pendientes con la tarjeta
+   Aprobar/Revisar (tuyo). Desde ahí se llega a onboarding, simulador e historial
+   de recibos. Aprobar se hace con un toque.
+7c. Construir el historial de recibos, que cierra la demo (2:40–3:00), y la
+   navegación que conecta resumen → propuesta → aprobar/revisar → approvalUrl →
+   recibo.
 8. Implementar GET /api/recibos y GET /api/recibos/:id, con schemas Zod.
 
 OBJETIVO FUNCIONAL P1 — solo si P0 está verde
@@ -132,12 +138,16 @@ REQUISITOS TÉCNICOS
   de Belo.
 - Un recibo usa monto/moneda de Propuesta o Movimiento confirmado, no un texto de IA.
 - Mantén service role solo en servidor y activa RLS en las cinco tablas.
+- La pantalla de inicio, la tarjeta, /aprobar y los recibos se usan bien en celular
+  (375 px). Los textos dicen qué pasó en español simple: "No pagué esto porque es un
+  comercio nuevo", nunca "regla 3 activada".
 - Integra mocks cuando el endpoint ajeno no exista. La tarjeta y el recibo deben
   poder demostrarse con mockDecisionPregunta, mockCotizacion y mockRecibo.
 
 RESPONSABILIDAD DE INTEGRACIÓN CONTINUA — paralela a la feature
 - Cada 2–3 horas integra/verifica las cuatro ramas y reporta el error literal si
-  main deja de correr.
+  main deja de correr. En cada ronda revisa las pantallas del guion a 375 px de
+  ancho y avisa al owner si algo no entra en celular.
 - Revisa que schemas.ts y mocks.ts acompañen cualquier cambio aprobado de contrato.
 - Protege el camino P0 con placeholders o flags, no dejes una pantalla rota en main.
 - No reescribas módulos ajenos: informa al owner y coordina la corrección.
@@ -176,7 +186,8 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 - [ ] Implementar la segunda reevaluación antes de mostrar el link de Belo (en mock, antes de transaction.approve).
 - [ ] Agregar "Conectar Belo" y el distintivo real/simulado en la navegación raíz.
 - [ ] Crear recibos para ejecutado, bloqueado, rechazado y expirado.
-- [ ] Conectar navegación raíz e historial de recibos.
+- [ ] Armar la pantalla de inicio única (resumen, propuestas pendientes y chat) y el historial de recibos.
+- [ ] Revisar las pantallas del guion en celular en cada ronda de integración.
 - [ ] Hacer una ronda de salud de integración cada 2–3 horas.
 
 ## 🔗 Cómo te conectas con los demás slices
@@ -193,5 +204,6 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 - [ ] En real, una conversión de monto chico recorre evaluar → tarjeta → reevaluar → cotización de Belo → confirmar en Belo con el código → recibo ejecutado.
 - [ ] Un estado bloqueado/rechazado/expirado también termina en recibo y no mueve saldo.
 - [ ] approvalUrl vence a los 15 minutos y no admite uso doble.
-- [ ] La navegación raíz permite llegar al resumen, control de aprobación e historial.
+- [ ] La pantalla de inicio muestra resumen, propuestas pendientes y chat, y desde ahí se llega al onboarding, simulador e historial.
+- [ ] Todo el guion se puede recorrer en celular.
 - [ ] Se registraron varias rondas de integración y main corre antes de grabar.

@@ -117,6 +117,7 @@ Propuesta (Slice 3)
 - **La historia sigue siendo la misma:** el ingreso de USD 800, el reparto y los USD 180 a USDC se explican con los números del seed.
 - **La ejecución real usa un monto chico.** Se dispara una operación separada y claramente rotulada, por ejemplo "Conversión real de demo: USD 1 → USDC", que respeta `BELO_MONTO_MAX_REAL`. Nunca se cambia el monto de una propuesta en silencio.
 - **Decisión pendiente del equipo:** qué cuenta se usa en la demo en vivo y en el video, y qué monto exacto.
+- **Saldo necesario:** solo en modo real. La cuenta de quien prueba o presenta necesita unos pocos USD en la moneda de origen para cubrir el monto chico y la comisión de Belo, más algo de margen para los ensayos (cada ensayo completo ejecuta una conversión real). En modo mock no hace falta saldo: sale del seed. Belo no menciona una cuenta de pruebas; consultarlo con su equipo.
 - **Privacidad en pantalla:** los saldos reales de quien presenta quedan grabados en el video. Si no se quiere eso, se muestra el saldo parcial o se graba la parte del saldo en modo mock.
 - **Plan B:** si Belo da 429, el login falla o el mail tarda, se cambia a `BELO_MODE=mock` y se sigue con la misma UI. Ensayar el cambio al menos una vez.
 - Conectarse unos minutos antes de presentar: el acceso dura mientras el token sea válido, y en la red del evento puede haber esperas.
