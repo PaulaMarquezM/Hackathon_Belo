@@ -11,8 +11,8 @@ export function POST(request: NextRequest) {
     orquestarResponseSchema,
     async (entrada, datos, sesion) => {
       const { agente, propuesta, respuesta } = await orquestar(entrada, datos, sesion);
-      if (propuesta) registrarPropuestaOperativa(propuesta);
-      return { agente, propuesta, respuesta };
+      const propuestaRegistrada = propuesta ? await registrarPropuestaOperativa(propuesta) : undefined;
+      return { agente, propuesta: propuestaRegistrada, respuesta };
     },
   );
 }

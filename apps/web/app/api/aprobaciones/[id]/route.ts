@@ -28,7 +28,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       if (decision) await guardarRecibo(expirada.fuente, crearReciboDeterminista(expirada.dato, decision, "expirado", null));
     }
 
-    return Response.json(aprobacionObtenerResponseSchema.parse({ cotizacion, propuesta: propuesta.dato }));
+    const decision = await cargarDecision(propuesta.dato.id);
+    return Response.json(aprobacionObtenerResponseSchema.parse({ cotizacion, propuesta: propuesta.dato, decision }));
   } catch (error) {
     return respuestaError(error instanceof Error ? error.message : "No se pudo consultar la cotización.", 500, "COTIZACION_FALLIDA");
   }

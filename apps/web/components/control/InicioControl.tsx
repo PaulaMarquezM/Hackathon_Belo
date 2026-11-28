@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, MessageCircle, ReceiptText, SlidersHorizontal } from "lucide-react";
+import { BarChart3, ChevronRight, MessageCircle, ReceiptText, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { DatosOperativos } from "@belo/agentes/calculos";
@@ -108,6 +108,7 @@ export function InicioControl({
 
       <section className="mt-5 space-y-2" aria-label="Más opciones">
         <EnlaceInicio bajada="Reglas que cuidan tus movimientos" href="/onboarding" icono={SlidersHorizontal} titulo="Configurar permisos" />
+        <EnlaceInicio bajada="Probá tus reglas con 90 días" href="/onboarding" icono={BarChart3} titulo="Simular tus reglas" />
         <EnlaceInicio bajada="Decisiones y comprobantes guardados" href="/control" icono={ReceiptText} titulo="Ver recibos" />
       </section>
     </Pantalla>

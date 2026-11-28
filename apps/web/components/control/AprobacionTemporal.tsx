@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock3, Landmark, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { BotonPrincipal, IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import { TimelineAprobacion } from "@/components/control/TimelineAprobacion";
-import type { CotizacionOperacion, Propuesta } from "@/lib/contrato/types";
+import type { CotizacionOperacion, Decision, Propuesta } from "@/lib/contrato/types";
 
-type EstadoAprobacion = { cotizacion: CotizacionOperacion; propuesta: Propuesta };
+type EstadoAprobacion = { cotizacion: CotizacionOperacion; propuesta: Propuesta; decision: Decision | null };
 
 function dinero(monto: number, moneda: string) {
   if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
@@ -38,6 +39,10 @@ function tiempoRestante(segundos: number) {
   return `${String(minutos).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`;
 }
 
+function nombreRegla(id: string) {
+  return id.replace(/^regla[-_]?/i, "").replaceAll("_", " ").replaceAll("-", " ");
+}
+
 async function cargarEstado(id: string) {
   const respuesta = await fetch(`/api/aprobaciones/${id}`, { cache: "no-store" });
   const datos = (await respuesta.json().catch(() => ({}))) as EstadoAprobacion & { error?: string };
@@ -46,6 +51,7 @@ async function cargarEstado(id: string) {
 }
 
 export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
+  const router = useRouter();
   const [estado, setEstado] = useState<EstadoAprobacion | null>(null);
   const [mensaje, setMensaje] = useState("Cargando cotización…");
   const [ocupado, setOcupado] = useState(false);
@@ -184,7 +190,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
   ) : undefined;
 
   return (
-    <Pantalla pie={pie}>
+    <Pantalla onAtras={() => router.push("/")} pie={pie} textoAtras="Volver al inicio">
       <Titulo bajada="Confirmá los datos antes de que se ejecute." titulo="Revisá tu operación" />
       <section className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <div className="flex items-start gap-3">
@@ -206,6 +212,16 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
         </dl>
         <TimelineAprobacion estado={vencida ? "expirada" : cotizacion.estado} />
       </section>
+
+      {estado.decision && (
+        <section aria-label="Motivo de la decisión" className="mt-4 rounded-2xl bg-amber-50 p-4 text-[13px] leading-5 text-slate-700">
+          <p className="font-semibold text-slate-900">¿Por qué te pedimos confirmación?</p>
+          <p className="mt-1">{estado.decision.explicacion}</p>
+          <p className="mt-2 text-slate-600">
+            Reglas aplicadas: {estado.decision.reglasAplicadas.length ? estado.decision.reglasAplicadas.map(nombreRegla).join(", ") : "sin regla adicional"}.
+          </p>
+        </section>
+      )}
 
       {mensaje && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-5 text-amber-700">{mensaje}</p>}
 
