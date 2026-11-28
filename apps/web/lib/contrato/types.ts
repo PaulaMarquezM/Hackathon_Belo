@@ -45,6 +45,7 @@ export interface Propuesta {
     gastoFijo?: number;
     colchonObjetivo?: number;
     movimientoOrigenId?: string;
+    cotizacionId?: string;
     comercio?: string;
   };
 }

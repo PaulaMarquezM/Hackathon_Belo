@@ -5,8 +5,7 @@ import { BeloError, obtenerAdapter } from "@belo/belo";
 import { datosSeed as datosDemo } from "@belo/agentes/fixtures";
 import { detectarAlertas } from "@belo/motor";
 import type { DatosOperativos, ProblemaHistorial } from "@belo/agentes/calculos";
-import { GET as consultarReglas } from "@/app/api/reglas/route";
-import { reglasResponseSchema } from "@/lib/contrato/schemas";
+import { leerReglasOperativas } from "@/app/(onboarding)/_lib/almacen-reglas";
 
 async function requestDeServidor() {
   const cabeceras = await headers();
@@ -58,16 +57,5 @@ export async function cargarDatosOperativos(): Promise<DatosOperativos> {
   }
 
   if (datos.problemaHistorial?.estado === 401) return datos;
-  const sinPermisos = { ...datos, reglas: [] };
-  try {
-    const respuesta = await consultarReglas();
-    if (respuesta.status === 501) return datos;
-    if (!respuesta.ok) return sinPermisos;
-    const resultado = reglasResponseSchema.safeParse(await respuesta.json());
-    if (!resultado.success) return sinPermisos;
-    if (!resultado.data.reglas.length && !real && process.env.NEXT_PUBLIC_USE_MOCKS !== "false") return datos;
-    return { ...datos, reglas: resultado.data.reglas };
-  } catch {
-    return sinPermisos;
-  }
+  return { ...datos, reglas: await leerReglasOperativas() };
 }

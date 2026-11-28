@@ -10,7 +10,7 @@ import {
 import {
   actualizarAprobador,
   cargarDecision,
-  cargarPropuesta,
+  cargarPropuestaCotizada,
   crearReciboDeterminista,
   evaluarYGuardar,
   guardarReciboSiNoExiste,
@@ -27,7 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   try {
     let cotizacion = await cargarCotizacion(request, id);
     if (!cotizacion) return respuestaError("No encontramos esa cotización.", 404, "COTIZACION_NO_ENCONTRADA");
-    const propuesta = await cargarPropuesta(cotizacion.propuestaId);
+    const propuesta = await cargarPropuestaCotizada(cotizacion);
     if (!propuesta) return respuestaError("No encontramos la propuesta de esta cotización.", 404, "PROPUESTA_NO_ENCONTRADA");
     const decision = await cargarDecision(propuesta.dato.id);
     if (!decision) return respuestaError("No encontramos la decisión de esta propuesta.", 409, "DECISION_NO_ENCONTRADA");

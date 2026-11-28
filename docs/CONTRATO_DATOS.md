@@ -76,6 +76,7 @@ export interface Propuesta {
     gastoFijo?: number;
     colchonObjetivo?: number;
     movimientoOrigenId?: string;
+    cotizacionId?: string; // cotización asignada por el servidor al pasar a cotizada
     comercio?: string;
   };
 }

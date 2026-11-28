@@ -5,7 +5,7 @@ import { cargarDatosOperativos } from "./datos";
 import { GET as resumen } from "@/app/api/resumen/route";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("@/app/api/reglas/route", () => ({ GET: async () => Response.json({ reglas: [] }) }));
+vi.mock("@/app/(onboarding)/_lib/almacen-reglas", () => ({ leerReglasOperativas: async () => [] }));
 vi.mock("@belo/belo", async (importOriginal) => ({
   ...await importOriginal<typeof import("@belo/belo")>(), obtenerAdapter: vi.fn(),
 }));

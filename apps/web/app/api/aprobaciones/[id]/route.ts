@@ -2,7 +2,7 @@ import { cargarCotizacion, cotizacionExpirada, errorBelo } from "@/app/api/aprob
 import {
   actualizarAprobador,
   cargarDecision,
-  cargarPropuesta,
+  cargarPropuestaCotizada,
   crearReciboDeterminista,
   guardarReciboSiNoExiste,
   respuestaError,
@@ -16,7 +16,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   try {
     const cotizacion = await cargarCotizacion(request, id);
     if (!cotizacion) return respuestaError("No encontramos esa cotización.", 404, "COTIZACION_NO_ENCONTRADA");
-    let propuesta = await cargarPropuesta(cotizacion.propuestaId);
+    let propuesta = await cargarPropuestaCotizada(cotizacion);
     if (!propuesta) return respuestaError("No encontramos la propuesta de esta cotización.", 404, "PROPUESTA_NO_ENCONTRADA");
     let decision = await cargarDecision(propuesta.dato.id);
 

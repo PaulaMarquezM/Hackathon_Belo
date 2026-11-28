@@ -44,6 +44,7 @@ export const propuestaMetadataSchema = z
     gastoFijo: montoNoNegativoSchema.optional(),
     colchonObjetivo: montoNoNegativoSchema.optional(),
     movimientoOrigenId: idSchema.optional(),
+    cotizacionId: idSchema.optional(),
     comercio: textoCortoSchema.optional(),
   })
   .strict();
