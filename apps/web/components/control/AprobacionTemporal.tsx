@@ -191,7 +191,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
   ) : undefined;
 
   return (
-    <Pantalla onAtras={() => router.push("/")} pie={pie} textoAtras="Volver al inicio">
+    <Pantalla onAtras={() => router.push("/")} pie={pie}>
       <Titulo bajada="Confirmá los datos antes de que se ejecute." titulo="Revisá tu operación" />
       <section className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <div className="flex items-start gap-3">
@@ -199,9 +199,9 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[15px] font-semibold text-slate-900">{cotizacion.destino}</p>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${claseEstado(vencida ? "expirada" : cotizacion.estado)}`}>{textoEstado(vencida ? "expirada" : cotizacion.estado)}</span>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${claseEstado(vencida ? "expirada" : cotizacion.estado)}`}>{textoEstado(vencida ? "expirada" : cotizacion.estado)}</span>
             </div>
-            <p className="mt-1 text-[13px] text-slate-500">{esBeloReal ? "Belo real" : "Simulado"} · {propuesta.motivo}</p>
+            <p className="mt-1 text-[13px] text-slate-500">{propuesta.motivo}</p>
           </div>
         </div>
 
@@ -211,7 +211,9 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
           <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Vence</dt><dd className="text-right font-semibold text-slate-900">{new Date(cotizacion.expiraEn).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
           {pendiente && <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Quedan</dt><dd aria-live="polite" className={`font-bold tabular-nums ${vencida ? "text-rose-600" : "text-violeta"}`}>{tiempoRestante(restantes)}</dd></div>}
         </dl>
-        <TimelineAprobacion decision={estado.decision?.decision} estado={vencida ? "expirada" : cotizacion.estado} />
+        <div className="mt-5">
+          <TimelineAprobacion decision={estado.decision?.decision} estado={vencida ? "expirada" : cotizacion.estado} />
+        </div>
       </section>
 
       {estado.decision && (

@@ -134,7 +134,34 @@ describe("regresiones de UI de Slice 4", () => {
     );
 
     expect(screen.getAllByText(etiqueta).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Generar nueva propuesta demo" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Probar otra propuesta" })).toBeTruthy();
     expect(container.textContent).not.toContain("Pendiente");
+  });
+
+  it("Ver detalle solo muestra y oculta información, sin llamar a la API", () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const propuesta = { ...mockPropuestaIngreso, id: "propuesta-detalle", estado: "requiere_revision" } satisfies Propuesta;
+
+    render(<PropuestaCard decisionInicial={decision(propuesta.id)} propuestaInicial={propuesta} />);
+
+    const boton = screen.getByRole("button", { name: "Ver detalle" });
+    expect(boton.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(boton);
+    expect(screen.getByRole("button", { name: "Ocultar detalle" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("Límite por pago")).toBeTruthy();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("al revisar, el botón Aprobar no cambia ni se apaga", () => {
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(() => undefined)));
+    const propuesta = { ...mockPropuestaIngreso, id: "propuesta-revisar", estado: "borrador" } satisfies Propuesta;
+
+    render(<PropuestaCard decisionInicial={null} propuestaInicial={propuesta} />);
+    fireEvent.click(screen.getByRole("button", { name: "Revisar con mis reglas" }));
+
+    expect(screen.getByRole("button", { name: "Revisando…" })).toBeTruthy();
+    const aprobar = screen.getByRole("button", { name: "Aprobar" }) as HTMLButtonElement;
+    expect(aprobar.disabled).toBe(false);
   });
 });

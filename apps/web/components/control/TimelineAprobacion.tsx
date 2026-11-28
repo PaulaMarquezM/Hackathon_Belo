@@ -12,11 +12,11 @@ type Paso = {
 
 function pasosPara(estado: EstadoTimeline, decision?: DecisionMotor): Paso[] {
   const primerPaso = decision ? decisionCopy[decision].etiqueta : "Evaluada";
+  // Frenada por una regla: no hubo nada que confirmar, así que son dos pasos.
   if (estado === "bloqueada") {
     return [
-      { etiqueta: primerPaso, estado: "hecho" },
-      { etiqueta: "Sin confirmar", estado: "pendiente" },
-      { etiqueta: "Bloqueada", estado: "hecho" },
+      { etiqueta: "Revisada", estado: "hecho" },
+      { etiqueta: "Sin mover dinero", estado: "hecho" },
     ];
   }
 
@@ -60,7 +60,7 @@ export function TimelineAprobacion({ estado, decision }: { estado: EstadoTimelin
   const pasos = pasosPara(estado, decision);
 
   return (
-    <ol aria-label="Estado de la operación" className="mt-4 grid grid-cols-3 gap-1">
+    <ol aria-label="Estado de la operación" className={`grid gap-1 ${pasos.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
       {pasos.map((paso, indice) => (
         <li className="relative flex min-w-0 flex-col items-center text-center" key={paso.etiqueta}>
           {indice > 0 && (
@@ -80,7 +80,7 @@ export function TimelineAprobacion({ estado, decision }: { estado: EstadoTimelin
           >
             {paso.estado === "hecho" && <Check aria-hidden="true" className="h-2.5 w-2.5" strokeWidth={3} />}
           </span>
-          <span className={`mt-1.5 text-[10px] font-medium leading-3 ${paso.estado === "pendiente" ? "text-slate-400" : "text-slate-700"}`}>
+          <span className={`mt-1.5 text-xs font-medium leading-4 ${paso.estado === "pendiente" ? "text-slate-400" : "text-slate-700"}`}>
             {paso.etiqueta}
           </span>
         </li>

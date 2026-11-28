@@ -51,7 +51,7 @@ export function Pantalla({
 }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo">
-      <header className="sticky top-0 z-10 flex h-14 items-center gap-3 bg-fondo/95 px-4 backdrop-blur">
+      <header className="sticky top-0 z-10 flex min-h-14 items-center gap-3 bg-fondo/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur">
         {onAtras ? (
           <button type="button" onClick={onAtras} aria-label={textoAtras ?? "Atrás"} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-slate-900 hover:bg-slate-100">
             <ChevronLeft className="h-6 w-6" />
@@ -69,7 +69,7 @@ export function Pantalla({
         )}
       </header>
       <main className="flex-1 px-5 pb-6 pt-2">{children}</main>
-      {pie && <footer className="sticky bottom-0 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-6 pt-4">{pie}</footer>}
+      {pie && <footer className="sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4">{pie}</footer>}
     </div>
   );
 }

@@ -1,20 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { BarChart3, ChevronRight, MessageCircle, ReceiptText, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { BarChart3, ChevronRight, House, MessageCircle, ReceiptText, ShieldCheck, SlidersHorizontal, Inbox } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { DatosOperativos } from "@belo/agentes/calculos";
-import type { resumirUsoIA } from "@belo/agentes/ia";
 import { BeloEstado } from "@/components/control/BeloEstado";
 import { PropuestaCard } from "@/components/control/PropuestaCard";
 import { Chat } from "@/components/operaciones/Chat";
-import { CostoIA } from "@/components/operaciones/CostoIA";
 import { Resumen } from "@/components/operaciones/Resumen";
 import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import type { Decision, Propuesta } from "@/lib/contrato/types";
 
-type UsoIA = ReturnType<typeof resumirUsoIA>;
+type Pestana = "inicio" | "para-vos";
 
 function EnlaceInicio({
   href,
@@ -46,13 +44,12 @@ export function InicioControl({
   propuestaInicial,
   decisionInicial,
   datos,
-  usoIA,
 }: {
   propuestaInicial: Propuesta;
   decisionInicial: Decision | null;
   datos: DatosOperativos;
-  usoIA: UsoIA;
 }) {
+  const [pestana, setPestana] = useState<Pestana>("inicio");
   const [propuesta, setPropuesta] = useState(propuestaInicial);
   const [decision, setDecision] = useState(decisionInicial);
   const [versionPropuesta, setVersionPropuesta] = useState(0);
@@ -73,6 +70,13 @@ export function InicioControl({
     setPropuesta(propuestaPreparada);
     setDecision(null);
     setVersionPropuesta((versionActual) => versionActual + 1);
+    // Una propuesta nueva se revisa en su propia pestaña.
+    cambiarPestana("para-vos");
+  }
+
+  function cambiarPestana(nueva: Pestana) {
+    setPestana(nueva);
+    window.scrollTo({ top: 0 });
   }
 
   async function generarNuevaPropuestaDemo() {
@@ -88,54 +92,74 @@ export function InicioControl({
   }
 
   return (
-    <Pantalla>
-      <div className="flex items-start justify-between gap-3">
-        <Titulo bajada="Tus permisos y operaciones, en un solo lugar." titulo="Hola, ¿qué querés revisar?" />
-        <BeloEstado />
-      </div>
-
-      <section aria-label="Resumen de tu dinero">
-        <Resumen datos={datos} onPropuestaPreparada={recibirPropuesta} />
-      </section>
-
-      <section aria-labelledby="propuesta-title" className="mt-5">
-        <div className="mb-2 flex items-center gap-2">
-          <IconoCirculo icono={SlidersHorizontal} tono="ambar" />
-          <div>
-            <h2 className="text-[15px] font-semibold text-slate-900" id="propuesta-title">Para vos</h2>
-            <p className="text-[13px] text-slate-500">La propuesta se revisa antes de mover dinero.</p>
+    <Pantalla pie={<BarraPestanas actual={pestana} onCambiar={cambiarPestana} />}>
+      {pestana === "inicio" ? (
+        <>
+          <div className="flex items-start justify-between gap-3">
+            <Titulo bajada="Tus permisos y operaciones, en un solo lugar." titulo="Hola, ¿qué querés revisar?" />
+            <BeloEstado />
           </div>
-        </div>
-        <PropuestaCard
-          decisionInicial={decision?.propuestaId === propuesta.id ? decision : null}
-          key={`${propuesta.id}-${versionPropuesta}`}
-          onNuevaPropuestaDemo={() => void generarNuevaPropuestaDemo()}
-          propuestaInicial={propuesta}
-        />
-        {errorPropuesta && <p className="mt-2 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{errorPropuesta}</p>}
-      </section>
 
-      <section aria-labelledby="chat-title" className="mt-5 rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
-        <div className="mb-4 flex items-center gap-3">
-          <IconoCirculo icono={MessageCircle} />
-          <div>
-            <h2 className="text-[15px] font-semibold text-slate-900" id="chat-title">Preguntale a tu analista</h2>
-            <p className="text-[13px] text-slate-500">Responde según tus movimientos.</p>
-          </div>
-        </div>
-        <Chat integrada movimientos={movimientos} />
-      </section>
+          <section aria-label="Resumen de tu dinero">
+            <Resumen datos={datos} onPropuestaPreparada={recibirPropuesta} />
+          </section>
 
-      <section className="mt-5" aria-label="Costo de inteligencia artificial">
-        <CostoIA uso={usoIA} />
-      </section>
+          <section aria-labelledby="chat-title" className="mt-5 rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+            <div className="mb-4 flex items-center gap-3">
+              <IconoCirculo icono={MessageCircle} />
+              <div>
+                <h2 className="text-[15px] font-semibold text-slate-900" id="chat-title">Preguntale a tu analista</h2>
+                <p className="text-[13px] text-slate-500">Responde según tus movimientos.</p>
+              </div>
+            </div>
+            <Chat integrada movimientos={movimientos} />
+          </section>
 
-      <section className="mt-5 space-y-2" aria-label="Más opciones">
-        <EnlaceInicio bajada="Reglas que cuidan tus movimientos" href="/onboarding" icono={SlidersHorizontal} titulo="Configurar permisos" />
-        <EnlaceInicio bajada="Probá tus reglas con 90 días" href="/onboarding" icono={BarChart3} titulo="Simular tus reglas" />
-        <EnlaceInicio bajada="Probá las garantías del motor" href="/nucleo" icono={ShieldCheck} titulo="Modo ataque" />
-        <EnlaceInicio bajada="Decisiones y comprobantes guardados" href="/control" icono={ReceiptText} titulo="Ver recibos" />
-      </section>
+          <section className="mt-5 space-y-2" aria-label="Más opciones">
+            <EnlaceInicio bajada="Reglas que cuidan tus movimientos" href="/onboarding" icono={SlidersHorizontal} titulo="Configurar permisos" />
+            <EnlaceInicio bajada="Probá tus reglas con 90 días" href="/onboarding" icono={BarChart3} titulo="Simular tus reglas" />
+            <EnlaceInicio bajada="Probá las garantías del motor" href="/nucleo" icono={ShieldCheck} titulo="Modo ataque" />
+            <EnlaceInicio bajada="Decisiones y comprobantes guardados" href="/control" icono={ReceiptText} titulo="Ver recibos" />
+          </section>
+        </>
+      ) : (
+        <section aria-label="Para vos">
+          <Titulo titulo="Para vos" bajada="Se revisa antes de mover dinero." />
+          <PropuestaCard
+            decisionInicial={decision?.propuestaId === propuesta.id ? decision : null}
+            key={`${propuesta.id}-${versionPropuesta}`}
+            onNuevaPropuestaDemo={() => void generarNuevaPropuestaDemo()}
+            propuestaInicial={propuesta}
+          />
+          {errorPropuesta && <p className="mt-2 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{errorPropuesta}</p>}
+        </section>
+      )}
     </Pantalla>
+  );
+}
+
+function BarraPestanas({ actual, onCambiar }: { actual: Pestana; onCambiar: (p: Pestana) => void }) {
+  const pestanas = [
+    { id: "inicio" as const, texto: "Inicio", icono: House },
+    { id: "para-vos" as const, texto: "Para vos", icono: Inbox },
+  ];
+  return (
+    <nav aria-label="Secciones" className="grid grid-cols-2 rounded-full bg-white p-1.5 shadow-[0_4px_16px_rgba(15,23,42,0.10)]">
+      {pestanas.map(({ id, texto, icono: Icono }) => {
+        const activa = actual === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-current={activa ? "page" : undefined}
+            onClick={() => onCambiar(id)}
+            className={`flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold ${activa ? "bg-violeta text-white" : "text-slate-500"}`}
+          >
+            <Icono className="h-5 w-5" />
+            {texto}
+          </button>
+        );
+      })}
+    </nav>
   );
 }
