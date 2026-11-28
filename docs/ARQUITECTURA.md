@@ -4,7 +4,7 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
 
 ## 1. Principio no negociable
 
-**Ninguna IA mueve dinero.** Los agentes generan Propuesta JSON con Zod; el paquete motor evalúa reglas; la aplicación pide una cotización a Belo; la persona confirma en el link de Belo con el código del mail; y solo entonces Belo ejecuta. En modo mock, el Belo Mock simula esos mismos pasos. La separación es funcional y debe mantenerse aunque un mismo endpoint componga varias llamadas.
+**Ninguna IA mueve dinero.** Los agentes generan Propuesta JSON con Zod; el paquete motor evalúa reglas; la aplicación pide una cotización a Belo; la persona aprueba la operación en la app de Belo; y solo entonces Belo ejecuta. En modo mock, el Belo Mock simula esos mismos pasos. La separación es funcional y debe mantenerse aunque un mismo endpoint componga varias llamadas.
 
 ## 2. Stack
 
@@ -58,14 +58,14 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
                                                             ▼
                      ┌──────────────────────────────────────────────────────────────┐
                      │ packages/belo — BeloAdapter (real: MCP de Belo · mock: seed)   │
-                     │ cotización → link de aprobación de Belo, vence en 15 min      │
-                     │ re-evaluar antes de cotizar y antes de entregar el link       │
+                     │ cotizar (preview) → pedir aprobación (confirm) → estado       │
+                     │ re-evaluar antes de cotizar y antes de pedir la aprobación    │
                      └──────────────────────────────┬───────────────────────────────┘
                                                     ▼
                                       ┌───────────────────────────┐
-                                      │ Página de aprobación Belo │
-                                      │ destino, monto, comisión  │
-                                      │ código por mail → confirma│
+                                      │ App de Belo (celular)     │
+                                      │ notificación: monto,      │
+                                      │ precio → aprobar/rechazar │
                                       └─────────────┬─────────────┘
                                                     ▼
                               ┌─────────────────────────────────────────┐
@@ -83,10 +83,10 @@ El motor responde Permitir cuando ninguna regla obliga a revisión adicional. Es
 1. Una Propuesta recibe una evaluación inicial.
 2. Si el resultado es Preguntar, la persona acepta o revisa la tarjeta interna.
 3. Antes de pedir cotización, Slice 4 vuelve a llamar a evaluar() con el saldo y el historial actuales.
-4. Para cualquier operación monetaria no bloqueada, el adapter de Belo devuelve CotizacionOperacion con el link de aprobación de Belo y su vencimiento.
-5. Justo antes de mostrar el link, Slice 4 reevalúa otra vez, también si la cotización se actualizó. Si el saldo o una regla cambió, se detiene y genera el recibo correspondiente.
-6. La persona abre el link de Belo y confirma con el código que le llega por mail. **En ese momento Belo ejecuta**: después ya no se puede frenar, por eso la reevaluación final va antes.
-7. La app consulta el estado de la cotización hasta que quede ejecutada, rechazada o expirada, y emite el recibo.
+4. Para cualquier operación monetaria no bloqueada, el adapter de Belo cotiza (`belo_preview_swap`, no mueve plata) y devuelve CotizacionOperacion con su vencimiento.
+5. Justo antes de pedir la aprobación a Belo (`belo_confirm_swap`), Slice 4 reevalúa otra vez, también si la cotización se actualizó. Si el saldo o una regla cambió, se detiene y genera el recibo correspondiente.
+6. Belo le manda una notificación a la persona y ella aprueba o rechaza en la app de Belo (en otros casos Belo devuelve un link). **Al aprobar, Belo ejecuta**: después ya no se puede frenar, por eso la reevaluación final va antes.
+7. La app consulta el estado (`belo_get_transaction`) hasta que quede ejecutada, rechazada o expirada, y emite el recibo.
 
 Así se enseña una política de límites clara y, al mismo tiempo, se usa la aprobación real de Belo. En modo mock, la página /aprobar/[token] simula la confirmación y conserva la semántica de vencimiento. Detalle en [MCP_BELO.md](MCP_BELO.md).
 
@@ -103,7 +103,7 @@ La regla es trabajar dentro de la carpeta propia. Los cambios a contrato, config
         (onboarding)/                     → Slice 2: dilemas, reglas y simulador
         (operaciones)/                    → Slice 3: resumen y chat
         (control)/                        → Slice 4: aprobaciones y recibos
-        aprobar/[token]/                  → Slice 4: evidencia propia + link de Belo
+        aprobar/[token]/                  → Slice 4: evidencia propia + espera de la aprobación en Belo
         api/
           belo/                           → Slice 1: OAuth (conectar, callback, estado)
           mcp/                            → Slice 1: solo P1 (expone el mock como servidor MCP)
@@ -172,4 +172,4 @@ El paquete motor no importa Next.js, Supabase, SDK de IA ni MCP. Recibe datos pl
 - La service role se usa únicamente en Route Handlers de servidor. El navegador usa una clave pública limitada o consume solo endpoints propios.
 - RLS queda activado aun para datos simulados. El identificador de usuario de demo se resuelve en servidor y no se confía sin validar desde el cliente.
 - Toda respuesta de IA se valida con Zod antes de usarse. Si falla, se muestra un fallback seed/mocked y la demo continúa.
-- En modo real, el link de aprobación lo genera Belo y la confirmación exige el código del mail. En modo mock, approval_url usa un token aleatorio de un solo uso asociado a cotización, vencimiento y estado. Una cotización expirada, rechazada o ya ejecutada nunca se vuelve a ejecutar.
+- En modo real, la aprobación ocurre en la app de Belo de la persona. En modo mock, approval_url usa un token aleatorio de un solo uso asociado a cotización, vencimiento y estado. Una cotización expirada, rechazada o ya ejecutada nunca se vuelve a ejecutar.

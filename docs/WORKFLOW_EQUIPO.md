@@ -74,7 +74,7 @@ Esta responsabilidad no autoriza a Slice 4 a reescribir internals de otros slice
 | Viernes 27 — Día 0 | Contrato y scaffold | Las cuatro personas levantan main. Supabase tiene migración; mocks representan el camino de demo; rutas placeholder existen. |
 | Sábado 28 — primer corte | Núcleo visible | seed de 90 días, motor con siete reglas y tests, BeloAdapter en modo mock, inventario de herramientas reales de Belo completado; dilemas aparecen; resumen usa datos mock o reales. |
 | Domingo 29 — primera integración | Flujo parcial real | Una respuesta a dilema confirma reglas; simulador usa el motor; ingreso o cobro produce una Propuesta; la tarjeta de aprobación puede renderizarse; OAuth de Belo conecta y la app muestra saldos reales. |
-| Lunes 30 — camino de jurado | Punta a punta | Ingreso USD 800 → propuesta → evaluación → cotización → confirmación → recibo, en mock. Conversión real de monto chico → link de Belo → código del mail → recibo ejecutado. Duplicado y subida Netflix visibles. |
+| Lunes 30 — camino de jurado | Punta a punta | Ingreso USD 800 → propuesta → evaluación → cotización → confirmación → recibo, en mock. Conversión real de monto chico → aprobación en la app de Belo → recibo ejecutado. Duplicado y subida Netflix visibles. |
 | Martes 1 — entrega | Demo estable | Tres ensayos seguidos sin error, incluido uno con cambio a BELO_MODE=mock en vivo; video grabado, README público, diagrama actualizado, enlaces y publicaciones revisados. |
 
 Los checkpoints son condiciones de producto, no excusas para esperar al último día. Si un checkpoint falla, se recorta P1 inmediatamente y se reintegra el camino P0.
@@ -86,7 +86,7 @@ Toda persona debe poder abrir y explicar su tramo sin depender de otra:
 1. **0:00–0:30:** Slice 3 abre la pantalla de inicio con el resumen ("Gastaste 18% más; suscripciones USD 112 de USD 100") y plantea el problema de delegar sin perder control.
 2. **0:30–1:00:** Slice 2 responde los seis dilemas y muestra las reglas con su origen.
 3. **1:00–1:45:** Slice 2 abre el simulador de 90 días, ajusta una regla y vuelve a simular; Slice 1 explica que usar la misma evaluar() garantiza consistencia entre pasado y futuro.
-4. **1:45–2:15:** Slice 3 dispara el ingreso de USD 800 y explica el reparto y los USD 180 a USDC con la tasa de referencia del 3%, no como consejo, sino como reparto configurable. Slice 4 muestra la tarjeta y se aprueba; quien presenta confirma en el link de Belo con el código del mail, Belo ejecuta la conversión real de monto chico y aparece el recibo.
+4. **1:45–2:15:** Slice 3 dispara el ingreso de USD 800 y explica el reparto y los USD 180 a USDC con la tasa de referencia del 3%, no como consejo, sino como reparto configurable. Slice 4 muestra la tarjeta y se aprueba; quien presenta lo aprueba en la app de Belo, Belo ejecuta la conversión real de monto chico y aparece el recibo.
 5. **2:15–2:40:** Slice 3 muestra el cobro duplicado y la propuesta de congelar la tarjeta; Slice 4 la aprueba (modo simulado).
 6. **2:40–3:00:** Slice 4 abre el historial de recibos y cierra con el principio "IA propone, reglas deciden, persona confirma".
 
@@ -124,7 +124,7 @@ Antes de grabar:
 
 - [ ] Vitest cubre las siete reglas y el orden bloquear → preguntar → permitir.
 - [ ] Una cotización expira y no puede ejecutarse.
-- [ ] La reevaluación final ocurre antes de mostrar el link de Belo (en mock, antes de transaction.approve).
+- [ ] La reevaluación final ocurre antes de pedir la aprobación a Belo (en mock, antes de transaction.approve).
 - [ ] El recibo muestra cifras del motor/Belo, no del modelo.
 - [ ] Quien presenta está conectado a Belo, tiene el permiso de convertir tildado y saldo para el monto chico.
 - [ ] BELO_MONTO_MAX_REAL está configurado y el cambio a BELO_MODE=mock se ensayó.

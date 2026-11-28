@@ -12,7 +12,7 @@ Un agente financiero para freelancers y personas de Latinoamérica que analizan 
 | [docs/CONTRATO_DATOS.md](docs/CONTRATO_DATOS.md) | Tipos, schemas, mocks, dueños de escritura, herramientas MCP y endpoints compartidos. Léelo antes de implementar. |
 | [docs/WORKFLOW_EQUIPO.md](docs/WORKFLOW_EQUIPO.md) | Día 0, ramas, merges, checkpoints, demo y regla de recorte de alcance. |
 | [docs/COSTOS.md](docs/COSTOS.md) | Estimación de costo de IA por usuario activo al mes, para el pitch, y cómo se mide en la app. |
-| [docs/MCP_BELO.md](docs/MCP_BELO.md) | Integración con el MCP real de Belo: OAuth, adapter real/mock, aprobación con código por mail y demo con monto chico. |
+| [docs/MCP_BELO.md](docs/MCP_BELO.md) | Integración con el MCP real de Belo: OAuth, adapter real/mock, aprobación en la app de Belo, opciones de inversión y demo con monto chico. |
 | [team/01-nucleo-motor-belo-mock.md](team/01-nucleo-motor-belo-mock.md) | Prompt y tareas del Slice 1: motor determinista, datos de 90 días, adapter del MCP real de Belo y Belo Mock de respaldo. |
 | [team/02-dilemas-onboarding.md](team/02-dilemas-onboarding.md) | Prompt y tareas del Slice 2: dilemas, reglas confirmadas y simulador interactivo. |
 | [team/03-agentes-operativos.md](team/03-agentes-operativos.md) | Prompt y tareas del Slice 3: orquestador, agentes operativos, resumen y chat. |
@@ -46,7 +46,7 @@ El motor recibe una Propuesta, las Reglas activas y el Historial, y responde:
 | Preguntar | La acción supera un límite o necesita revisión. | Tarjeta Aprobar o Revisar con monto, motivo y reglas aplicadas. |
 | Permitir | Ninguna regla de política la detiene. | La propuesta queda apta para cotización; si mueve dinero, Belo igualmente exige confirmación en su link temporal. |
 
-La última fila resuelve la diferencia entre la política del motor y el flujo de Belo: **permitir no significa saltarse la confirmación de una operación monetaria**. Significa que no requiere una segunda revisión de política. Toda acción que mueve fondos obtiene una cotización y un link de aprobación de Belo con vencimiento; solo cuando la persona confirma en Belo con el código del mail se ejecuta, y recién entonces se emite el recibo.
+La última fila resuelve la diferencia entre la política del motor y el flujo de Belo: **permitir no significa saltarse la confirmación de una operación monetaria**. Significa que no requiere una segunda revisión de política. Toda acción que mueve fondos obtiene una cotización de Belo con vencimiento; solo cuando la persona la aprueba en la app de Belo se ejecuta, y recién entonces se emite el recibo.
 
 ## Guion de demo — 3 minutos exactos
 
@@ -55,11 +55,11 @@ La última fila resuelve la diferencia entre la política del motor y el flujo d
 | 0:00–0:30 | Resumen en la pantalla de inicio: "Gastaste 18% más; suscripciones USD 112 de USD 100". Se presenta el problema de delegar sin perder control. | 3 |
 | 0:30–1:00 | Se responden seis dilemas con botones. Cada respuesta se traduce a una regla legible, con su origen, y el usuario confirma el conjunto. | 2 |
 | 1:00–1:45 | Simulador sobre 90 días: habría pagado 41, preguntado 6 y frenado 2, con la lista de casos. Se ajusta una regla y se vuelve a simular. | 2 + 1 |
-| 1:45–2:15 | Llegan USD 800: impuestos, fijos, colchón y USD 180 a USDC (tasa de referencia 3% anual, variable, con riesgo). El motor pregunta, se aprueba, Belo cotiza y la persona confirma en el link de Belo con el código del mail; Belo ejecuta una conversión real de monto chico y aparece el recibo. | 3 + 1 + 4 |
+| 1:45–2:15 | Llegan USD 800: impuestos, fijos, colchón y USD 180 a USDC (tasa de referencia 3% anual, variable, con riesgo). El motor pregunta, se aprueba, Belo cotiza y la persona lo aprueba en la app de Belo (le llega una notificación); Belo ejecuta una conversión real de monto chico y aparece el recibo. | 3 + 1 + 4 |
 | 2:15–2:40 | Cobro duplicado: el agente de seguridad propone congelar la tarjeta, el motor pregunta y se aprueba (modo simulado: el MCP de Belo no expone tarjetas). | 3 + 4 |
 | 2:40–3:00 | Historial de recibos: qué pasó, por qué, cuánto y qué regla, de cada operación aprobada o frenada. Cierre: la IA propone, las reglas deciden y la persona confirma. | 4 |
 
-La operación de 1:45–2:15 es la demostración de punta a punta obligatoria. Se ensaya con el mismo seed.json que alimenta todos los números mostrados. Es el tramo más ajustado, porque incluye esperar el código del mail de Belo: la cuenta queda conectada y el correo abierto antes de empezar, y si el código tarda se pasa a `BELO_MODE=mock` sin cortar el guion.
+La operación de 1:45–2:15 es la demostración de punta a punta obligatoria. Se ensaya con el mismo seed.json que alimenta todos los números mostrados. Es el tramo más ajustado, porque incluye aprobar en la app de Belo: la cuenta queda conectada y el celular con la app de Belo a mano antes de empezar, y si la aprobación se traba se pasa a `BELO_MODE=mock` sin cortar el guion.
 
 ## Los cuatro slices verticales
 
@@ -80,10 +80,10 @@ El producto funciona como una sola aplicación porque comparte el contrato de da
 - Un monorepo pequeño con una app web y tres paquetes de dominio: motor, agentes y belo (adapter real + mock). No hay microservicios ni orquestador de agentes externo.
 - Todo monto, total, detección de duplicado y decisión se calcula con código determinista. La IA redacta, clasifica dentro de esquemas y propone; no inventa cifras ni reglas.
 - Las siete reglas admitidas forman un catálogo cerrado. La IA solo propone instancias válidas y la persona las confirma.
-- **Se usa el MCP real de Belo** (`https://b2b.belo.app/mcp`, OAuth): saldos en vivo y una conversión real de monto chico, aprobada por la persona en Belo con el código del mail. Ver [docs/MCP_BELO.md](docs/MCP_BELO.md).
+- **Se usa el MCP real de Belo** (`https://b2b.belo.app/mcp`, OAuth): saldos en vivo y una conversión real de monto chico, aprobada por la persona en la app de Belo. Ver [docs/MCP_BELO.md](docs/MCP_BELO.md).
 - Historial, simulador, detecciones, resumen y chat usan el seed simulado de 90 días. Los datos reales de la cuenta no se persisten en Supabase y las credenciales nunca salen del servidor.
 - El Belo Mock se conserva detrás de la misma interfaz (`BELO_MODE=mock`) para desarrollar sin login y como plan B en la demo.
-- La aprobación humana se resuelve en dos capas: tarjeta interna de revisar para decisiones Preguntar y el link de aprobación de Belo (15 minutos, código por mail) para toda operación monetaria. En modo mock, ese link se simula.
+- La aprobación humana se resuelve en dos capas: tarjeta interna de revisar para decisiones Preguntar y la aprobación en Belo (notificación en la app de Belo; vence a los 15 minutos) para toda operación monetaria. En modo mock, esa aprobación se simula en /aprobar.
 - No hay consejo financiero personalizado. El agente de ahorro e inversión **sí propone** poner el sobrante a rendir en USDC, pero solo si la persona autorizó ese producto (regla inversion_autorizada), con una **tasa de referencia del 3% anual** mostrada como variable y con riesgo explícito. Nunca dice "te recomiendo comprar".
 - Dos modelos de IA: Claude Haiku 5.5 para casi todo y Claude Sonnet 5.5 solo para dilemas → reglas. Costo estimado: unos USD 0,03 por usuario activo al mes ([docs/COSTOS.md](docs/COSTOS.md)).
 - Una sola pantalla de inicio con resumen, propuestas pendientes y chat. Diseño responsive, pensado primero para celular. Interfaz en español simple, sin jerga ("No pagué esto porque es un comercio nuevo", nunca "regla 3 activada").

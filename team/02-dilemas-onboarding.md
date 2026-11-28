@@ -51,7 +51,10 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
    e) suscripciones mensuales superan el presupuesto;
    f) saldo mínimo e inversión en USDC autorizada, con opción de no autorizarla
       (por ejemplo: "Te sobran USD 180, ¿cuánto pongo a rendir?", mostrando la
-      tasa de referencia del 3% anual como variable y con riesgo).
+      tasa de referencia del 3% anual como variable y con riesgo). Este dilema
+      define inversion_autorizada: qué productos se autorizan (por defecto solo
+      stablecoins, USDC y USDT) y, si la persona elige agregar volátiles (BTC,
+      ETH, SOL, oro XAU₮), con qué tope. Cada opción dice su nivel de riesgo.
    Cada dilema se responde con botones y trae una opción por defecto marcada; la
    persona nunca llena un formulario de reglas.
 2. Implementar GET /api/onboarding/dilemas para servir fixtures estables y

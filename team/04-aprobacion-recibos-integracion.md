@@ -8,7 +8,7 @@ Crear el contrato y la base común desde la hora 1, convertir las decisiones del
 
 ## 📦 Contexto del producto
 
-Tu trabajo es donde el usuario siente que conserva control. Una Propuesta de otro agente no equivale a una operación. Tú muestras qué se quiere hacer, cuánto, por qué y bajo qué regla; reevalúas antes de cotizar; reevalúas otra vez antes de entregar el link de aprobación de Belo; la persona confirma en Belo con el código del mail; consultas el resultado; y generas un recibo incluso si el resultado fue bloquear, rechazar o expirar.
+Tu trabajo es donde el usuario siente que conserva control. Una Propuesta de otro agente no equivale a una operación. Tú muestras qué se quiere hacer, cuánto, por qué y bajo qué regla; reevalúas antes de cotizar; reevalúas otra vez antes de pedir la aprobación a Belo; la persona aprueba en la app de Belo; consultas el resultado; y generas un recibo incluso si el resultado fue bloquear, rechazar o expirar.
 
 También arrancas el trabajo compartido: types.ts, schemas.ts, mocks.ts y la migración de las cinco tablas. Eso no significa que implementes los otros slices. Tu rol de integración debe ocupar una porción pequeña y frecuente del tiempo, mientras construyes tu capacidad vertical.
 
@@ -83,8 +83,10 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
    comisión, vencimiento, estado, regla aplicada y motivo.
    - Modo real: antes de habilitar el botón "Aprobar en Belo", reevalúa con
      evaluar() (también si Belo actualizó la cotización y cambió el monto). El
-     botón abre el approvalUrl de Belo; la persona confirma allí con el código del
-     mail y Belo ejecuta. La página consulta GET /api/aprobaciones/:cotizacionId
+     botón pide la aprobación a Belo (belo_confirm_swap vía el adapter). Belo le
+     manda una notificación a la persona, que aprueba en la app de Belo, y Belo
+     ejecuta. Si Belo devuelve un link en lugar de la notificación, la página lo
+     muestra. La página consulta GET /api/aprobaciones/:cotizacionId
      cada pocos segundos hasta ejecutada, rechazada o expirada.
    - Modo mock: confirmar/rechazar llama POST /api/aprobaciones/:cotizacionId/
      confirmar, con token de un uso y vencimiento de 15 minutos.
@@ -135,7 +137,7 @@ REQUISITOS TÉCNICOS
 - Usa transiciones de estado del contrato. Un cliente no puede enviar “ejecutada”,
   reglasAplicadas ni una Decision confiable.
 - Mantén dos reevaluaciones explícitas: una antes de emitir cotización y otra
-  inmediatamente antes de mostrar el link de Belo (en mock, antes de
+  inmediatamente antes de pedir la aprobación a Belo (en mock, antes de
   transaction.approve).
 - Usa el approvalUrl devuelto por el adapter tal cual; no fabriques una segunda
   cotización en la UI.
@@ -164,10 +166,10 @@ CRITERIOS DE ACEPTACIÓN
 - Propuesta Permitir que mueve dinero también requiere confirmación en Belo (o en el
   Mock en modo mock).
 - Cotización rechazada, vencida, no confirmada o usada no puede ejecutar.
-- La reevaluación final ocurre antes de mostrar el link de Belo; en mock, antes de
+- La reevaluación final ocurre antes de pedir la aprobación a Belo; en mock, antes de
   transaction.approve.
 - En modo real, una conversión de monto chico termina en recibo ejecutado tras
-  confirmar en Belo con el código del mail.
+  aprobarla en la app de Belo.
 - Cada estado final tiene recibo con explicación, monto, moneda, reglas y aprobador.
 - main sigue arrancando durante el hackathon.
 
@@ -189,8 +191,8 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 - [ ] Implementar la primera reevaluación antes de cotizar.
 - [ ] Aplicar los cambios v2 del contrato (MCP real) y avisar en el chat.
 - [ ] Decidir y cargar las variables POR DEFINIR de .env.example (modelos de IA, clave de Anthropic, tope real de Belo, secreto de sesión).
-- [ ] Implementar página /aprobar/[token] con evidencia propia, botón al link de Belo y consulta de estado; confirmación simulada en mock.
-- [ ] Implementar la segunda reevaluación antes de mostrar el link de Belo (en mock, antes de transaction.approve).
+- [ ] Implementar página /aprobar/[token] con evidencia propia, botón que pide la aprobación a Belo, aviso de "aprobá en tu app de Belo" y consulta de estado; confirmación simulada en mock.
+- [ ] Implementar la segunda reevaluación antes de pedir la aprobación a Belo (en mock, antes de transaction.approve).
 - [ ] Agregar "Conectar Belo" y el distintivo real/simulado en la navegación raíz.
 - [ ] Crear recibos para ejecutado, bloqueado, rechazado y expirado.
 - [ ] Armar la pantalla de inicio única (resumen, propuestas pendientes y chat) y el historial de recibos.
@@ -208,7 +210,7 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 
 - [ ] El contrato y la migración están disponibles para el equipo desde el Día 0.
 - [ ] Una Propuesta del ingreso USD 800 recorre evaluar → tarjeta → cotización → approvalUrl → confirmar → reevaluar → ejecutar → recibo en mock.
-- [ ] En real, una conversión de monto chico recorre evaluar → tarjeta → reevaluar → cotización de Belo → confirmar en Belo con el código → recibo ejecutado.
+- [ ] En real, una conversión de monto chico recorre evaluar → tarjeta → reevaluar → cotización de Belo → aprobar en la app de Belo → recibo ejecutado.
 - [ ] Un estado bloqueado/rechazado/expirado también termina en recibo y no mueve saldo.
 - [ ] approvalUrl vence a los 15 minutos y no admite uso doble.
 - [ ] La pantalla de inicio muestra resumen, propuestas pendientes y chat, y desde ahí se llega al onboarding, simulador e historial.

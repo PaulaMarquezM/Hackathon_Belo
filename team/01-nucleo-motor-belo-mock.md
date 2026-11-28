@@ -10,7 +10,7 @@ Construir la fuente de verdad segura del producto: un historial simulado de 90 d
 
 Belo Permisos ayuda a una persona a delegar tareas financieras sin delegar el control. Los otros slices necesitan que tus resultados sean deterministas: una regla debe dar la misma decisión en el simulador, en la pantalla de aprobación y justo antes de ejecutar.
 
-Tu módulo no es un backend genérico ni una IA. Es la barrera que hace creíble el producto ante el jurado. Si el modelo dice “conviene mover USD 180”, eso no vale hasta que evaluar() comprueba límites, saldo y autorización. Si hay ejecución, la operación pasa por una cotización de Belo y la persona la confirma en Belo con el código del mail; en modo mock, ese paso se simula igual.
+Tu módulo no es un backend genérico ni una IA. Es la barrera que hace creíble el producto ante el jurado. Si el modelo dice “conviene mover USD 180”, eso no vale hasta que evaluar() comprueba límites, saldo y autorización. Si hay ejecución, la operación pasa por una cotización de Belo y la persona la aprueba en la app de Belo; en modo mock, ese paso se simula igual.
 
 ---
 
@@ -166,6 +166,8 @@ nota corta en el PR indicando qué casos del seed corresponden al guion de demo.
 - [ ] Leer contrato, arquitectura y workflow antes de crear archivos.
 - [ ] Diseñar seed.json de 90 días y documentar ids de los cuatro casos de demo.
 - [ ] Incluir en el mock la tasa de referencia USDC del 3% anual (account.yields).
+- [ ] Adapter real: tasas desde `yield.rate` de belo_get_balances y precio de conversión desde belo_preview_swap, reutilizado hasta su vencimiento (docs/MCP_BELO.md §7.2). En mock, precios y tasas fijos para USDC, USDT, BTC, ETH, SOL y XAU₮.
+- [ ] Confirmar con un preview qué pares existen para llegar a USDC (por ejemplo USDT/USDC o ARGt).
 - [ ] Crear catálogo cerrado de siete reglas con tests antes de construir MCP.
 - [ ] Implementar evaluar() y confirmar el orden de prioridad en Vitest.
 - [ ] Implementar detección de duplicado y comercio nuevo sin IA.
@@ -182,7 +184,7 @@ nota corta en el PR indicando qué casos del seed corresponden al guion de demo.
 
 - **Slice 2** consume el catálogo, mockReglas y POST /api/motor/simular. No debe copiar lógica de evaluación en la interfaz.
 - **Slice 3** lee saldos y movimientos del adapter (seed para el historial, saldos reales si hay conexión); usa tus alertas deterministas como hechos y solo redacta su explicación.
-- **Slice 4** llama evaluar() antes de cotizar y antes de mostrar el link de Belo. Recibe de tu adapter CotizacionOperacion y estadoCotizacion (y TransactionApproveResponse en mock) para completar estado y recibo. También pone el botón "Conectar Belo" que usa /api/belo/conectar.
+- **Slice 4** llama evaluar() antes de cotizar y antes de pedir la aprobación a Belo. Recibe de tu adapter CotizacionOperacion y estadoCotizacion (y TransactionApproveResponse en mock) para completar estado y recibo. También pone el botón "Conectar Belo" que usa /api/belo/conectar.
 - **Todos** usan tus fixtures para no depender de Supabase ni de una llamada MCP mientras desarrollan.
 
 ## 🏁 Definition of Done

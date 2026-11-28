@@ -23,10 +23,10 @@ Ver también: [ARQUITECTURA.md](ARQUITECTURA.md) · [CONTRATO_DATOS.md](CONTRATO
 
 **Cómo se aprueba una operación en Belo:**
 
-1. El cliente pide una cotización.
-2. Belo devuelve un link de aprobación. En esa página la persona ve destino, monto y comisión, pide un código por correo y confirma con ese código.
-3. **Al confirmar, Belo ejecuta la operación.** El cliente se entera solo y sigue.
-4. El link vence a los 15 minutos y la cotización se actualiza sola. Si venció, se pide una nueva.
+1. El cliente cotiza (`belo_preview_swap`). No se mueve plata.
+2. El cliente pide la aprobación (`belo_confirm_swap`). En la cuenta propia, Belo le manda una **notificación en la app de Belo** y la persona aprueba o rechaza ahí (verificado el 28/11, ver 7.1). La documentación de Belo también describe un link de aprobación con código por correo para otros casos.
+3. **Al aprobar, Belo ejecuta la operación.** El cliente consulta el estado con `belo_get_transaction`.
+4. La aprobación vence (15 minutos según Belo). Si venció, se cotiza de nuevo.
 
 > ✅ **Inventario relevado el 28/11** con una cuenta real conectada solo con permiso de Consultar (sección 7). Hay hallazgos que cambian partes del plan: ver la sección 7.1.
 
@@ -36,10 +36,10 @@ Ver también: [ARQUITECTURA.md](ARQUITECTURA.md) · [CONTRATO_DATOS.md](CONTRATO
 |---|---|---|
 | Siete herramientas del reto (`auth.sign_in`, `account.balances`, `account.activity`, `account.yields`, `exchange.fx`, `card.manage`, `transaction.approve`). | Herramientas propias de Belo: saldos, movimientos, contactos, alcancías, transferir, convertir, pix. | El adapter traduce de las herramientas reales a nuestras interfaces de dominio. Nuestros nombres quedan como **operaciones internas**, no como herramientas públicas. |
 | `auth.sign_in` simulado. | OAuth real por persona. | Hace falta un flujo OAuth en el servidor de Next (sección 4). |
-| `transaction.approve` lo llama nuestra app después de la confirmación. | **Belo ejecuta al confirmar con el código.** Nuestra app no tiene un "ejecutar" propio. | La **reevaluación final** se mueve a justo antes de entregar el link de Belo (sección 5). |
-| Confirmación simulada en `/aprobar/[token]`. | Confirmación real en la página de Belo, con código por mail. | `/aprobar/[token]` pasa a ser la pantalla de evidencia propia que lleva al link de Belo y espera el resultado. |
+| `transaction.approve` lo llama nuestra app después de la confirmación. | **Belo ejecuta cuando la persona aprueba en su app.** Nuestra app no tiene un "ejecutar" propio. | La **reevaluación final** se mueve a justo antes de pedir la aprobación (sección 5). |
+| Confirmación simulada en `/aprobar/[token]`. | Aprobación real en la app de Belo (notificación). | `/aprobar/[token]` pasa a ser la pantalla de evidencia propia que pide la aprobación y espera el resultado. |
 | `card.manage` para congelar la tarjeta. | No aparece entre las capacidades documentadas. | El cierre de la demo (duplicado → congelar tarjeta) queda en **modo mock**, o se muestra solo como alerta y propuesta sin ejecución. |
-| `account.yields` con rendimiento de referencia. | Hay alcancías; no hay tasas documentadas. | El rendimiento de referencia sigue saliendo del seed. Las alcancías se pueden mostrar como dato real P1. |
+| `account.yields` con rendimiento de referencia. | `belo_get_balances` trae la tasa anual real de cada moneda (7.1). | En modo real se muestra la tasa de Belo; en mock, el 3% de referencia del seed. |
 | Historial de 90 días de un freelancer. | La cuenta real de cada persona no tiene ese historial. | **Modelo híbrido:** simulador, detecciones, resumen y chat siguen sobre el seed. El MCP real aporta saldos en vivo y la operación ejecutada. |
 
 ## 3. Diseño: una interfaz, dos adapters
@@ -98,16 +98,16 @@ Propuesta (Slice 3)
   → evaluar() #1                                  (Slice 4 → motor)
   → tarjeta Aprobar/Revisar si es Preguntar       (Slice 4)
   → evaluar() #2 con saldo real actual            (Slice 4 → motor)
-  → adapter.cotizarConversion()                   (Slice 4 → packages/belo)
+  → adapter.cotizarConversion()  = belo_preview_swap   (Slice 4 → packages/belo)
   → /aprobar/[cotizacionId]: evidencia propia      (Slice 4)
-       regla aplicada, motivo, monto, comisión, vencimiento
-       botón "Aprobar en Belo" → abre el link de Belo
-  → la persona confirma en Belo con el código del mail  → Belo ejecuta
-  → adapter.estadoCotizacion() hasta ejecutada/rechazada/expirada
+       regla aplicada, motivo, monto, precio, vencimiento
+       botón "Aprobar en Belo" → evaluar() #3 → belo_confirm_swap
+  → la persona aprueba en la app de Belo (notificación) → Belo ejecuta
+  → adapter.estadoCotizacion() = belo_get_transaction hasta success/failed
   → Recibo                                         (Slice 4)
 ~~~
 
-- **La segunda reevaluación ocurre antes de mostrar el link de Belo**, porque después de confirmar ya no se puede frenar. Si la cotización se actualizó y cambió el monto, se reevalúa con el monto nuevo antes de habilitar el botón.
+- **La reevaluación final ocurre antes de `belo_confirm_swap`**, porque después de que la persona aprueba ya no se puede frenar. Si la cotización venció, se vuelve a cotizar y a evaluar.
 - En modo real, `POST /api/aprobaciones/:cotizacionId/confirmar` y `/ejecutar` no confirman ni ejecutan nada. Solo consultan el estado en Belo y, cuando hay estado final, crean el recibo. En modo mock conservan su comportamiento simulado.
 - Para detectar la confirmación, la página consulta `GET /api/aprobaciones/:cotizacionId` cada pocos segundos mientras la cotización esté pendiente. No hay workers ni colas.
 - Si el link vence, se muestra "Pedir nueva cotización", que vuelve a pasar por `evaluar()`.
@@ -119,7 +119,7 @@ Propuesta (Slice 3)
 - **Decisión pendiente del equipo:** qué cuenta se usa en la demo en vivo y en el video, y qué monto exacto.
 - **Saldo necesario:** solo en modo real. La cuenta de quien prueba o presenta necesita unos pocos USD en la moneda de origen para cubrir el monto chico y la comisión de Belo, más algo de margen para los ensayos (cada ensayo completo ejecuta una conversión real). En modo mock no hace falta saldo: sale del seed. Belo no menciona una cuenta de pruebas; consultarlo con su equipo.
 - **Privacidad en pantalla:** los saldos reales de quien presenta quedan grabados en el video. Si no se quiere eso, se muestra el saldo parcial o se graba la parte del saldo en modo mock.
-- **Plan B:** si Belo da 429, el login falla o el mail tarda, se cambia a `BELO_MODE=mock` y se sigue con la misma UI. Ensayar el cambio al menos una vez.
+- **Plan B:** si Belo da 429, el login falla o la notificación no llega, se cambia a `BELO_MODE=mock` y se sigue con la misma UI. Ensayar el cambio al menos una vez.
 - Conectarse unos minutos antes de presentar: el acceso dura mientras el token sea válido, y en la red del evento puede haber esperas.
 
 ## 7. Inventario de herramientas reales
@@ -149,6 +149,27 @@ Las herramientas para transferir y pagar por pix (`belo_preview_transfer`, `belo
 4. **Belo da tasas de rendimiento reales.** `belo_get_balances` devuelve `yield.rate` por moneda; para USDC era 2,32% anual el 28/11. Con Belo conectado, la propuesta de ahorro puede mostrar la tasa real en vez del 3% de referencia, siempre como variable y con riesgo. En modo mock sigue el 3%.
 5. **Los montos son strings decimales.** Nunca se convierten a número con coma flotante: el adapter los valida con Zod y convierte con cuidado al tipo del contrato.
 6. **Para cotizar hace falta el permiso de Operar → convertir.** `belo_preview_swap` pide `swaps:execute` aunque no mueva plata. La conexión de la app tiene que pedirlo.
+
+### 7.2. Opciones de inversión y precios
+
+En la app de Belo se ven cotizaciones en USDT de stablecoins (USDC), criptos (BTC, ETH, SOL), oro tokenizado (XAU₮) y monedas latinoamericanas tokenizadas (ARGt, BRAt, COLt, MEXt, CHLt, BOLt, PERt). **No son acciones de bolsa.**
+
+**Cómo las usa el agente de ahorro e inversión:**
+
+- **Por defecto propone solo stablecoins** (USDC o USDT): menor volatilidad y tasa real visible.
+- **BTC, ETH, SOL o XAU₮ solo si la persona los autorizó** en la regla `inversion_autorizada` (`productos`) y dentro de `topeVolatiles`. Si no, el motor bloquea.
+- Muestra **tasa real de Belo** (`yield.rate`), **precio y spread** de la conversión (ejemplo del 28/11: vender USDC daba 0,99 USDT, alrededor de 1% de costo) y riesgo explícito.
+- **Nunca usa precios para predecir ni recomendar** ("comprá BTC porque subió"). Presenta la opción autorizada, con tasa variable y riesgo, y la persona decide.
+
+**Cómo se obtienen los datos:**
+
+| Dato | Modo real | Modo mock |
+|---|---|---|
+| Tasa anual por moneda | `yield.rate` de `belo_get_balances` | 3% para USDC y valores fijos en el seed |
+| Precio de una conversión | `belo_preview_swap` (no hay herramienta solo de precios). Crea una cotización que vence y necesita `swaps:execute`; no mueve plata | Precios fijos en el seed |
+| Riesgo por producto | Tabla fija del contrato: stablecoins bajo, ARGt y monedas LatAm medio, BTC/ETH/SOL/XAU₮ alto | Igual |
+
+Para no abusar de `belo_preview_swap`, el adapter pide el precio solo al armar una propuesta concreta y lo reutiliza hasta su `expiresAt`.
 
 ## 8. Problemas frecuentes
 

@@ -65,7 +65,12 @@ OBJETIVO FUNCIONAL P0 — debe funcionar para la demo
    producto/autorización existe. Muestra la tasa de referencia del 3% anual que
    devuelve account.yields (seed de Slice 1) y el rendimiento estimado calculado
    por código, aclarando que es variable y tiene riesgo; no uses “te recomiendo
-   comprar”.
+   comprar”. Con Belo conectado, usa la tasa real (`yield.rate`) en vez del 3%.
+   Por defecto propone solo stablecoins (USDC o USDT). BTC, ETH, SOL u oro
+   (XAU₮) solo si la persona los autorizó en inversion_autorizada y dentro de su
+   tope de volátiles. Muestra el precio y el costo de la conversión (spread) que
+   devuelve el adapter. Nunca uses precios para predecir o recomendar (ver
+   docs/MCP_BELO.md §7.2).
 3. Agente de suscripciones: calcula recurrentes, monto mensual y aumentos desde
    movimientos. Debe identificar Netflix +20% del seed y comparar USD 112 contra
    el tope de USD 100. El modelo redacta alerta; el cálculo y la comparación son
@@ -137,7 +142,7 @@ CRITERIOS DE ACEPTACIÓN
   apagado.
 - Cada llamada de IA queda registrada con modelo y tokens, y la tarjeta muestra el
   costo proyectado por usuario al mes.
-- La propuesta de ahorro muestra la tasa de referencia del 3%, variable y con riesgo.
+- La propuesta de ahorro muestra la tasa (real de Belo o 3% en mock), el precio y el costo de la conversión, variable y con riesgo, y solo productos autorizados.
 - La salida del modelo nunca es usada como hecho financiero sin validación/cálculo.
 - Ningún archivo de este slice llama una herramienta monetaria de Belo Mock.
 - pnpm dev funciona con tu rama integrada.

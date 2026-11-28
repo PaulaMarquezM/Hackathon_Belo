@@ -274,7 +274,7 @@ export interface CotizacionOperacion {
   moneda: Moneda;
   comision: number;
   estado: EstadoCotizacion;
-  approvalUrl: string;      // real: link de Belo · mock: /aprobar/[token]
+  approvalUrl: string;      // real: link de Belo si lo devuelve, o /aprobar/[id] · mock: /aprobar/[token]
   expiraEn: string;
   creadaEn: string;
   origen: "belo" | "mock"; // v2: de qué adapter salió
@@ -301,7 +301,7 @@ export interface Recibo {
 
 > **v2:** estos nombres (auth.sign_in, account.balances, …) ya no son herramientas MCP públicas: son las **operaciones de dominio** que expone `BeloAdapter` en packages/belo. El adapter real las traduce a las herramientas reales del MCP de Belo (inventario en [MCP_BELO.md §7](MCP_BELO.md)); el adapter mock las implementa con el seed. Exponer el mock por POST /api/mcp queda como P1.
 >
-> Diferencias en modo real: auth.sign_in es el OAuth de Belo; account.yields sale del seed (Belo no documenta tasas); card.manage solo existe en mock; transaction.approve **no se llama**, porque Belo ejecuta cuando la persona confirma con el código del mail, y en su lugar se usa `estadoCotizacion`.
+> Diferencias en modo real: auth.sign_in es el OAuth de Belo; account.yields sale de `yield.rate` de `belo_get_balances` (en mock, del seed); card.manage solo existe en mock; transaction.approve **no se llama**, porque Belo ejecuta cuando la persona aprueba en la app de Belo, y en su lugar se usa `estadoCotizacion`.
 
 ~~~typescript
 export interface AuthSignInResponse {
