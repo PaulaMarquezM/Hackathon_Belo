@@ -1,5 +1,6 @@
 import { proponerReglasDeterminista } from "@/app/(onboarding)/_lib/reglas";
-import { USE_MOCKS, mockDilemas, mockResultadoSimulacion } from "@/lib/contrato/mocks";
+import { ejecutarSimulacion } from "@belo/motor";
+import { USE_MOCKS, mockDilemas, mockMovimientos90Dias } from "@/lib/contrato/mocks";
 import { borradorReglasSchema, dilemasResponseSchema, reglasResponseSchema, resultadoSimulacionSchema } from "@/lib/contrato/schemas";
 import type { BorradorReglas, Dilema, Regla, RespuestaDilema, ResultadoSimulacion } from "@/lib/contrato/types";
 
@@ -40,7 +41,7 @@ export type Simulacion = { resultado: ResultadoSimulacion; deEjemplo: boolean };
 /**
  * El simulador corre siempre contra el motor real (Slice 1): es determinista, usa el seed
  * y no toca Belo ni Supabase, así que también funciona con NEXT_PUBLIC_USE_MOCKS=true.
- * Solo si el endpoint falla se muestra el resultado fijo de respaldo.
+ * Si el endpoint falla, el navegador evalúa las mismas reglas sobre el mismo historial.
  */
 export async function simular(reglas: Regla[]): Promise<Simulacion> {
   try {
@@ -51,8 +52,7 @@ export async function simular(reglas: Regla[]): Promise<Simulacion> {
     );
     return { resultado: resultado as ResultadoSimulacion, deEjemplo: false };
   } catch {
-    await new Promise((resolver) => setTimeout(resolver, 450));
-    return { resultado: mockResultadoSimulacion, deEjemplo: true };
+    return { resultado: ejecutarSimulacion(reglas, mockMovimientos90Dias), deEjemplo: true };
   }
 }
 
