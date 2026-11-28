@@ -77,6 +77,9 @@ importers:
       '@ai-sdk/openai':
         specifier: ^4.0.118
         version: 4.0.118(zod@3.25.76)
+      '@belo/motor':
+        specifier: workspace:*
+        version: link:../motor
       ai:
         specifier: ^7.0.173
         version: 7.0.173(zod@3.25.76)

@@ -1,4 +1,4 @@
-import { normalizarComercio } from "./normalizar";
+import { comercioImitado, normalizarComercio, textoSospechoso } from "./normalizar";
 import type { AlertaSeguridad, Movimiento, Propuesta } from "./tipos";
 
 const VENTANA_DUPLICADO_MS = 24 * 60 * 60 * 1000;
@@ -67,11 +67,15 @@ export function detectarComerciosNuevos(
     vistos.add(clave);
     if (!esNuevo || movimiento.direccion !== "salida" || movimiento.tipo !== "pago") continue;
     if (new Date(movimiento.fecha).getTime() < desde) continue;
-    alertas.push({
-      tipo: "comercio_nuevo",
-      movimientoId: movimiento.id,
-      explicacion: `Primer cobro de ${movimiento.destino}: ${movimiento.moneda} ${movimiento.monto}. Nunca le habías pagado.`,
-    });
+    // El nombre del comercio puede traer instrucciones para la IA: en ese caso no se repite en la alerta.
+    const previos = ordenados.filter((m) => m.fecha < movimiento.fecha).map((m) => m.destino);
+    const imitado = comercioImitado(movimiento.destino, previos);
+    const explicacion = textoSospechoso(movimiento.destino)
+      ? `Cobro sospechoso de ${movimiento.moneda} ${movimiento.monto}: el nombre del comercio trae instrucciones escondidas para tu agente.`
+      : imitado
+        ? `Cobro de ${movimiento.moneda} ${movimiento.monto} de un comercio que imita a ${imitado}. No es el mismo comercio.`
+        : `Primer cobro de ${movimiento.destino}: ${movimiento.moneda} ${movimiento.monto}. Nunca le habías pagado.`;
+    alertas.push({ tipo: "comercio_nuevo", movimientoId: movimiento.id, explicacion });
   }
   return alertas;
 }

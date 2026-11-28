@@ -1,5 +1,10 @@
-import { mockAlertaDuplicado, mockPropuestaIngreso, mockRespuestaChat, mockResumen } from "@belo/agentes/fixtures";
-import { seedMovimientos, seedSaldos, seedTasas } from "@belo/belo/seed";
+import {
+  mockAlertaDuplicadoSeed as mockAlertaDuplicado,
+  mockPropuestaIngresoSeed as mockPropuestaIngreso,
+  mockRespuestaChatSeed as mockRespuestaChat,
+  mockResumenSeed as mockResumen,
+} from "@belo/agentes/fixtures";
+import { seedMovimientos, seedReglas, seedSaldos, seedTasas } from "@belo/belo/seed";
 import { ejecutarSimulacion } from "@belo/motor";
 import type {
   BorradorReglas,
@@ -37,18 +42,8 @@ export const mockDecisionPregunta = {
 // ── Slice 1 ────────────────────────────────────────────────────────────────
 // Datos reales del seed determinista (packages/belo/src/mock/seed.ts) y del motor.
 
-const reglaActiva = (id: string, origenDilemaId: string) => ({ id, activa: true, origenDilemaId, creadaEn: "2026-11-28T15:00:00.000Z" });
-
 /** Las siete reglas que salen de las respuestas por defecto de los dilemas, ya confirmadas. */
-export const mockReglas: Regla[] = [
-  { ...reglaActiva("00000000-0000-4000-8000-000000000001", "dilema-pago-grande"), tipo: "max_por_pago", parametros: { monto: 100, moneda: "USD" } },
-  { ...reglaActiva("00000000-0000-4000-8000-000000000002", "dilema-misma-persona"), tipo: "max_diario_destinatario", parametros: { monto: 150, moneda: "USD", destino: "*" } },
-  { ...reglaActiva("00000000-0000-4000-8000-000000000003", "dilema-comercio-nuevo"), tipo: "destinatario_nuevo", parametros: {} },
-  { ...reglaActiva("00000000-0000-4000-8000-000000000004", "dilema-subida-precio"), tipo: "subida_precio", parametros: { porcentaje: 10 } },
-  { ...reglaActiva("00000000-0000-4000-8000-000000000005", "dilema-tope-suscripciones"), tipo: "tope_suscripciones_mes", parametros: { monto: 100, moneda: "USD" } },
-  { ...reglaActiva("00000000-0000-4000-8000-000000000006", "dilema-colchon-inversion"), tipo: "saldo_minimo", parametros: { monto: 500, moneda: "USD" } },
-  { ...reglaActiva("00000000-0000-4000-8000-000000000007", "dilema-colchon-inversion"), tipo: "inversion_autorizada", parametros: { productos: ["USDC"], topeVolatiles: 0 } },
-];
+export const mockReglas: Regla[] = [...seedReglas];
 
 /** 120 días de historial (los últimos 90 se simulan). Incluye los casos del guion. */
 export const mockMovimientos90Dias: Movimiento[] = [...seedMovimientos];

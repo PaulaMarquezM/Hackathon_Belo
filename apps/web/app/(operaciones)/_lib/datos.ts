@@ -1,5 +1,5 @@
 import "server-only";
-import { datosDemo } from "@belo/agentes/fixtures";
+import { datosSeed as datosDemo } from "@belo/agentes/fixtures";
 import type { DatosOperativos } from "@belo/agentes/calculos";
 import { GET as consultarReglas } from "@/app/api/reglas/route";
 import { reglasResponseSchema } from "@/lib/contrato/schemas";
