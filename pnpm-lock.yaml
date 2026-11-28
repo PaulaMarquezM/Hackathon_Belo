@@ -13,6 +13,12 @@ importers:
       '@ai-sdk/openai':
         specifier: ^4.0.125
         version: 4.0.125(zod@3.25.76)
+      '@belo/belo':
+        specifier: workspace:*
+        version: link:../../packages/belo
+      '@belo/motor':
+        specifier: workspace:*
+        version: link:../../packages/motor
       '@supabase/supabase-js':
         specifier: ^2.57.4
         version: 2.119.2
@@ -62,6 +68,14 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@7.3.8(@types/node@22.20.7)(jiti@1.21.7))
+
+  packages/belo:
+    dependencies:
+      '@belo/motor':
+        specifier: workspace:*
+        version: link:../motor
+
+  packages/motor: {}
 
 packages:
 
