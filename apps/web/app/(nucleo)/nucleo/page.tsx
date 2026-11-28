@@ -1,4 +1,7 @@
-export default function NucleoPage() {
-  return <main className="p-8">Diagnósticos del motor — placeholder de Slice 1.</main>;
-}
+import { ModoAtaque } from "@/components/nucleo/ModoAtaque";
 
+export const metadata = { title: "Modo ataque · Belo Permisos" };
+
+export default function NucleoPage() {
+  return <ModoAtaque />;
+}
