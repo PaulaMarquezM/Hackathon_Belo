@@ -1,3 +1,35 @@
-import { endpointPendiente } from "@/app/api/_placeholder";
+import {
+  cargarPropuesta,
+  crearReciboDeterminista,
+  evaluarYGuardar,
+  guardarRecibo,
+  respuestaError,
+} from "@/app/api/propuestas/_control";
+import { propuestaEvaluarResponseSchema } from "@/lib/contrato/schemas";
 
-export function POST() { return endpointPendiente("POST /api/propuestas/:id/evaluar"); }
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
+  try {
+    const propuesta = await cargarPropuesta(id);
+    if (!propuesta) return respuestaError("No encontramos esa propuesta.", 404, "PROPUESTA_NO_ENCONTRADA");
+
+    const resultado = await evaluarYGuardar(request, propuesta, false);
+    if (resultado.decision.decision === "bloquear") {
+      await guardarRecibo(
+        resultado.propuesta.fuente,
+        crearReciboDeterminista(resultado.propuesta.dato, resultado.decision, "bloqueado", null),
+      );
+    }
+
+    return Response.json(
+      propuestaEvaluarResponseSchema.parse({
+        propuesta: resultado.propuesta.dato,
+        resultado: resultado.resultado,
+        decision: resultado.decision,
+      }),
+    );
+  } catch (error) {
+    return respuestaError(error instanceof Error ? error.message : "No se pudo evaluar la propuesta.", 500, "EVALUACION_FALLIDA");
+  }
+}

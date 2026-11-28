@@ -1,0 +1,398 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+
+import { estadoControlDemo } from "@/app/api/aprobaciones/_state";
+import {
+  mockMovimientos90Dias,
+  mockReglas,
+  mockResultadoPregunta,
+} from "@/lib/contrato/mocks";
+import {
+  apiErrorSchema,
+  decisionSchema,
+  movimientoSchema,
+  propuestaSchema,
+  reciboSchema,
+  reglaSchema,
+  resultadoEvaluacionSchema,
+} from "@/lib/contrato/schemas";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type {
+  Decision,
+  EstadoPropuesta,
+  Movimiento,
+  Propuesta,
+  Recibo,
+  Regla,
+  ResultadoEvaluacion,
+} from "@/lib/contrato/types";
+
+type Fuente = "memoria" | "supabase";
+
+export interface RegistroControl<T> {
+  dato: T;
+  fuente: Fuente;
+}
+
+const transiciones: Record<EstadoPropuesta, EstadoPropuesta[]> = {
+  borrador: ["pendiente_evaluacion"],
+  pendiente_evaluacion: ["bloqueada", "requiere_revision", "apta_para_cotizar"],
+  bloqueada: [],
+  requiere_revision: ["apta_para_cotizar", "cancelada"],
+  apta_para_cotizar: ["cotizada"],
+  cotizada: ["aprobada_externamente", "rechazada", "expirada", "ejecutada"],
+  aprobada_externamente: ["ejecutada", "bloqueada"],
+  rechazada: [],
+  expirada: [],
+  ejecutada: [],
+  cancelada: [],
+};
+
+function esUuid(valor: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(valor);
+}
+
+function clienteSupabase() {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+  return createSupabaseServerClient();
+}
+
+function numero(valor: unknown) {
+  const resultado = typeof valor === "number" ? valor : Number(valor);
+  if (!Number.isFinite(resultado)) throw new Error("Supabase devolvió un monto inválido.");
+  return resultado;
+}
+
+function propuestaDesdeFila(fila: Record<string, unknown>): Propuesta {
+  return propuestaSchema.parse({
+    id: fila.id,
+    tipo: fila.tipo,
+    destino: fila.destino,
+    monto: numero(fila.monto),
+    moneda: fila.moneda,
+    motivo: fila.motivo,
+    agente: fila.agente,
+    creadaEn: fila.creada_en,
+    estado: fila.estado,
+    metadata: fila.metadata ?? undefined,
+  });
+}
+
+function decisionDesdeFila(fila: Record<string, unknown>): Decision {
+  return decisionSchema.parse({
+    id: fila.id,
+    propuestaId: fila.propuesta_id,
+    decision: fila.decision,
+    reglasAplicadas: fila.reglas_aplicadas,
+    explicacion: fila.explicacion,
+    aprobadaPor: fila.aprobada_por,
+    creadaEn: fila.creada_en,
+    reevaluacion: fila.reevaluacion,
+  });
+}
+
+function reciboDesdeFila(fila: Record<string, unknown>): Recibo {
+  return reciboSchema.parse({
+    id: fila.id,
+    propuestaId: fila.propuesta_id,
+    decisionId: fila.decision_id,
+    texto: fila.texto,
+    estado: fila.estado,
+    monto: numero(fila.monto),
+    moneda: fila.moneda,
+    reglasAplicadas: fila.reglas_aplicadas,
+    aprobadoPor: fila.aprobado_por,
+    creadoEn: fila.creado_en,
+  });
+}
+
+function filaPropuesta(propuesta: Propuesta) {
+  return {
+    tipo: propuesta.tipo,
+    destino: propuesta.destino,
+    monto: propuesta.monto,
+    moneda: propuesta.moneda,
+    motivo: propuesta.motivo,
+    agente: propuesta.agente,
+    creada_en: propuesta.creadaEn,
+    estado: propuesta.estado,
+    metadata: propuesta.metadata ?? null,
+  };
+}
+
+export function respuestaError(error: string, status: number, code?: string) {
+  return Response.json(apiErrorSchema.parse({ error, code }), { status });
+}
+
+export async function cargarPropuesta(id: string): Promise<RegistroControl<Propuesta> | null> {
+  const memoria = estadoControlDemo().propuestas.get(id);
+  if (memoria) return { dato: memoria, fuente: "memoria" };
+
+  const supabase = clienteSupabase();
+  if (!supabase || !esUuid(id)) return null;
+
+  const { data, error } = await supabase.from("propuestas").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`No se pudo cargar la propuesta: ${error.message}`);
+  return data ? { dato: propuestaDesdeFila(data), fuente: "supabase" } : null;
+}
+
+export async function guardarPropuesta(registro: RegistroControl<Propuesta>) {
+  if (registro.fuente === "memoria") {
+    estadoControlDemo().propuestas.set(registro.dato.id, registro.dato);
+    return registro.dato;
+  }
+
+  const supabase = clienteSupabase();
+  if (!supabase) throw new Error("Supabase no está configurado para guardar la propuesta.");
+  const { data, error } = await supabase
+    .from("propuestas")
+    .update({ ...filaPropuesta(registro.dato), updated_at: new Date().toISOString() })
+    .eq("id", registro.dato.id)
+    .select("*")
+    .single();
+  if (error) throw new Error(`No se pudo actualizar la propuesta: ${error.message}`);
+  return propuestaDesdeFila(data);
+}
+
+export async function transicionarPropuesta(
+  registro: RegistroControl<Propuesta>,
+  siguiente: EstadoPropuesta,
+) {
+  if (registro.dato.estado === siguiente) return registro;
+  if (!transiciones[registro.dato.estado].includes(siguiente)) {
+    throw new Error(`Transición inválida: ${registro.dato.estado} → ${siguiente}.`);
+  }
+  const propuesta = await guardarPropuesta({ ...registro, dato: { ...registro.dato, estado: siguiente } });
+  return { ...registro, dato: propuesta };
+}
+
+export async function cargarReglas(): Promise<Regla[]> {
+  const supabase = clienteSupabase();
+  if (!supabase) return mockReglas;
+  const { data, error } = await supabase.from("reglas").select("*").eq("activa", true);
+  if (error || !data?.length) return mockReglas;
+  return data.map((fila) =>
+    reglaSchema.parse({
+      id: fila.id,
+      activa: fila.activa,
+      origenDilemaId: fila.origen_dilema_id,
+      creadaEn: fila.creada_en,
+      tipo: fila.tipo,
+      parametros: fila.parametros,
+    }),
+  );
+}
+
+export async function cargarHistorial(): Promise<Movimiento[]> {
+  const supabase = clienteSupabase();
+  if (!supabase) return mockMovimientos90Dias;
+  const { data, error } = await supabase.from("movimientos").select("*").order("fecha", { ascending: false }).limit(100);
+  if (error || !data?.length) return mockMovimientos90Dias;
+  return data.map((fila) =>
+    movimientoSchema.parse({
+      id: fila.id,
+      fecha: fila.fecha,
+      tipo: fila.tipo,
+      destino: fila.destino,
+      comercioNormalizado: fila.comercio_normalizado,
+      monto: numero(fila.monto),
+      moneda: fila.moneda,
+      direccion: fila.direccion,
+      categoria: fila.categoria,
+      esSuscripcion: fila.es_suscripcion ?? undefined,
+      propuestaId: fila.propuesta_id ?? undefined,
+    }),
+  );
+}
+
+async function evaluarConMotor(request: Request, propuesta: Propuesta, reglas: Regla[], historial: Movimiento[]) {
+  try {
+    const respuesta = await fetch(new URL("/api/motor/evaluar", request.url), {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ propuesta, reglas, historial }),
+      cache: "no-store",
+    });
+    if (respuesta.ok) {
+      const resultado = resultadoEvaluacionSchema.safeParse(await respuesta.json());
+      if (resultado.success) return resultado.data;
+    }
+  } catch {
+    // El motor pertenece a Slice 1. El fixture mantiene demostrable el flujo P0.
+  }
+
+  return { ...mockResultadoPregunta, evaluadoEn: new Date().toISOString() } satisfies ResultadoEvaluacion;
+}
+
+export async function evaluarYGuardar(
+  request: Request,
+  registro: RegistroControl<Propuesta>,
+  reevaluacion: boolean,
+) {
+  let propuesta = registro;
+  if (propuesta.dato.estado === "borrador") {
+    propuesta = await transicionarPropuesta(propuesta, "pendiente_evaluacion");
+  }
+
+  const [reglas, historial] = await Promise.all([cargarReglas(), cargarHistorial()]);
+  const resultado = await evaluarConMotor(request, propuesta.dato, reglas, historial);
+  const decision: Decision = {
+    id: randomUUID(),
+    propuestaId: propuesta.dato.id,
+    decision: resultado.decision,
+    reglasAplicadas: resultado.reglasAplicadas,
+    explicacion: resultado.explicacion,
+    aprobadaPor: null,
+    creadaEn: new Date().toISOString(),
+    reevaluacion,
+  };
+
+  const decisionGuardada = await guardarDecision(propuesta.fuente, decision);
+  const siguiente = resultado.decision === "bloquear"
+    ? "bloqueada"
+    : resultado.decision === "preguntar"
+      ? "requiere_revision"
+      : "apta_para_cotizar";
+  const conservaEstadoFinal = reevaluacion && ["cotizada", "aprobada_externamente"].includes(propuesta.dato.estado);
+  if (!conservaEstadoFinal) {
+    propuesta = await transicionarPropuesta(propuesta, siguiente);
+  }
+
+  return { propuesta, resultado, decision: decisionGuardada };
+}
+
+async function guardarDecision(fuente: Fuente, decision: Decision) {
+  if (fuente === "memoria") {
+    estadoControlDemo().decisiones.set(decision.propuestaId, decision);
+    return decision;
+  }
+  const supabase = clienteSupabase();
+  if (!supabase) throw new Error("Supabase no está configurado para guardar la decisión.");
+  const { data, error } = await supabase
+    .from("decisiones")
+    .insert({
+      propuesta_id: decision.propuestaId,
+      decision: decision.decision,
+      reglas_aplicadas: decision.reglasAplicadas,
+      explicacion: decision.explicacion,
+      aprobada_por: decision.aprobadaPor,
+      creada_en: decision.creadaEn,
+      reevaluacion: decision.reevaluacion,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(`No se pudo guardar la decisión: ${error.message}`);
+  return decisionDesdeFila(data);
+}
+
+export async function actualizarAprobador(decision: Decision, fuente: Fuente, aprobadaPor: string) {
+  const actualizada = { ...decision, aprobadaPor };
+  if (fuente === "memoria") {
+    estadoControlDemo().decisiones.set(decision.propuestaId, actualizada);
+    return actualizada;
+  }
+  const supabase = clienteSupabase();
+  if (!supabase) throw new Error("Supabase no está configurado para actualizar la decisión.");
+  const { data, error } = await supabase
+    .from("decisiones")
+    .update({ aprobada_por: aprobadaPor })
+    .eq("id", decision.id)
+    .select("*")
+    .single();
+  if (error) throw new Error(`No se pudo registrar la aprobación: ${error.message}`);
+  return decisionDesdeFila(data);
+}
+
+function nombreReglas(ids: string[]) {
+  if (!ids.length) return "Sin regla adicional";
+  return ids.map((id) => id.replace(/^regla[-_]?/i, "").replaceAll("_", " ").replaceAll("-", " ")).join(", ");
+}
+
+export function crearReciboDeterminista(
+  propuesta: Propuesta,
+  decision: Decision,
+  estado: Recibo["estado"],
+  aprobadaPor: string | null,
+) {
+  const accion = {
+    ejecutado: "Operación ejecutada",
+    bloqueado: "Operación bloqueada",
+    rechazado: "Operación rechazada",
+    expirado: "Cotización expirada",
+  }[estado];
+  const aprobador = aprobadaPor ? ` Aprobó: ${aprobadaPor}.` : "";
+  return {
+    id: randomUUID(),
+    propuestaId: propuesta.id,
+    decisionId: decision.id,
+    texto: `${accion}: ${propuesta.monto} ${propuesta.moneda} a ${propuesta.destino}. Motivo: ${decision.explicacion}. Regla aplicada: ${nombreReglas(decision.reglasAplicadas)}.${aprobador}`,
+    estado,
+    monto: propuesta.monto,
+    moneda: propuesta.moneda,
+    reglasAplicadas: decision.reglasAplicadas,
+    aprobadoPor: aprobadaPor,
+    creadoEn: new Date().toISOString(),
+  } satisfies Recibo;
+}
+
+export async function guardarRecibo(fuente: Fuente, recibo: Recibo) {
+  if (fuente === "memoria") {
+    estadoControlDemo().recibos.set(recibo.id, recibo);
+    return recibo;
+  }
+  const supabase = clienteSupabase();
+  if (!supabase) throw new Error("Supabase no está configurado para guardar el recibo.");
+  const { data, error } = await supabase
+    .from("recibos")
+    .insert({
+      propuesta_id: recibo.propuestaId,
+      decision_id: recibo.decisionId,
+      texto: recibo.texto,
+      estado: recibo.estado,
+      monto: recibo.monto,
+      moneda: recibo.moneda,
+      reglas_aplicadas: recibo.reglasAplicadas,
+      aprobado_por: recibo.aprobadoPor,
+      creado_en: recibo.creadoEn,
+    })
+    .select("*")
+    .single();
+  if (error) throw new Error(`No se pudo guardar el recibo: ${error.message}`);
+  return reciboDesdeFila(data);
+}
+
+export async function cargarDecision(propuestaId: string): Promise<Decision | null> {
+  const enMemoria = estadoControlDemo().decisiones.get(propuestaId);
+  if (enMemoria) return enMemoria;
+  const supabase = clienteSupabase();
+  if (!supabase || !esUuid(propuestaId)) return null;
+  const { data, error } = await supabase
+    .from("decisiones")
+    .select("*")
+    .eq("propuesta_id", propuestaId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw new Error(`No se pudo cargar la decisión: ${error.message}`);
+  return data ? decisionDesdeFila(data) : null;
+}
+
+export async function listarRecibos() {
+  const supabase = clienteSupabase();
+  if (!supabase) return [...estadoControlDemo().recibos.values()].sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  const { data, error } = await supabase.from("recibos").select("*").order("creado_en", { ascending: false });
+  if (error) return [...estadoControlDemo().recibos.values()].sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  const recibos = data.map((fila) => reciboDesdeFila(fila));
+  return recibos.length ? recibos : [...estadoControlDemo().recibos.values()];
+}
+
+export async function cargarRecibo(id: string) {
+  const enMemoria = estadoControlDemo().recibos.get(id);
+  if (enMemoria) return enMemoria;
+  const supabase = clienteSupabase();
+  if (!supabase || !esUuid(id)) return null;
+  const { data, error } = await supabase.from("recibos").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`No se pudo cargar el recibo: ${error.message}`);
+  return data ? reciboDesdeFila(data) : null;
+}

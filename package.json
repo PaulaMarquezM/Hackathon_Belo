@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "pnpm --filter @belo/web dev",
     "build": "pnpm --filter @belo/web build",
-    "typecheck": "pnpm --filter @belo/web typecheck"
+    "typecheck": "pnpm --filter @belo/web typecheck",
+    "test": "pnpm --filter @belo/web test"
   }
 }
 

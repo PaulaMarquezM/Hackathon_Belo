@@ -1,4 +1,12 @@
-import type { Decision, Recibo } from "./types";
+import type {
+  CotizacionOperacion,
+  Decision,
+  Movimiento,
+  Propuesta,
+  Recibo,
+  Regla,
+  ResultadoEvaluacion,
+} from "./types";
 
 /** Activa fixtures durante el desarrollo y como contingencia de la demo. */
 export const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
@@ -17,6 +25,66 @@ export const mockDecisionPregunta = {
   creadaEn: "2026-11-28T15:00:00.000Z",
   reevaluacion: false,
 } satisfies Decision;
+
+export const mockPropuestaIngreso = {
+  id: "prop-demo-usdc-001",
+  tipo: "conversion",
+  destino: "Conversión demo a USDC",
+  monto: 120,
+  moneda: "USD",
+  motivo: "Separar una parte del ingreso demo de USD 800 en una moneda estable.",
+  agente: "ahorro_inversion",
+  creadaEn: "2026-11-28T15:00:00.000Z",
+  estado: "pendiente_evaluacion",
+  metadata: { monedaDestino: "USDC", tasaReferenciaAnual: 3 },
+} satisfies Propuesta;
+
+export const mockReglas = [
+  {
+    id: "regla-demo-destinatario-nuevo",
+    activa: true,
+    origenDilemaId: "dilema-demo-seguridad",
+    creadaEn: "2026-11-28T14:00:00.000Z",
+    tipo: "destinatario_nuevo",
+    parametros: {},
+  },
+] satisfies Regla[];
+
+export const mockMovimientos90Dias = [
+  {
+    id: "mov-demo-ingreso-001",
+    fecha: "2026-11-28T14:45:00.000Z",
+    tipo: "ingreso",
+    destino: "Cliente demo",
+    comercioNormalizado: "CLIENTE DEMO",
+    monto: 800,
+    moneda: "USD",
+    direccion: "entrada",
+    categoria: "ingresos",
+  },
+] satisfies Movimiento[];
+
+export const mockResultadoPregunta = {
+  decision: "preguntar",
+  reglasAplicadas: mockDecisionPregunta.reglasAplicadas,
+  explicacion: mockDecisionPregunta.explicacion,
+  evaluadoEn: mockDecisionPregunta.creadaEn,
+} satisfies ResultadoEvaluacion;
+
+export const mockResumen = {
+  saldos: [
+    { moneda: "USD" as const, disponible: 800 },
+    { moneda: "USDC" as const, disponible: 240 },
+  ],
+  gastoSemanal: 112,
+  suscripciones: 36,
+  alertas: [],
+};
+
+export const mockRespuestaChat = {
+  respuesta: "Tu propuesta está esperando una confirmación antes de mover dinero.",
+  fuentes: ["seed demo"],
+};
 
 export const mockRecibo = {
   id: "rec-demo-ejecutado-001",
@@ -38,8 +106,22 @@ export const mockEstadoAprobacion = {
   requiereCotizacion: true,
 };
 
-// Slice 1 agrega aquí: mockMovimientos90Dias, mockSaldos,
-// mockReglas, mockResultadoSimulacion y mockCotizacion.
+export const mockCotizacion = {
+  id: "cot-demo-usdc-001",
+  propuestaId: mockDecisionPregunta.propuestaId,
+  destino: "Conversión demo a USDC",
+  monto: 120,
+  moneda: "USD",
+  comision: 1.2,
+  estado: "pendiente",
+  approvalUrl: "http://localhost:3000/aprobar/cot-demo-usdc-001",
+  expiraEn: "2026-11-28T15:15:00.000Z",
+  creadaEn: "2026-11-28T15:00:00.000Z",
+  origen: "mock",
+  idExterno: null,
+} satisfies CotizacionOperacion;
+
+// Slice 1 puede reemplazar los fallbacks bootstrap por mockSaldos y
+// mockResultadoSimulacion sin cambiar sus shapes públicas.
 // Slice 2 agrega aquí: mockDilemas y mockBorradorReglas.
-// Slice 3 agrega aquí: mockResumen, mockPropuestaIngreso,
-// mockAlertaDuplicado y mockRespuestaChat.
+// Slice 3 puede reemplazar los fallbacks bootstrap por mockAlertaDuplicado.

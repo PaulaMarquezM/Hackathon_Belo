@@ -234,6 +234,8 @@ export const cotizacionOperacionSchema = z
     approvalUrl: z.string().url().max(2_048),
     expiraEn: fechaIsoSchema,
     creadaEn: fechaIsoSchema,
+    origen: z.enum(["belo", "mock"]),
+    idExterno: idSchema.nullable(),
   })
   .strict();
 export const reciboSchema = z
@@ -251,7 +253,7 @@ export const reciboSchema = z
   })
   .strict();
 
-export const authSignInResponseSchema = z.object({ usuario: z.object({ id: idSchema, nombre: textoCortoSchema, modo: z.literal("simulado") }).strict() }).strict();
+export const authSignInResponseSchema = z.object({ usuario: z.object({ id: idSchema, nombre: textoCortoSchema, modo: z.enum(["simulado", "real"]) }).strict() }).strict();
 export const accountBalancesResponseSchema = z.object({ saldos: z.array(saldoSchema) }).strict();
 export const accountActivityResponseSchema = z.object({ movimientos: z.array(movimientoSchema), desde: fechaIsoSchema, hasta: fechaIsoSchema }).strict();
 export const accountYieldsResponseSchema = z.object({ tasas: z.array(tasaRendimientoSchema) }).strict();
@@ -259,9 +261,11 @@ export const exchangeFxRequestSchema = z.object({ monto: montoSchema, monedaOrig
 export const exchangeFxResponseSchema = z.object({ cotizacion: cotizacionOperacionSchema, tasaCambio: z.number().finite().positive() }).strict();
 export const cardManageRequestSchema = z.object({ accion: z.enum(["emitir", "usar", "congelar"]), propuestaId: idSchema, destino: textoCortoSchema.optional(), monto: montoSchema.optional(), moneda: monedaSchema.optional() }).strict();
 export const cardManageResponseSchema = z.object({ cotizacion: cotizacionOperacionSchema, tarjetaEstado: z.enum(["activa", "congelada"]) }).strict();
+export const cotizarTransferenciaRequestSchema = z.object({ destino: textoCortoSchema, monto: montoSchema, moneda: monedaSchema, propuestaId: idSchema }).strict();
+export const beloEstadoResponseSchema = z.object({ modo: z.enum(["real", "mock"]), conectado: z.boolean() }).strict();
 export const transactionApproveRequestSchema = z.object({ cotizacionId: idSchema, aprobadoPor: textoCortoSchema }).strict();
 export const transactionApproveResponseSchema = z.object({ movimiento: movimientoSchema, cotizacion: cotizacionOperacionSchema }).strict();
-export const mcpErrorSchema = z.object({ code: z.enum(["COTIZACION_NO_ENCONTRADA", "COTIZACION_EXPIRADA", "COTIZACION_NO_CONFIRMADA", "COTIZACION_YA_EJECUTADA", "REGLA_REEVALUADA_BLOQUEA"]), message: textoLargoSchema }).strict();
+export const mcpErrorSchema = z.object({ code: z.enum(["COTIZACION_NO_ENCONTRADA", "COTIZACION_EXPIRADA", "COTIZACION_NO_CONFIRMADA", "COTIZACION_YA_EJECUTADA", "REGLA_REEVALUADA_BLOQUEA", "BELO_NO_CONECTADO", "BELO_SIN_PERMISO", "BELO_RATE_LIMIT", "MONTO_SUPERA_TOPE_REAL"]), message: textoLargoSchema }).strict();
 
 export const apiErrorSchema = z.object({ error: textoLargoSchema, code: z.string().trim().min(1).max(80).optional() }).strict();
 export const motorEvaluarRequestSchema = z.object({ propuesta: propuestaSchema, reglas: z.array(reglaSchema), historial: z.array(movimientoSchema) }).strict();
