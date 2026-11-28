@@ -30,9 +30,15 @@ TAREA v2 — MCP real de Belo (antes de seguir con tu feature)
 A. Aplicar en types.ts, schemas.ts y mocks.ts los cambios v2 de
    docs/CONTRATO_DATOS.md (origen, idExterno, CotizarTransferenciaRequest,
    BeloEstadoResponse, nuevos códigos de error) en un commit propio y avisar.
-B. Agregar BELO_MODE, BELO_MONTO_MAX_REAL, la clave de cifrado de la sesión de
-   Belo, ANTHROPIC_API_KEY, IA_MODELO_RAPIDO e IA_MODELO_DILEMAS a
-   apps/web/.env.example, sin valores secretos.
+B. Las variables nuevas ya están en apps/web/.env.example marcadas como
+   POR DEFINIR. Tú eres responsable de decidir y cargar sus valores:
+   - IA_MODELO_RAPIDO e IA_MODELO_DILEMAS: confirmar con Slice 3 (sugeridos:
+     claude-haiku-5-5 y claude-sonnet-5-5, ver docs/COSTOS.md).
+   - ANTHROPIC_API_KEY: conseguir la clave y repartirla por un canal privado.
+   - BELO_MONTO_MAX_REAL: acordar el tope con Slice 1 (sugerido: 5 USD).
+   - BELO_SESSION_SECRET: generar uno por entorno.
+   Anotar lo decidido en el chat y quitar el "POR DEFINIR" del archivo. Los
+   secretos van solo en .env.local y en Vercel, nunca en el repo.
 
 TAREA DE DÍA 0 — haz esto antes de tu feature, con las otras tres personas mirando
 en vivo
@@ -182,6 +188,7 @@ más rondas de integración cada 2–3 horas documentadas brevemente en el chat/
 - [ ] Construir tarjeta Aprobar/Revisar con causa, monto, regla y estado explícitos.
 - [ ] Implementar la primera reevaluación antes de cotizar.
 - [ ] Aplicar los cambios v2 del contrato (MCP real) y avisar en el chat.
+- [ ] Decidir y cargar las variables POR DEFINIR de .env.example (modelos de IA, clave de Anthropic, tope real de Belo, secreto de sesión).
 - [ ] Implementar página /aprobar/[token] con evidencia propia, botón al link de Belo y consulta de estado; confirmación simulada en mock.
 - [ ] Implementar la segunda reevaluación antes de mostrar el link de Belo (en mock, antes de transaction.approve).
 - [ ] Agregar "Conectar Belo" y el distintivo real/simulado en la navegación raíz.
