@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 
-import type { EstadoCotizacion } from "@/lib/contrato/types";
+import { decisionCopy } from "@/components/control/decisionCopy";
+import type { DecisionMotor, EstadoCotizacion } from "@/lib/contrato/types";
 
 type EstadoTimeline = EstadoCotizacion | "evaluada" | "bloqueada";
 
@@ -9,10 +10,11 @@ type Paso = {
   estado: "hecho" | "actual" | "pendiente";
 };
 
-function pasosPara(estado: EstadoTimeline): Paso[] {
+function pasosPara(estado: EstadoTimeline, decision?: DecisionMotor): Paso[] {
+  const primerPaso = decision ? decisionCopy[decision].etiqueta : "Evaluada";
   if (estado === "bloqueada") {
     return [
-      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: primerPaso, estado: "hecho" },
       { etiqueta: "Sin confirmar", estado: "pendiente" },
       { etiqueta: "Bloqueada", estado: "hecho" },
     ];
@@ -20,7 +22,7 @@ function pasosPara(estado: EstadoTimeline): Paso[] {
 
   if (estado === "evaluada") {
     return [
-      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: primerPaso, estado: "hecho" },
       { etiqueta: "Esperando confirmación", estado: "actual" },
       { etiqueta: "Por ejecutar", estado: "pendiente" },
     ];
@@ -28,7 +30,7 @@ function pasosPara(estado: EstadoTimeline): Paso[] {
 
   if (estado === "pendiente") {
     return [
-      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: primerPaso, estado: "hecho" },
       { etiqueta: "Esperando confirmación", estado: "actual" },
       { etiqueta: "Por ejecutar", estado: "pendiente" },
     ];
@@ -36,7 +38,7 @@ function pasosPara(estado: EstadoTimeline): Paso[] {
 
   if (estado === "confirmada") {
     return [
-      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: primerPaso, estado: "hecho" },
       { etiqueta: "Confirmada", estado: "hecho" },
       { etiqueta: "Lista para ejecutar", estado: "actual" },
     ];
@@ -48,14 +50,14 @@ function pasosPara(estado: EstadoTimeline): Paso[] {
     rechazada: "Rechazada",
   }[estado];
   return [
-    { etiqueta: "Evaluada", estado: "hecho" },
+    { etiqueta: primerPaso, estado: "hecho" },
     { etiqueta: "Confirmación", estado: "hecho" },
     { etiqueta: final, estado: "hecho" },
   ];
 }
 
-export function TimelineAprobacion({ estado }: { estado: EstadoTimeline }) {
-  const pasos = pasosPara(estado);
+export function TimelineAprobacion({ estado, decision }: { estado: EstadoTimeline; decision?: DecisionMotor }) {
+  const pasos = pasosPara(estado, decision);
 
   return (
     <ol aria-label="Estado de la operación" className="mt-4 grid grid-cols-3 gap-1">

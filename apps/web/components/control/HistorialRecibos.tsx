@@ -15,6 +15,13 @@ const clasesEstado: Record<Recibo["estado"], string> = {
   expirado: "bg-slate-100 text-slate-500",
 };
 
+const etiquetaEstado: Record<Recibo["estado"], string> = {
+  ejecutado: "Pagado",
+  bloqueado: "No pago",
+  rechazado: "Rechazado",
+  expirado: "Vencido",
+};
+
 const filtros: Array<{ id: "todos" | Recibo["estado"]; etiqueta: string }> = [
   { id: "todos", etiqueta: "Todos" },
   { id: "ejecutado", etiqueta: "Ejecutados" },
@@ -74,8 +81,8 @@ export function HistorialRecibos() {
               <IconoCirculo icono={ReceiptText} tono={recibo.estado === "ejecutado" ? "menta" : recibo.estado === "bloqueado" ? "rosa" : "ambar"} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[15px] font-semibold capitalize text-slate-900">{recibo.estado}</p>
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize ${clasesEstado[recibo.estado]}`}>{recibo.estado}</span>
+                  <p className="text-[15px] font-semibold text-slate-900">{etiquetaEstado[recibo.estado]}</p>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${clasesEstado[recibo.estado]}`}>{etiquetaEstado[recibo.estado]}</span>
                 </div>
                 <p className="mt-1 text-[13px] leading-5 text-slate-500">{recibo.texto}</p>
               </div>

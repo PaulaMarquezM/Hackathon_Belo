@@ -30,9 +30,6 @@ export default async function OperacionesPage({
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           {chat ? "Resumen" : "Inicio"}
         </Link>
-        <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600">
-          Demo
-        </span>
       </header>
       <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight">
         {chat ? "Chat" : "Tu resumen"}

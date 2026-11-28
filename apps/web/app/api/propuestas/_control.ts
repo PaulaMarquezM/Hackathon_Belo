@@ -2,11 +2,13 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { evaluar } from "@belo/motor";
+
+import { adapterBelo } from "@/app/api/aprobaciones/_flow";
 import { estadoControlDemo } from "@/app/api/aprobaciones/_state";
 import {
   mockMovimientos90Dias,
   mockReglas,
-  mockResultadoPregunta,
 } from "@/lib/contrato/mocks";
 import {
   apiErrorSchema,
@@ -28,7 +30,7 @@ import type {
   ResultadoEvaluacion,
 } from "@/lib/contrato/types";
 
-type Fuente = "memoria" | "supabase";
+export type Fuente = "memoria" | "supabase";
 
 export interface RegistroControl<T> {
   dato: T;
@@ -50,6 +52,9 @@ const transiciones: Record<EstadoPropuesta, EstadoPropuesta[]> = {
   ejecutada: [],
   cancelada: [],
 };
+
+const ID_PROPUESTA_DEMO_INICIAL = "00000000-0000-4000-8000-000000000104";
+const CLAVE_PROPUESTA_DEMO_ACTIVA = "propuesta-demo-activa";
 
 function esUuid(valor: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(valor);
@@ -154,6 +159,43 @@ export async function registrarPropuestaOperativa(propuesta: Propuesta) {
   return candidata;
 }
 
+/**
+ * La propuesta principal conserva un id UUID estable en Supabase para que el
+ * inicio refleje su último estado real. Si la base no responde, se sigue usando
+ * el fixture que vive en memoria para que la demo no se corte.
+ */
+export async function cargarPropuestaDemo(propuestaBase: Propuesta) {
+  const activa = estadoControlDemo().propuestas.get(CLAVE_PROPUESTA_DEMO_ACTIVA);
+  if (activa) return activa;
+  const supabase = clienteSupabase();
+  if (supabase) {
+    try {
+      const existente = await cargarPropuesta(ID_PROPUESTA_DEMO_INICIAL);
+      if (existente) return existente.dato;
+      const propuesta = { ...propuestaBase, id: ID_PROPUESTA_DEMO_INICIAL, estado: "pendiente_evaluacion" as const };
+      const { error } = await supabase
+        .from("propuestas")
+        .upsert({ id: propuesta.id, ...filaPropuesta(propuesta), updated_at: new Date().toISOString() }, { onConflict: "id" });
+      if (!error) return propuesta;
+      console.warn("[propuestas] No se pudo preparar la propuesta demo; uso memoria:", error.message);
+    } catch (error) {
+      console.warn("[propuestas] No se pudo leer la propuesta demo; uso memoria:", error instanceof Error ? error.message : error);
+    }
+  }
+  return estadoControlDemo().propuestas.get(propuestaBase.id) ?? propuestaBase;
+}
+
+export async function crearNuevaPropuestaDemo(propuestaBase: Propuesta) {
+  const propuesta = await registrarPropuestaOperativa({
+    ...propuestaBase,
+    id: randomUUID(),
+    creadaEn: new Date().toISOString(),
+    estado: "pendiente_evaluacion",
+  });
+  estadoControlDemo().propuestas.set(CLAVE_PROPUESTA_DEMO_ACTIVA, propuesta);
+  return propuesta;
+}
+
 export async function cargarPropuesta(id: string): Promise<RegistroControl<Propuesta> | null> {
   const memoria = estadoControlDemo().propuestas.get(id);
   if (memoria) return { dato: memoria, fuente: "memoria" };
@@ -240,23 +282,31 @@ export async function cargarHistorial(): Promise<Movimiento[]> {
   );
 }
 
-async function evaluarConMotor(request: Request, propuesta: Propuesta, reglas: Regla[], historial: Movimiento[]) {
+async function cargarContextoEvaluacion(request: Request) {
   try {
-    const respuesta = await fetch(new URL("/api/motor/evaluar", request.url), {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ propuesta, reglas, historial }),
-      cache: "no-store",
-    });
-    if (respuesta.ok) {
-      const resultado = resultadoEvaluacionSchema.safeParse(await respuesta.json());
-      if (resultado.success) return resultado.data;
-    }
+    const adapter = await adapterBelo(request);
+    const hasta = new Date();
+    const desde = new Date(hasta.getTime() - 120 * 24 * 60 * 60 * 1000);
+    const [saldos, historial] = await Promise.all([
+      adapter.saldos(),
+      adapter.movimientos(desde.toISOString(), hasta.toISOString()),
+    ]);
+    return { saldos, historial };
   } catch {
-    // El motor pertenece a Slice 1. El fixture mantiene demostrable el flujo P0.
+    // Mantiene la demo disponible si el MCP real está desconectado o no hay red.
+    return { saldos: undefined, historial: await cargarHistorial() };
   }
+}
 
-  return { ...mockResultadoPregunta, evaluadoEn: new Date().toISOString() } satisfies ResultadoEvaluacion;
+async function evaluarConMotor(request: Request, propuesta: Propuesta, reglas: Regla[]) {
+  try {
+    const { saldos, historial } = await cargarContextoEvaluacion(request);
+    return resultadoEvaluacionSchema.parse(evaluar(propuesta, reglas, historial, { ahora: new Date(), saldos }));
+  } catch {
+    // Si el adapter no puede devolver contexto, el motor sigue siendo el mismo;
+    // solo cambia el historial de respaldo de la demo.
+    return resultadoEvaluacionSchema.parse(evaluar(propuesta, reglas, mockMovimientos90Dias, { ahora: new Date() }));
+  }
 }
 
 export async function evaluarYGuardar(
@@ -269,8 +319,23 @@ export async function evaluarYGuardar(
     propuesta = await transicionarPropuesta(propuesta, "pendiente_evaluacion");
   }
 
-  const [reglas, historial] = await Promise.all([cargarReglas(), cargarHistorial()]);
-  const resultado = await evaluarConMotor(request, propuesta.dato, reglas, historial);
+  const decisionExistente = await cargarDecision(propuesta.dato.id);
+  const soloLectura = !reevaluacion && decisionExistente && propuesta.dato.estado !== "pendiente_evaluacion";
+  if (soloLectura) {
+    return {
+      propuesta,
+      resultado: {
+        decision: decisionExistente.decision,
+        reglasAplicadas: decisionExistente.reglasAplicadas,
+        explicacion: decisionExistente.explicacion,
+        evaluadoEn: decisionExistente.creadaEn,
+      } satisfies ResultadoEvaluacion,
+      decision: decisionExistente,
+    };
+  }
+
+  const reglas = await cargarReglas();
+  const resultado = await evaluarConMotor(request, propuesta.dato, reglas);
   const decision: Decision = {
     id: randomUUID(),
     propuestaId: propuesta.dato.id,
@@ -394,6 +459,13 @@ export async function guardarRecibo(fuente: Fuente, recibo: Recibo) {
     .single();
   if (error) throw new Error(`No se pudo guardar el recibo: ${error.message}`);
   return reciboDesdeFila(data);
+}
+
+export async function guardarReciboSiNoExiste(fuente: Fuente, recibo: Recibo) {
+  const existente = (await listarRecibos()).find(
+    (item) => item.propuestaId === recibo.propuestaId && item.estado === recibo.estado,
+  );
+  return existente ?? guardarRecibo(fuente, recibo);
 }
 
 export async function cargarDecision(propuestaId: string): Promise<Decision | null> {
