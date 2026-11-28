@@ -102,8 +102,12 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       const datos = (await respuesta.json().catch(() => ({}))) as { cotizacion?: CotizacionOperacion; recibo?: { id: string }; error?: string };
       if (!respuesta.ok) throw new Error(datos.error ?? "No pudimos completar la acción.");
       if (datos.cotizacion && estado) setEstado({ ...estado, cotizacion: datos.cotizacion });
-      if (datos.recibo) setMensaje("Listo. Guardamos el recibo de esta operación.");
-      else await refrescar();
+      if (datos.recibo) {
+        setMensaje("Listo. Guardamos el recibo de esta operación.");
+        // Ejecutar devuelve el recibo y movimiento; la fuente de verdad del
+        // token sigue siendo Belo. La releemos para ocultar el botón usado.
+        await refrescar();
+      } else await refrescar();
     } catch (error) {
       setMensaje(error instanceof Error ? error.message : "No pudimos completar la acción.");
     } finally {

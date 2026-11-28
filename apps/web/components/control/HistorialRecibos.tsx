@@ -4,6 +4,7 @@ import { ChevronRight, ReceiptText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { nombreRegla } from "@/components/control/decisionCopy";
 import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import { mockRecibo } from "@/lib/contrato/mocks";
 import type { Recibo } from "@/lib/contrato/types";
@@ -33,6 +34,16 @@ const filtros: Array<{ id: "todos" | Recibo["estado"]; etiqueta: string }> = [
 function dinero(monto: number, moneda: string) {
   if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
   return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
+}
+
+function textoRecibo(recibo: Recibo) {
+  return recibo.reglasAplicadas.reduce((texto, id) => {
+    const nombre = nombreRegla(id);
+    // Los recibos creados antes de la UI legible normalizaban guiones a
+    // espacios. Cubrimos ambos formatos para que el historial persistido no
+    // vuelva a mostrar UUIDs técnicos.
+    return texto.replaceAll(id, nombre).replaceAll(id.replaceAll("-", " "), nombre);
+  }, recibo.texto);
 }
 
 export function HistorialRecibos() {
@@ -84,7 +95,7 @@ export function HistorialRecibos() {
                   <p className="text-[15px] font-semibold text-slate-900">{etiquetaEstado[recibo.estado]}</p>
                   <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${clasesEstado[recibo.estado]}`}>{etiquetaEstado[recibo.estado]}</span>
                 </div>
-                <p className="mt-1 text-[13px] leading-5 text-slate-500">{recibo.texto}</p>
+                <p className="mt-1 text-[13px] leading-5 text-slate-500">{textoRecibo(recibo)}</p>
               </div>
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">

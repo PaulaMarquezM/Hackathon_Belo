@@ -166,7 +166,22 @@ export async function registrarPropuestaOperativa(propuesta: Propuesta) {
  */
 export async function cargarPropuestaDemo(propuestaBase: Propuesta) {
   const activa = estadoControlDemo().propuestas.get(CLAVE_PROPUESTA_DEMO_ACTIVA);
-  if (activa) return activa;
+  if (activa) {
+    // El puntero de la demo sólo recuerda qué propuesta mostrar. Las
+    // transiciones viven en su registro (Supabase o memoria), por lo que no
+    // podemos devolver este snapshot: después de ejecutar podía seguir
+    // aparentando estar pendiente y ocultar el botón para crear otra demo.
+    try {
+      const actual = await cargarPropuesta(activa.id);
+      if (actual) {
+        estadoControlDemo().propuestas.set(CLAVE_PROPUESTA_DEMO_ACTIVA, actual.dato);
+        return actual.dato;
+      }
+    } catch (error) {
+      console.warn("[propuestas] No se pudo actualizar la propuesta demo activa; uso el último snapshot:", error instanceof Error ? error.message : error);
+    }
+    return activa;
+  }
   const supabase = clienteSupabase();
   if (supabase) {
     try {
@@ -405,7 +420,16 @@ export async function actualizarAprobador(decision: Decision, fuente: Fuente, ap
 
 function nombreReglas(ids: string[]) {
   if (!ids.length) return "Sin regla adicional";
-  return ids.map((id) => id.replace(/^regla[-_]?/i, "").replaceAll("_", " ").replaceAll("-", " ")).join(", ");
+  const conocidas: Record<string, string> = {
+    "00000000-0000-4000-8000-000000000001": "Límite por pago",
+    "00000000-0000-4000-8000-000000000002": "Tope diario por destinatario",
+    "00000000-0000-4000-8000-000000000003": "Destinatario nuevo",
+    "00000000-0000-4000-8000-000000000004": "Subida de suscripción",
+    "00000000-0000-4000-8000-000000000005": "Tope de suscripciones",
+    "00000000-0000-4000-8000-000000000006": "Colchón mínimo",
+    "00000000-0000-4000-8000-000000000007": "Inversión autorizada",
+  };
+  return ids.map((id) => conocidas[id] ?? id.replace(/^regla[-_]?/i, "").replaceAll("_", " ").replaceAll("-", " ")).join(", ");
 }
 
 export function crearReciboDeterminista(

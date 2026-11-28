@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SEED_IDS, seedMovimientos } from "@belo/belo/seed";
+import { SEED_IDS, seedMovimientos } from "../../belo/src/mock/seed";
 
 import {
   claveVisual,
