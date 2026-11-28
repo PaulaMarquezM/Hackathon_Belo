@@ -83,7 +83,7 @@ export function proponerReglasDeterminista(
       explicaciones.push({
         reglaId: regla.id,
         dilemaId: dilema.id,
-        texto: `Respondiste "${opcion.etiqueta}". ${describirRegla(regla).detalle}`,
+        texto: `Elegiste "${opcion.etiqueta}".`,
       });
     }
   }

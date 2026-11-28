@@ -49,6 +49,12 @@ export function FlujoOnboarding() {
 
   const huella = JSON.stringify(reglas.map((r) => [r.id, r.parametros]));
   const reglaEditada = reglas.find((r) => r.id === editando) ?? null;
+  // La explicación del borrador nombra el valor original: si lo cambiaste, ya no aplica.
+  const original = borrador?.reglas.find((r) => r.id === editando);
+  const porque =
+    reglaEditada && original && JSON.stringify(original.parametros) === JSON.stringify(reglaEditada.parametros)
+      ? borrador?.explicaciones.find((e) => e.reglaId === reglaEditada.id)?.texto
+      : undefined;
 
   async function irAReglas(respuestasFinales: Record<string, string>) {
     setCargando("proponer");
@@ -112,6 +118,7 @@ export function FlujoOnboarding() {
   const hoja = (
     <HojaRegla
       regla={reglaEditada}
+      porque={porque}
       onCambiar={(nueva) => setReglas((actuales) => actuales.map((r) => (r.id === nueva.id ? nueva : r)))}
       onQuitar={(quitada) => {
         const restantes = reglas.filter((r) => r.id !== quitada.id);

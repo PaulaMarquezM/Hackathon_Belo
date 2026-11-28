@@ -12,10 +12,12 @@ type Props = {
   onCambiar: (regla: Regla) => void;
   onQuitar: (regla: Regla) => void;
   onCerrar: () => void;
+  /** Por qué existe la regla, en una frase. Solo mientras tenga el valor que vos elegiste. */
+  porque?: string;
 };
 
 /** Ajuste de una regla con toques: valores rápidos y botones de más y menos. */
-export function HojaRegla({ regla, onCambiar, onQuitar, onCerrar }: Props) {
+export function HojaRegla({ regla, onCambiar, onQuitar, onCerrar, porque }: Props) {
   if (!regla) return <Hoja abierta={false} onCerrar={onCerrar}>{null}</Hoja>;
 
   const { titulo, detalle } = describirRegla(regla);
@@ -34,6 +36,7 @@ export function HojaRegla({ regla, onCambiar, onQuitar, onCerrar }: Props) {
           <p className="text-sm text-slate-500">{detalle}</p>
         </div>
       </div>
+      {porque && <p className="mt-4 rounded-2xl bg-violeta-50 px-4 py-3 text-sm text-violeta-900">{porque}</p>}
 
       {editable && valor !== undefined && (
         <>
