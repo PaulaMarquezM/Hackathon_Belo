@@ -41,5 +41,4 @@ export const mockEstadoAprobacion = {
 // Slice 1 agrega aquí: mockMovimientos90Dias, mockSaldos,
 // mockReglas, mockResultadoSimulacion y mockCotizacion.
 // Slice 2 agrega aquí: mockDilemas y mockBorradorReglas.
-// Slice 3 agrega aquí: mockResumen, mockPropuestaIngreso,
-// mockAlertaDuplicado y mockRespuestaChat.
+export { mockResumen, mockPropuestaIngreso, mockAlertaDuplicado, mockRespuestaChat } from "@belo/agentes/fixtures";
