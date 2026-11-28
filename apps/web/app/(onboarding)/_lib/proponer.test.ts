@@ -5,7 +5,7 @@ import { borradorReglasSchema } from "@/lib/contrato/schemas";
 import type { BorradorReglas, Regla } from "@/lib/contrato/types";
 
 import { type GenerarBorrador, proponerBorrador } from "./proponer";
-import { proponerReglasDeterminista } from "./reglas";
+import { describirRegla, proponerReglasDeterminista } from "./reglas";
 
 const AHORA = new Date("2026-11-28T15:00:00.000Z");
 const respaldo = proponerReglasDeterminista(mockRespuestasPorDefecto, mockDilemas, AHORA);
@@ -13,7 +13,7 @@ const base = { respuestas: mockRespuestasPorDefecto, dilemas: mockDilemas, ahora
 
 const conTextosNuevos = (b: BorradorReglas): BorradorReglas => ({
   reglas: structuredClone(b.reglas),
-  explicaciones: b.explicaciones.map((e) => ({ ...e, texto: `Nuevo: ${e.texto}` })),
+  explicaciones: b.explicaciones.map((e, i) => ({ ...e, texto: describirRegla(b.reglas[i]).detalle + "." })),
 });
 const generarCon = (transformar: (b: BorradorReglas) => BorradorReglas): GenerarBorrador =>
   async ({ respaldo }) => transformar(respaldo);
@@ -34,9 +34,25 @@ describe("proponerBorrador", () => {
     const { borrador, origen } = await proponerBorrador({ ...base, generar: generarCon(conTextosNuevos) });
     expect(origen).toBe("ia");
     expect(borrador.reglas).toEqual(respaldo.reglas);
-    expect(borrador.explicaciones.every((e) => e.texto.startsWith("Nuevo: "))).toBe(true);
+    expect(borrador.explicaciones).toEqual(conTextosNuevos(respaldo).explicaciones);
     expect(borradorReglasSchema.safeParse(borrador).success).toBe(true);
   });
+
+  it("acepta las reglas reordenadas por el schema de salida de OpenAI", async () => {
+    const { origen } = await proponerBorrador({ ...base, generar: generarCon(b => borradorReglasSchema.parse(conTextosNuevos(b))) });
+    expect(origen).toBe("ia");
+  });
+
+  it.each(["Puedo pagar hasta USD 500 sin preguntarte.", "Pago aunque supere USD 100."])(
+    "descarta una explicación que contradice la regla original: %s", async (texto) => {
+      const generar = generarCon(b => {
+        const candidato = conTextosNuevos(b);
+        candidato.explicaciones[0].texto = texto;
+        return candidato;
+      });
+      expect(await proponerBorrador({ ...base, generar })).toEqual({ borrador: respaldo, origen: "determinista" });
+    },
+  );
 
   it("descarta la IA si afloja un límite", async () => {
     const { borrador, origen } = await proponerBorrador({

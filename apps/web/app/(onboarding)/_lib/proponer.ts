@@ -1,4 +1,5 @@
-import type { BorradorReglas, Dilema, RespuestaDilema } from "@/lib/contrato/types";
+import { isDeepStrictEqual } from "node:util";
+import type { BorradorReglas, Dilema, Regla, RespuestaDilema } from "@/lib/contrato/types";
 
 import { describirRegla, proponerReglasDeterminista } from "./reglas";
 
@@ -16,28 +17,28 @@ export const SISTEMA_DILEMAS = [
   "Recibís las respuestas y un borrador de referencia armado con un mapeo fijo.",
   "Devolvé el mismo conjunto de reglas: mismos id, tipo, parametros, origenDilemaId y creadaEn, todas con activa en false.",
   "No agregues, quites ni aflojes reglas. No inventes montos.",
-  "Tu trabajo es la explicación: una frase por regla, en español rioplatense (vos), de menos de 120 caracteres,",
-  "que diga qué va a pasar con sus pagos usando el número de la regla. Sin jerga de IA ni de reglas.",
+  "Para cada regla elegí una de sus dos explicaciones permitidas: breve o con el motivo de la persona.",
+  "Copiá esa frase exactamente en explicaciones[].texto, con sus IDs. En reglas devolvé solo las reglas de referencia.",
 ].join(" ");
 
-const mismaRegla = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+function textosPermitidos(regla: Regla, motivo: string) {
+  const breve = describirRegla(regla).detalle + ".";
+  return [breve, motivo + " " + breve];
+}
 
-/**
- * La IA solo puede mejorar las explicaciones. Las reglas que decide el motor salen siempre
- * del mapeo determinista: si la IA cambia una regla, se descarta su borrador entero.
- */
+/** La IA elige una redacción vinculada a cada regla validada. La persona confirma después. */
 export function aceptarBorradorIA(ia: BorradorReglas, respaldo: BorradorReglas): BorradorReglas | null {
-  if (ia.reglas.length !== respaldo.reglas.length) return null;
+  if (ia.reglas.length !== respaldo.reglas.length || ia.explicaciones.length !== respaldo.reglas.length) return null;
   const reglasIguales = respaldo.reglas.every((regla) => {
     const propuesta = ia.reglas.find((r) => r.id === regla.id);
-    return propuesta !== undefined && mismaRegla({ ...propuesta, activa: false }, regla) && propuesta.activa === false;
+    return propuesta?.activa === false && isDeepStrictEqual(propuesta, regla);
   });
   if (!reglasIguales) return null;
 
-  const explicaciones = respaldo.reglas.map((regla) => {
+  const explicaciones = respaldo.reglas.map((regla, indice) => {
     const deIA = ia.explicaciones.find((e) => e.reglaId === regla.id && e.dilemaId === regla.origenDilemaId);
     const texto = deIA?.texto.trim();
-    return texto && texto.length <= 200 ? { reglaId: regla.id, dilemaId: regla.origenDilemaId!, texto } : null;
+    return texto && textosPermitidos(regla, respaldo.explicaciones[indice].texto).includes(texto) ? { reglaId: regla.id, dilemaId: regla.origenDilemaId!, texto } : null;
   });
   if (explicaciones.some((e) => e === null)) return null;
 
@@ -50,8 +51,11 @@ function armarContexto(respuestas: RespuestaDilema[], dilemas: Dilema[], respald
     const opcion = dilema?.opciones.find((o) => o.id === respuesta.opcionId);
     return dilema && opcion ? [{ dilemaId: dilema.id, pregunta: dilema.titulo, respuesta: opcion.etiqueta }] : [];
   });
-  const reglas = respaldo.reglas.map((regla) => ({ ...regla, resumen: describirRegla(regla).detalle }));
-  return JSON.stringify({ respuestas: elegidas, borradorDeReferencia: { reglas, explicaciones: respaldo.explicaciones } });
+  const textosPorRegla = respaldo.reglas.map((regla, indice) => ({
+    reglaId: regla.id,
+    opciones: textosPermitidos(regla, respaldo.explicaciones[indice].texto),
+  }));
+  return JSON.stringify({ respuestas: elegidas, borradorDeReferencia: respaldo, textosPorRegla });
 }
 
 export async function proponerBorrador({
@@ -71,10 +75,10 @@ export async function proponerBorrador({
   try {
     const ia = await generar({ sistema: SISTEMA_DILEMAS, contexto: armarContexto(respuestas, dilemas, respaldo), respaldo });
     // Si el helper devolvió el respaldo (sin clave, error o salida inválida), no lo contamos como IA.
-    if (ia === respaldo || mismaRegla(ia, respaldo)) return { borrador: respaldo, origen: "determinista" };
+    if (isDeepStrictEqual(ia, respaldo)) return { borrador: respaldo, origen: "determinista" };
     const aceptado = aceptarBorradorIA(ia, respaldo);
     if (aceptado) return { borrador: aceptado, origen: "ia" };
-    console.warn("[onboarding/proponer] la IA cambió reglas; uso el mapeo determinista");
+    console.warn("[onboarding/proponer] el borrador no coincide con las reglas o sus explicaciones permitidas");
   } catch {
     // El helper ya reintenta. Cualquier otro error cae al mapeo determinista.
   }
