@@ -92,13 +92,10 @@ export function InicioControl({
   }
 
   return (
-    <Pantalla pie={<BarraPestanas actual={pestana} onCambiar={cambiarPestana} />}>
+    <Pantalla derecha={<BeloEstado />} pie={<BarraPestanas actual={pestana} onCambiar={cambiarPestana} />}>
       {pestana === "inicio" ? (
         <>
-          <div className="flex items-start justify-between gap-3">
-            <Titulo bajada="Tus permisos y operaciones, en un solo lugar." titulo="Hola, ¿qué querés revisar?" />
-            <BeloEstado />
-          </div>
+          <Titulo bajada="Tus permisos y operaciones, en un solo lugar." titulo="Hola, ¿qué querés revisar?" />
 
           <section aria-label="Resumen de tu dinero">
             <Resumen datos={datos} onPropuestaPreparada={recibirPropuesta} />

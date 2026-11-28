@@ -42,12 +42,15 @@ export function Pantalla({
   onAtras,
   textoAtras,
   pasos,
+  derecha,
 }: {
   children: React.ReactNode;
   pie?: React.ReactNode;
   onAtras?: () => void;
   textoAtras?: string;
   pasos?: { actual: number; total: number };
+  /** Algo chico a la derecha del encabezado, por ejemplo el estado de Belo. */
+  derecha?: React.ReactNode;
 }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo">
@@ -67,6 +70,7 @@ export function Pantalla({
             ))}
           </div>
         )}
+        {derecha && <div className="ml-auto">{derecha}</div>}
       </header>
       <main className="flex-1 px-5 pb-6 pt-2">{children}</main>
       {pie && <footer className="sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4">{pie}</footer>}
