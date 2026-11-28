@@ -2,6 +2,7 @@
 
 import { Check, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { describirRegla, resumirPerfil, valorRegla } from "@/app/(onboarding)/_lib/reglas";
@@ -30,6 +31,7 @@ export function FlujoOnboarding() {
   const [error, setError] = useState<string | null>(null);
   const huellaSimulada = useRef("");
   const avanzando = useRef(false);
+  const router = useRouter();
 
   useEffect(() => {
     cargarDilemas().then((lista) => {
@@ -141,7 +143,11 @@ export function FlujoOnboarding() {
   if (etapa === "dilemas") {
     return (
       <Pantalla
-        onAtras={paso > 0 && !cargando ? () => { if (!avanzando.current) setPaso(paso - 1); } : undefined}
+        onAtras={cargando ? undefined : () => {
+          if (avanzando.current) return;
+          if (paso > 0) setPaso(paso - 1);
+          else router.push("/");
+        }}
         pasos={{ actual: paso + 1, total: dilemas.length }}
         pie={
           // Tocar una opción ya avanza; el botón sirve para seguir con la que está marcada.

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, ReceiptText } from "lucide-react";
+import { ReceiptText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -68,7 +68,7 @@ export function HistorialRecibos() {
     <Pantalla onAtras={() => router.push("/")}>
       <Titulo bajada="Cada decisión queda clara y a mano." titulo="Tus recibos" />
       {error && <p className="rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{error}</p>}
-      <div aria-label="Filtrar recibos" className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist">
+      <div aria-label="Filtrar recibos" className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
         {filtros.map((opcion) => {
           const seleccionada = filtro === opcion.id;
           return (
@@ -93,7 +93,7 @@ export function HistorialRecibos() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[15px] font-semibold text-slate-900">{etiquetaEstado[recibo.estado]}</p>
-                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${clasesEstado[recibo.estado]}`}>{etiquetaEstado[recibo.estado]}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${clasesEstado[recibo.estado]}`}>{etiquetaEstado[recibo.estado]}</span>
                 </div>
                 <p className="mt-1 text-[13px] leading-5 text-slate-500">{textoRecibo(recibo)}</p>
               </div>
@@ -118,10 +118,6 @@ export function HistorialRecibos() {
           </div>
         )}
       </section>
-      <button className="mt-4 flex min-h-11 w-full items-center justify-center gap-1 rounded-full text-sm font-semibold text-violeta" onClick={() => router.push("/")} type="button">
-        Volver al inicio
-        <ChevronRight className="h-4 w-4 rotate-180" />
-      </button>
     </Pantalla>
   );
 }

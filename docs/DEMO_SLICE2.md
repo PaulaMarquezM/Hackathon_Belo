@@ -33,14 +33,14 @@ Frase que aparece al final: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo 
 4. Tocar **Probar con mis pagos**.
 
 **1:00–1:45 · Simulador**
-1. Mostrar la dona: **41 pago directo, 6 te pregunto, 2 no pago** sobre 90 días.
-2. Tocar un caso frenado (por ejemplo "Compra de equipo, USD 900") para mostrar el porqué y qué regla lo frenó.
-3. **Ajuste:** tocar la pastilla **Pagos grandes · USD 100**, elegir **USD 300** y tocar **Listo**. La simulación se recalcula sola y los números viejos quedan tachados al lado.
+1. Mostrar la dona: **110 pagos en 90 días: 95 pago directo, 13 te pregunto, 2 no pago**.
+2. Tocar un caso de "No pago" (por ejemplo "Netf1ix", el comercio que imita a Netflix) para mostrar el porqué.
+3. **Ajuste:** tocar la pastilla **Pagos grandes · USD 100**, elegir **USD 300** y tocar **Listo**. La simulación se recalcula sola: queda **96 / 12 / 2** y los números viejos (95 y 13) quedan tachados al lado.
 4. Tocar **Activar reglas** y mostrar la pantalla de **¡Listo!** con la frase de una línea.
 
 ## Antes de ensayar
 
-- **El paso 3 del simulador depende de Slice 1.** Mientras `/api/motor/simular` no exista, el simulador muestra el resultado de ejemplo (rotulado "Ejemplo") y **los números no cambian** al ajustar. Hay que ensayarlo con el endpoint real y anotar acá los números después del ajuste.
-- **Orden respecto del README:** el README dice que se confirman las reglas y después se simula. En la app se **simula primero y se activa al final**, para que nada quede activo sin haberlo probado. Hay que ajustar el texto del guion o avisar al presentador.
+- El simulador usa el motor real de Slice 1 (`/api/motor/simular`) aunque `NEXT_PUBLIC_USE_MOCKS=true`. Si el endpoint falla, muestra un resultado fijo y el ajuste no cambia los números.
+- **Orden:** se **simula primero y se activa al final**, para que nada quede activo sin haberlo probado. El README ya lo dice así.
 - Abrir la demo en una pestaña limpia: las respuestas se guardan en la pestaña y una prueba anterior puede dejar otras opciones marcadas.
 - Comprobar en `GET /api/reglas` que quedaron exactamente estas 7 reglas antes del tramo de 1:45.

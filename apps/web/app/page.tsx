@@ -6,6 +6,8 @@ import { cargarDatosOperativos } from "@/app/(operaciones)/_lib/datos";
 import { cargarDecision, cargarPropuestaDemo } from "@/app/api/propuestas/_control";
 import { InicioControl } from "@/components/control/InicioControl";
 
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
   const [datos, cookieStore, propuestaInicial] = await Promise.all([
     cargarDatosOperativos(),

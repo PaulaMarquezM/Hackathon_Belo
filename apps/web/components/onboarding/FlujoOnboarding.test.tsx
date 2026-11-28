@@ -6,6 +6,7 @@ import type { BorradorReglas } from "@/lib/contrato/types";
 import { cargarDilemas, proponerReglas } from "./api";
 import { FlujoOnboarding } from "./FlujoOnboarding";
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("./api", () => ({ cargarDilemas: vi.fn(), proponerReglas: vi.fn() }));
 afterEach(() => { cleanup(); sessionStorage.clear(); vi.clearAllMocks(); });
 

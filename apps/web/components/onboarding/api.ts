@@ -37,22 +37,23 @@ export async function proponerReglas(respuestas: RespuestaDilema[], dilemas: Dil
 
 export type Simulacion = { resultado: ResultadoSimulacion; deEjemplo: boolean };
 
-/** El simulador es de Slice 1. Mientras no esté, se muestra un resultado de ejemplo rotulado como tal. */
+/**
+ * El simulador corre siempre contra el motor real (Slice 1): es determinista, usa el seed
+ * y no toca Belo ni Supabase, así que también funciona con NEXT_PUBLIC_USE_MOCKS=true.
+ * Solo si el endpoint falla se muestra el resultado fijo de respaldo.
+ */
 export async function simular(reglas: Regla[]): Promise<Simulacion> {
-  if (!USE_MOCKS) {
-    try {
-      const resultado = await pedir(
-        "/api/motor/simular",
-        { method: "POST", body: JSON.stringify({ reglas }) },
-        (j) => resultadoSimulacionSchema.parse(j),
-      );
-      return { resultado: resultado as ResultadoSimulacion, deEjemplo: false };
-    } catch {
-      // cae al ejemplo
-    }
+  try {
+    const resultado = await pedir(
+      "/api/motor/simular",
+      { method: "POST", body: JSON.stringify({ reglas }) },
+      (j) => resultadoSimulacionSchema.parse(j),
+    );
+    return { resultado: resultado as ResultadoSimulacion, deEjemplo: false };
+  } catch {
+    await new Promise((resolver) => setTimeout(resolver, 450));
+    return { resultado: mockResultadoSimulacion, deEjemplo: true };
   }
-  await new Promise((resolver) => setTimeout(resolver, 450));
-  return { resultado: mockResultadoSimulacion, deEjemplo: true };
 }
 
 export async function confirmarReglas(reglas: Regla[]): Promise<Regla[]> {

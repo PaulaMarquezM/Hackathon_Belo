@@ -45,7 +45,7 @@ export function PasoDilema({ dilema, opcionElegida, onElegir, deshabilitado }: P
               <span className="flex-1">
                 <span className="flex flex-wrap items-center gap-2 text-[15px] font-semibold text-slate-900">
                   {opcion.etiqueta}
-                  {indice === 0 && <span className="rounded-full bg-menta-50 px-2 py-0.5 text-[11px] font-semibold text-menta-800">Recomendado</span>}
+                  {indice === 0 && <span className="rounded-full bg-menta-50 px-2 py-0.5 text-xs font-semibold text-menta-800">Recomendado</span>}
                 </span>
                 <span className="mt-0.5 block text-[13px] text-slate-500">{opcion.efectoEsperado}</span>
               </span>
