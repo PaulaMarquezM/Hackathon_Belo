@@ -422,7 +422,7 @@ Todas las rutas devuelven JSON. Los errores usan el formato uniforme { error, co
 | POST | /api/chat | Slice 3 | { mensaje: string } | { respuesta: string, fuentes: string[] } |
 | POST | /api/propuestas/:id/evaluar | Slice 4 | — | { propuesta: Propuesta, resultado: ResultadoEvaluacion, decision: Decision } |
 | POST | /api/aprobaciones/:propuestaId/iniciar | Slice 4 | { aprobadoPor: string } | { cotizacion: CotizacionOperacion } |
-| GET | /api/aprobaciones/:cotizacionId | Slice 4 | — | { cotizacion: CotizacionOperacion, propuesta: Propuesta } |
+| GET | /api/aprobaciones/:cotizacionId | Slice 4 | — | { cotizacion: CotizacionOperacion, propuesta: Propuesta, decision: Decision \| null } |
 | POST | /api/aprobaciones/:cotizacionId/confirmar | Slice 4 | { accion: "confirmar" | "rechazar", aprobadoPor: string } | { cotizacion: CotizacionOperacion } — solo mock; en real la confirmación ocurre en Belo |
 | POST | /api/aprobaciones/:cotizacionId/ejecutar | Slice 4 | { aprobadoPor: string } | { movimiento: Movimiento, recibo: Recibo } — en real no ejecuta: consulta el estado en Belo y emite el recibo al quedar ejecutada |
 | GET | /api/recibos | Slice 4 | — | { recibos: Recibo[] } |
@@ -439,12 +439,16 @@ requiere_revision → apta_para_cotizar | cancelada
 apta_para_cotizar → cotizada
 cotizada → aprobada_externamente | rechazada | expirada
 aprobada_externamente → ejecutada | bloqueada   (solo mock)
+expirada → pendiente_evaluacion                 (solo al pedir una nueva cotización)
 ~~~
 
 En modo real, confirmar en Belo ejecuta en el mismo paso: `cotizada → ejecutada | rechazada | expirada`. Por eso la reevaluación final ocurre antes de mostrar el link de Belo, no después de la confirmación.
 
 - bloqueada genera recibo inmediatamente y nunca cotización.
 - rechazada o expirada generan recibo sin ejecutar.
+- Al pedir una nueva cotización, una propuesta expirada se reabre de forma controlada:
+  `expirada → pendiente_evaluacion`; se vuelve a evaluar y se emite otro token. El
+  recibo y el token vencidos permanecen como evidencia y nunca se reutilizan.
 - ejecutar exige cotización confirmada, no vencida y una reevaluación final Permitir o Preguntar ya aceptada. En modo real, esa reevaluación es la previa al link.
 - congelar_tarjeta se trata como acción sensible y pasa por cotización/aprobación en el mock. El MCP de Belo no expone tarjetas: en modo real queda como alerta y propuesta sin ejecución.
 

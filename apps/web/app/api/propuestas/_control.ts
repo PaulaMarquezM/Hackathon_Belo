@@ -128,13 +128,30 @@ export function respuestaError(error: string, status: number, code?: string) {
 }
 
 /**
- * Slice 3 entrega borradores validados por el contrato. En modo demo viven en
- * el mismo estado de proceso que consume Slice 4, para que evaluar y aprobar
- * puedan cargar exactamente la propuesta que vio la persona.
+ * Slice 3 entrega borradores validados por el contrato. Cuando Supabase está
+ * disponible los promovemos a la fuente persistente; la memoria conserva el
+ * camino de demo si el entorno no tiene base o la escritura falla.
  */
-export function registrarPropuestaOperativa(propuesta: Propuesta) {
-  estadoControlDemo().propuestas.set(propuesta.id, propuesta);
-  return propuesta;
+export async function registrarPropuestaOperativa(propuesta: Propuesta) {
+  const supabase = clienteSupabase();
+  // La migración usa UUID. Los fixtures históricos tienen ids legibles, por lo
+  // que asignamos un id opaco sólo al cruzar la frontera de persistencia.
+  const candidata = supabase && !esUuid(propuesta.id) ? { ...propuesta, id: randomUUID() } : propuesta;
+
+  if (supabase) {
+    try {
+      const { error } = await supabase
+        .from("propuestas")
+        .upsert({ id: candidata.id, ...filaPropuesta(candidata), updated_at: new Date().toISOString() }, { onConflict: "id" });
+      if (!error) return candidata;
+      console.warn("[propuestas] No se pudo persistir la propuesta operativa; uso memoria:", error.message);
+    } catch (error) {
+      console.warn("[propuestas] Supabase no disponible; uso memoria:", error instanceof Error ? error.message : error);
+    }
+  }
+
+  estadoControlDemo().propuestas.set(candidata.id, candidata);
+  return candidata;
 }
 
 export async function cargarPropuesta(id: string): Promise<RegistroControl<Propuesta> | null> {
@@ -396,12 +413,22 @@ export async function cargarDecision(propuestaId: string): Promise<Decision | nu
 }
 
 export async function listarRecibos() {
+  const enMemoria = [...estadoControlDemo().recibos.values()];
   const supabase = clienteSupabase();
-  if (!supabase) return [...estadoControlDemo().recibos.values()].sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
-  const { data, error } = await supabase.from("recibos").select("*").order("creado_en", { ascending: false });
-  if (error) return [...estadoControlDemo().recibos.values()].sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
-  const recibos = data.map((fila) => reciboDesdeFila(fila));
-  return recibos.length ? recibos : [...estadoControlDemo().recibos.values()];
+  if (!supabase) return enMemoria.sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  try {
+    const { data, error } = await supabase.from("recibos").select("*").order("creado_en", { ascending: false });
+    if (error) throw error;
+    const porId = new Map(enMemoria.map((recibo) => [recibo.id, recibo]));
+    for (const fila of data ?? []) {
+      const recibo = reciboDesdeFila(fila);
+      porId.set(recibo.id, recibo);
+    }
+    return [...porId.values()].sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  } catch (error) {
+    console.warn("[recibos] Supabase no disponible; uso memoria:", error instanceof Error ? error.message : error);
+    return enMemoria.sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  }
 }
 
 export async function cargarRecibo(id: string) {

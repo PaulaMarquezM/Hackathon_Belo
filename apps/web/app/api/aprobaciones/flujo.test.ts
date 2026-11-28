@@ -1,10 +1,108 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { POST as evaluarPropuesta } from "@/app/api/propuestas/[id]/evaluar/route";
+import { POST as confirmarAprobacion } from "@/app/api/aprobaciones/[id]/confirmar/route";
+import { POST as ejecutarAprobacion } from "@/app/api/aprobaciones/[id]/ejecutar/route";
 import { POST as iniciarAprobacion } from "@/app/api/aprobaciones/[id]/iniciar/route";
 import { crearCotizacionMock, cotizacionExpirada, guardarCotizacionMock } from "@/app/api/aprobaciones/_flow";
 import { estadoControlDemo } from "@/app/api/aprobaciones/_state";
+import { POST as evaluarPropuesta } from "@/app/api/propuestas/[id]/evaluar/route";
 import { mockPropuestaIngreso } from "@/lib/contrato/mocks";
+import type { DecisionMotor, Propuesta, ResultadoEvaluacion } from "@/lib/contrato/types";
+
+const estado = estadoControlDemo();
+let propuestasPrevias: typeof estado.propuestas;
+let decisionesPrevias: typeof estado.decisiones;
+let cotizacionesPrevias: typeof estado.cotizaciones;
+let aprobadoresPrevios: typeof estado.aprobadores;
+let recibosPrevios: typeof estado.recibos;
+
+beforeEach(() => {
+  propuestasPrevias = new Map(estado.propuestas);
+  decisionesPrevias = new Map(estado.decisiones);
+  cotizacionesPrevias = new Map(estado.cotizaciones);
+  aprobadoresPrevios = new Map(estado.aprobadores);
+  recibosPrevios = new Map(estado.recibos);
+  estado.propuestas.clear();
+  estado.decisiones.clear();
+  estado.cotizaciones.clear();
+  estado.aprobadores.clear();
+  estado.recibos.clear();
+  // Estas pruebas ejercitan exclusivamente el fallback de Slice 4.
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
+  vi.stubEnv("BELO_MODE", "mock");
+});
+
+afterEach(() => {
+  estado.propuestas.clear();
+  propuestasPrevias.forEach((valor, id) => estado.propuestas.set(id, valor));
+  estado.decisiones.clear();
+  decisionesPrevias.forEach((valor, id) => estado.decisiones.set(id, valor));
+  estado.cotizaciones.clear();
+  cotizacionesPrevias.forEach((valor, id) => estado.cotizaciones.set(id, valor));
+  estado.aprobadores.clear();
+  aprobadoresPrevios.forEach((valor, id) => estado.aprobadores.set(id, valor));
+  estado.recibos.clear();
+  recibosPrevios.forEach((valor, id) => estado.recibos.set(id, valor));
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+function contexto(id: string) {
+  return { params: Promise.resolve({ id }) };
+}
+
+function propuestaDePrueba(id: string): Propuesta {
+  return { ...mockPropuestaIngreso, id, estado: "borrador" };
+}
+
+function resultadoMotor(decision: DecisionMotor): ResultadoEvaluacion {
+  return {
+    decision,
+    reglasAplicadas: decision === "permitir" ? [] : ["regla-demo-destinatario-nuevo"],
+    explicacion: decision === "bloquear" ? "La regla de demo frena esta operación." : "La regla de demo requiere confirmación.",
+    evaluadoEn: new Date().toISOString(),
+  };
+}
+
+function usarMotor(decision: DecisionMotor) {
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(resultadoMotor(decision))));
+}
+
+async function iniciar(propuesta: Propuesta) {
+  const respuesta = await iniciarAprobacion(
+    new Request(`http://localhost:3000/api/aprobaciones/${propuesta.id}/iniciar`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ aprobadoPor: "Persona demo" }),
+    }),
+    contexto(propuesta.id),
+  );
+  expect(respuesta.status).toBe(200);
+  return (await respuesta.json()) as { cotizacion: { id: string; estado: string; approvalUrl: string } };
+}
+
+async function confirmar(cotizacionId: string, accion: "confirmar" | "rechazar") {
+  return confirmarAprobacion(
+    new Request(`http://localhost:3000/api/aprobaciones/${cotizacionId}/confirmar`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ accion, aprobadoPor: "Persona demo" }),
+    }),
+    contexto(cotizacionId),
+  );
+}
+
+async function ejecutar(cotizacionId: string) {
+  return ejecutarAprobacion(
+    new Request(`http://localhost:3000/api/aprobaciones/${cotizacionId}/ejecutar`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ aprobadoPor: "Persona demo" }),
+    }),
+    contexto(cotizacionId),
+  );
+}
 
 describe("flujo de cotización mock", () => {
   it("genera una cotización de un solo uso que vence en 15 minutos", () => {
@@ -25,60 +123,114 @@ describe("flujo de cotización mock", () => {
     expect(cotizacionExpirada(vencida)).toBe(true);
   });
 
+  it("bloquea una evaluación inicial, no cotiza y emite recibo bloqueado", async () => {
+    const propuesta = propuestaDePrueba("propuesta-bloqueada");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("bloquear");
+
+    const respuesta = await evaluarPropuesta(
+      new Request(`http://localhost:3000/api/propuestas/${propuesta.id}/evaluar`, { method: "POST" }),
+      contexto(propuesta.id),
+    );
+    const cuerpo = (await respuesta.json()) as { decision: { decision: string } };
+
+    expect(respuesta.status).toBe(200);
+    expect(cuerpo.decision.decision).toBe("bloquear");
+    expect(estado.propuestas.get(propuesta.id)?.estado).toBe("bloqueada");
+    expect([...estado.cotizaciones.values()]).toHaveLength(0);
+    expect([...estado.recibos.values()]).toEqual(expect.arrayContaining([expect.objectContaining({ propuestaId: propuesta.id, estado: "bloqueado" })]));
+  });
+
+  it("guarda un recibo rechazado cuando la persona rechaza la cotización", async () => {
+    const propuesta = propuestaDePrueba("propuesta-rechazada");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("preguntar");
+    const { cotizacion } = await iniciar(propuesta);
+
+    const respuesta = await confirmar(cotizacion.id, "rechazar");
+
+    expect(respuesta.status).toBe(200);
+    expect(estado.cotizaciones.get(cotizacion.id)?.estado).toBe("rechazada");
+    expect(estado.propuestas.get(propuesta.id)?.estado).toBe("rechazada");
+    expect([...estado.recibos.values()]).toEqual(expect.arrayContaining([expect.objectContaining({ propuestaId: propuesta.id, estado: "rechazado", aprobadoPor: "Persona demo" })]));
+  });
+
+  it("completa iniciar, confirmar, reevaluar y ejecutar con recibo ejecutado", async () => {
+    const propuesta = propuestaDePrueba("propuesta-ejecutada");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("preguntar");
+    const { cotizacion } = await iniciar(propuesta);
+
+    const confirmacion = await confirmar(cotizacion.id, "confirmar");
+    expect(confirmacion.status).toBe(200);
+    const ejecucion = await ejecutar(cotizacion.id);
+    const cuerpo = (await ejecucion.json()) as { recibo: { estado: string; propuestaId: string; aprobadoPor: string | null } };
+
+    expect(ejecucion.status).toBe(200);
+    expect(estado.cotizaciones.get(cotizacion.id)?.estado).toBe("ejecutada");
+    expect(estado.propuestas.get(propuesta.id)?.estado).toBe("ejecutada");
+    expect(cuerpo.recibo).toMatchObject({ estado: "ejecutado", propuestaId: propuesta.id, aprobadoPor: "Persona demo" });
+    expect(estado.decisiones.get(propuesta.id)?.reevaluacion).toBe(true);
+  });
+
+  it("bloquea una segunda confirmación y una segunda ejecución del mismo token", async () => {
+    const propuesta = propuestaDePrueba("propuesta-token-unico");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("preguntar");
+    const { cotizacion } = await iniciar(propuesta);
+
+    expect((await confirmar(cotizacion.id, "confirmar")).status).toBe(200);
+    const segundaConfirmacion = await confirmar(cotizacion.id, "confirmar");
+    expect(segundaConfirmacion.status).toBe(409);
+    expect((await segundaConfirmacion.json()).code).toBe("COTIZACION_YA_EJECUTADA");
+
+    expect((await ejecutar(cotizacion.id)).status).toBe(200);
+    const segundaEjecucion = await ejecutar(cotizacion.id);
+    expect(segundaEjecucion.status).toBe(409);
+    expect((await segundaEjecucion.json()).code).toBe("COTIZACION_NO_CONFIRMADA");
+  });
+
+  it("expira antes de confirmar y emite el recibo expirado", async () => {
+    const propuesta = propuestaDePrueba("propuesta-expirada-al-confirmar");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("preguntar");
+    const { cotizacion } = await iniciar(propuesta);
+    guardarCotizacionMock({ ...estado.cotizaciones.get(cotizacion.id)!, expiraEn: "2020-01-01T00:00:00.000Z" });
+
+    const respuesta = await confirmar(cotizacion.id, "confirmar");
+
+    expect(respuesta.status).toBe(409);
+    expect((await respuesta.json()).code).toBe("COTIZACION_EXPIRADA");
+    expect(estado.cotizaciones.get(cotizacion.id)?.estado).toBe("expirada");
+    expect(estado.propuestas.get(propuesta.id)?.estado).toBe("expirada");
+    expect([...estado.recibos.values()]).toEqual(expect.arrayContaining([expect.objectContaining({ propuestaId: propuesta.id, estado: "expirado" })]));
+  });
+
   it("renueva una cotización expirada después de volver a evaluar la propuesta", async () => {
-    const estado = estadoControlDemo();
-    const propuestasPrevias = new Map(estado.propuestas);
-    const decisionesPrevias = new Map(estado.decisiones);
-    const cotizacionesPrevias = new Map(estado.cotizaciones);
-    const aprobadoresPrevios = new Map(estado.aprobadores);
-    const propuesta = {
-      ...mockPropuestaIngreso,
-      id: "propuesta-renovacion-expirada",
-      estado: "expirada" as const,
-    };
-    const request = new Request("http://localhost:3000/api/aprobaciones/propuesta-renovacion-expirada/iniciar");
+    const propuesta = { ...propuestaDePrueba("propuesta-renovacion-expirada"), estado: "expirada" as const };
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("preguntar");
+    const request = new Request(`http://localhost:3000/api/aprobaciones/${propuesta.id}/iniciar`);
+    const anterior = guardarCotizacionMock({
+      ...crearCotizacionMock(propuesta, request),
+      estado: "expirada",
+      expiraEn: "2020-01-01T00:00:00.000Z",
+    });
 
-    try {
-      estado.propuestas.set(propuesta.id, propuesta);
-      const anterior = guardarCotizacionMock({
-        ...crearCotizacionMock(propuesta, request),
-        estado: "expirada",
-        expiraEn: "2020-01-01T00:00:00.000Z",
-      });
+    const evaluacion = await evaluarPropuesta(
+      new Request(`http://localhost:3000/api/propuestas/${propuesta.id}/evaluar`, { method: "POST" }),
+      contexto(propuesta.id),
+    );
+    expect(evaluacion.status).toBe(200);
+    expect((await evaluacion.json()).propuesta.estado).toBe("requiere_revision");
 
-      const evaluacion = await evaluarPropuesta(
-        new Request(`http://localhost:3000/api/propuestas/${propuesta.id}/evaluar`, { method: "POST" }),
-        { params: Promise.resolve({ id: propuesta.id }) },
-      );
-      expect(evaluacion.status).toBe(200);
-      expect((await evaluacion.json()).propuesta.estado).toBe("requiere_revision");
+    const { cotizacion } = await iniciar({ ...propuesta, estado: "requiere_revision" });
 
-      const inicio = await iniciarAprobacion(
-        new Request(`http://localhost:3000/api/aprobaciones/${propuesta.id}/iniciar`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ aprobadoPor: "Persona demo" }),
-        }),
-        { params: Promise.resolve({ id: propuesta.id }) },
-      );
-      const cuerpo = (await inicio.json()) as { cotizacion: { id: string; estado: string; approvalUrl: string } };
-
-      expect(inicio.status).toBe(200);
-      expect(cuerpo.cotizacion.id).not.toBe(anterior.id);
-      expect(cuerpo.cotizacion.estado).toBe("pendiente");
-      expect(cuerpo.cotizacion.approvalUrl).toContain(`/aprobar/${cuerpo.cotizacion.id}`);
-      expect(estado.cotizaciones.get(anterior.id)?.estado).toBe("expirada");
-      expect(estado.propuestas.get(propuesta.id)?.estado).toBe("cotizada");
-      expect(estado.decisiones.get(propuesta.id)?.reevaluacion).toBe(true);
-    } finally {
-      estado.propuestas.clear();
-      propuestasPrevias.forEach((valor, id) => estado.propuestas.set(id, valor));
-      estado.decisiones.clear();
-      decisionesPrevias.forEach((valor, id) => estado.decisiones.set(id, valor));
-      estado.cotizaciones.clear();
-      cotizacionesPrevias.forEach((valor, id) => estado.cotizaciones.set(id, valor));
-      estado.aprobadores.clear();
-      aprobadoresPrevios.forEach((valor, id) => estado.aprobadores.set(id, valor));
-    }
+    expect(cotizacion.id).not.toBe(anterior.id);
+    expect(cotizacion.estado).toBe("pendiente");
+    expect(cotizacion.approvalUrl).toContain(`/aprobar/${cotizacion.id}`);
+    expect(estado.cotizaciones.get(anterior.id)?.estado).toBe("expirada");
+    expect(estado.propuestas.get(propuesta.id)?.estado).toBe("cotizada");
+    expect(estado.decisiones.get(propuesta.id)?.reevaluacion).toBe(true);
   });
 });

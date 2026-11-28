@@ -40,19 +40,22 @@ export function Pantalla({
   children,
   pie,
   onAtras,
+  textoAtras,
   pasos,
 }: {
   children: React.ReactNode;
   pie?: React.ReactNode;
   onAtras?: () => void;
+  textoAtras?: string;
   pasos?: { actual: number; total: number };
 }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo">
       <header className="sticky top-0 z-10 flex h-14 items-center gap-3 bg-fondo/95 px-4 backdrop-blur">
         {onAtras ? (
-          <button type="button" onClick={onAtras} aria-label="Atrás" className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-slate-900 hover:bg-slate-100">
+          <button type="button" onClick={onAtras} aria-label={textoAtras ?? "Atrás"} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-slate-900 hover:bg-slate-100">
             <ChevronLeft className="h-6 w-6" />
+            {textoAtras && <span className="text-sm font-semibold text-violeta">{textoAtras}</span>}
           </button>
         ) : (
           <span className="text-xl font-extrabold tracking-tight text-violeta">belo</span>

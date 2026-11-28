@@ -18,6 +18,14 @@ function dinero(monto: number, moneda: string) {
   return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
 }
 
+const etiquetaTipo: Record<Propuesta["tipo"], string> = {
+  pago: "Pago",
+  transferencia: "Transferencia",
+  conversion: "Conversión",
+  inversion: "Ahorro",
+  congelar_tarjeta: "Congelar tarjeta",
+};
+
 async function cuerpoJson(response: Response) {
   const cuerpo = (await response.json().catch(() => ({}))) as { error?: string };
   if (!response.ok) throw new Error(cuerpo.error ?? "No pudimos completar la acción.");
@@ -121,7 +129,10 @@ export function PropuestaCard({ propuestaInicial }: { propuestaInicial: Propuest
             <p className="text-[15px] font-semibold text-slate-900">{expirada ? "Cotización vencida" : requiereRevision ? "Necesita tu revisión" : "Listo para confirmar"}</p>
             <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${expirada ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-700"}`}>{expirada ? "Expirada" : decision ? "Revisado" : "Pendiente"}</span>
           </div>
-          <p className="mt-1 truncate text-[13px] text-slate-500">{propuesta.destino}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-violeta-50 px-2 py-0.5 text-[11px] font-semibold text-violeta">{etiquetaTipo[propuesta.tipo]}</span>
+            <p className="min-w-0 truncate text-[13px] text-slate-500">{propuesta.destino}</p>
+          </div>
         </div>
       </div>
 
