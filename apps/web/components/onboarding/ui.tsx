@@ -1,0 +1,135 @@
+"use client";
+
+import {
+  ArrowUpRight,
+  ChevronLeft,
+  Coins,
+  PiggyBank,
+  Repeat,
+  Store,
+  TrendingUp,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect } from "react";
+
+import type { Regla } from "@/lib/contrato/types";
+
+/** Piezas visuales con la estética de la app de Belo: fondo claro, tarjetas blancas, íconos en círculo violeta. */
+
+export const ICONO_REGLA: Record<Regla["tipo"], LucideIcon> = {
+  max_por_pago: ArrowUpRight,
+  max_diario_destinatario: UserRound,
+  destinatario_nuevo: Store,
+  subida_precio: TrendingUp,
+  tope_suscripciones_mes: Repeat,
+  saldo_minimo: PiggyBank,
+  inversion_autorizada: Coins,
+};
+
+export const ICONO_DILEMA: Record<string, LucideIcon> = {
+  "dilema-pago-grande": ArrowUpRight,
+  "dilema-misma-persona": UserRound,
+  "dilema-comercio-nuevo": Store,
+  "dilema-subida-precio": TrendingUp,
+  "dilema-tope-suscripciones": Repeat,
+  "dilema-colchon-inversion": PiggyBank,
+};
+
+export function Pantalla({
+  children,
+  pie,
+  onAtras,
+  pasos,
+}: {
+  children: React.ReactNode;
+  pie?: React.ReactNode;
+  onAtras?: () => void;
+  pasos?: { actual: number; total: number };
+}) {
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo">
+      <header className="sticky top-0 z-10 flex h-14 items-center gap-3 bg-fondo/95 px-4 backdrop-blur">
+        {onAtras ? (
+          <button type="button" onClick={onAtras} aria-label="Atrás" className="-ml-2 grid h-10 w-10 place-items-center rounded-full text-slate-900 hover:bg-slate-100">
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+        ) : (
+          <span className="text-xl font-extrabold tracking-tight text-violeta">belo</span>
+        )}
+        {pasos && (
+          <div className="flex flex-1 gap-1" aria-label={`Paso ${pasos.actual} de ${pasos.total}`}>
+            {Array.from({ length: pasos.total }, (_, i) => (
+              <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < pasos.actual ? "bg-violeta" : "bg-slate-200"}`} />
+            ))}
+          </div>
+        )}
+        <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">Demo</span>
+      </header>
+      <main className="flex-1 px-5 pb-6 pt-2">{children}</main>
+      {pie && <footer className="sticky bottom-0 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-6 pt-4">{pie}</footer>}
+    </div>
+  );
+}
+
+export function Titulo({ titulo, bajada, extra }: { titulo: string; bajada?: string; extra?: React.ReactNode }) {
+  return (
+    <div className="mb-6">
+      <h1 className="text-[26px] font-bold leading-tight tracking-tight text-slate-900">{titulo}</h1>
+      {(bajada || extra) && (
+        <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[15px] text-slate-500">
+          {bajada}
+          {extra}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function IconoCirculo({ icono: Icono, tono = "violeta", grande = false }: { icono: LucideIcon; tono?: "violeta" | "menta" | "ambar" | "rosa"; grande?: boolean }) {
+  const tonos = {
+    violeta: "bg-violeta-50 text-violeta",
+    menta: "bg-menta-50 text-menta-800",
+    ambar: "bg-amber-50 text-amber-600",
+    rosa: "bg-rose-50 text-rose-600",
+  };
+  return (
+    <span className={`grid shrink-0 place-items-center rounded-full ${tonos[tono]} ${grande ? "h-16 w-16" : "h-11 w-11"}`}>
+      <Icono className={grande ? "h-8 w-8" : "h-5 w-5"} strokeWidth={2} />
+    </span>
+  );
+}
+
+export function BotonPrincipal({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="h-14 w-full rounded-full bg-violeta text-base font-semibold text-white shadow-lg shadow-violeta/20 transition active:scale-[0.98] disabled:opacity-60"
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Hoja que sube desde abajo, como en la app. */
+export function Hoja({ abierta, onCerrar, children }: { abierta: boolean; onCerrar: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    if (!abierta) return;
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [abierta, onCerrar]);
+
+  if (!abierta) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
+      <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 bg-slate-900/40 animate-[aparecer_150ms_ease-out]" />
+      <div className="relative w-full max-w-md rounded-t-[28px] bg-white px-5 pb-8 pt-3 shadow-2xl animate-[subir_200ms_ease-out]">
+        <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-slate-200" />
+        {children}
+      </div>
+    </div>
+  );
+}
