@@ -1,5 +1,10 @@
-import { endpointPendiente } from "@/app/api/_placeholder";
+import { listarRecibos, respuestaError } from "@/app/api/propuestas/_control";
+import { recibosResponseSchema } from "@/lib/contrato/schemas";
 
-export function GET() {
-  return endpointPendiente("GET /api/recibos");
+export async function GET() {
+  try {
+    return Response.json(recibosResponseSchema.parse({ recibos: await listarRecibos() }));
+  } catch (error) {
+    return respuestaError(error instanceof Error ? error.message : "No se pudo cargar el historial.", 500, "RECIBOS_FALLIDOS");
+  }
 }

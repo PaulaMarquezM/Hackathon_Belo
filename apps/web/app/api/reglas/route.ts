@@ -1,3 +1,10 @@
-import { endpointPendiente } from "@/app/api/_placeholder";
+import { NextResponse } from "next/server";
 
-export function GET() { return endpointPendiente("GET /api/reglas"); }
+import { leerReglas } from "@/app/(onboarding)/_lib/almacen-reglas";
+import { reglasResponseSchema } from "@/lib/contrato/schemas";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  return NextResponse.json(reglasResponseSchema.parse({ reglas: await leerReglas() }));
+}

@@ -210,6 +210,8 @@ export interface CotizacionOperacion {
   approvalUrl: string;
   expiraEn: string;
   creadaEn: string;
+  origen: "belo" | "mock";
+  idExterno: string | null;
 }
 
 export interface Recibo {
@@ -226,7 +228,7 @@ export interface Recibo {
 }
 
 export interface AuthSignInResponse {
-  usuario: { id: string; nombre: string; modo: "simulado" };
+  usuario: { id: string; nombre: string; modo: "simulado" | "real" };
 }
 
 export interface AccountBalancesResponse {
@@ -268,6 +270,18 @@ export interface CardManageResponse {
   tarjetaEstado: "activa" | "congelada";
 }
 
+export interface CotizarTransferenciaRequest {
+  destino: string;
+  monto: number;
+  moneda: Moneda;
+  propuestaId: string;
+}
+
+export interface BeloEstadoResponse {
+  modo: "real" | "mock";
+  conectado: boolean;
+}
+
 export interface TransactionApproveRequest {
   cotizacionId: string;
   aprobadoPor: string;
@@ -284,6 +298,10 @@ export interface McpError {
     | "COTIZACION_EXPIRADA"
     | "COTIZACION_NO_CONFIRMADA"
     | "COTIZACION_YA_EJECUTADA"
-    | "REGLA_REEVALUADA_BLOQUEA";
+    | "REGLA_REEVALUADA_BLOQUEA"
+    | "BELO_NO_CONECTADO"
+    | "BELO_SIN_PERMISO"
+    | "BELO_RATE_LIMIT"
+    | "MONTO_SUPERA_TOPE_REAL";
   message: string;
 }

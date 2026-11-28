@@ -1,4 +1,15 @@
-export default function OnboardingPage() {
-  return <main className="p-8">Dilemas, reglas y simulador — placeholder de Slice 2.</main>;
-}
+import type { Metadata } from "next";
 
+import { FlujoOnboarding } from "@/components/onboarding/FlujoOnboarding";
+
+export const metadata: Metadata = {
+  title: "Armá tus reglas · Belo Permisos",
+};
+
+export default function OnboardingPage() {
+  return (
+    <div className="min-h-dvh bg-fondo">
+      <FlujoOnboarding />
+    </div>
+  );
+}
