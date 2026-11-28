@@ -14,7 +14,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["**/*.test.ts", "../../packages/*/{src,scripts,test}/**/*.test.ts"],
+    // Las pruebas de UI declaran jsdom de forma explícita con
+    // `@vitest-environment` para que el resto de rutas permanezca en Node.
+    include: ["**/*.test.{ts,tsx}", "../../packages/*/{src,scripts,test}/**/*.test.ts"],
     exclude: ["node_modules/**", ".next/**"],
   },
 });
