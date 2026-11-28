@@ -28,7 +28,7 @@ Ver también: [ARQUITECTURA.md](ARQUITECTURA.md) · [CONTRATO_DATOS.md](CONTRATO
 3. **Al confirmar, Belo ejecuta la operación.** El cliente se entera solo y sigue.
 4. El link vence a los 15 minutos y la cotización se actualiza sola. Si venció, se pide una nueva.
 
-> ⚠️ **Pendiente — Slice 1, primera hora:** los nombres exactos de las herramientas, sus parámetros y la forma de las respuestas todavía no están relevados. Conectar el MCP en Claude Code o en otro cliente (`claude mcp add --transport http belo https://b2b.belo.app/mcp`), listar las herramientas y pegar en la sección 7 de este archivo el nombre, el input y un ejemplo de output real de cada una, sin datos personales. Hasta entonces, el contrato de dominio de [CONTRATO_DATOS.md](CONTRATO_DATOS.md) no cambia.
+> ✅ **Inventario relevado el 28/11** con una cuenta real conectada solo con permiso de Consultar (sección 7). Hay hallazgos que cambian partes del plan: ver la sección 7.1.
 
 ## 2. Diferencias con lo que habíamos supuesto
 
@@ -124,14 +124,31 @@ Propuesta (Slice 3)
 
 ## 7. Inventario de herramientas reales
 
-Completar en cuanto alguien conecte el MCP. Sin saldos, mails, CVU ni ningún otro dato personal en los ejemplos.
+Relevado conectando el MCP desde Claude. Sin datos personales. Los nombres de permiso son los que piden las herramientas; en la pantalla de Belo se ven como "Consultar" y "Operar".
 
-| Herramienta real | Permiso necesario | Input | Output (forma) | Se usa para |
+| Herramienta real | Permiso | Input | Output (forma) | Se usa para |
 |---|---|---|---|---|
-| _pendiente_ | Consultar | | | saldos |
-| _pendiente_ | Consultar | | | movimientos |
-| _pendiente_ | Operar: convertir | | | cotizar conversión USD → USDC |
-| _pendiente_ | — | | | estado de cotización o aprobación |
+| `belo_get_balances` | `account:read` | — | Por moneda: `currencyCode`, `name`, `type` (crypto, stablecoin, fiat_token), `decimals`, `available`, `earned { total, today, month }` y, si rinde, `yield { rate }` (por ejemplo `"2.32%"`) | Saldos y **tasa real de rendimiento** |
+| `belo_list_transactions` | `transactions:read` | `from`, `to` (ISO-8601), `currency`, `type` (deposit, withdrawal, swap, transfer, pix_payout), `page`, `limit` (≤ 100) | Movimientos con `status`, `metadata`, `receipt` (contraparte, débitos, comisión, impuestos, conversión) y `pagination { total, nextPage }` | Movimientos reales |
+| `belo_get_transaction` | `transactions:read` | `transactionId` (UUID) | Una transacción con su estado: `awaiting_approval`, `pending`, `success` o `failed`, y `approval` (`awaiting`, `approved`, `rejected`, `expired`) | **Consultar el estado** después de confirmar |
+| `belo_preview_swap` | `swaps:execute` (Operar: convertir) | `pairCode` (por ejemplo `"USDT/ARGt"`), `type` (BUY o SELL respecto de la moneda base), `quoteAmount` (string decimal), `quoteCurrency` | Transacción con `id`, `price`, montos de las dos monedas y `expiresAt`. **No mueve plata** | Cotizar una conversión |
+| `belo_confirm_swap` | `swaps:execute` | `transactionId`, `waitForApproval` | En cuenta propia: `awaiting_approval` con `approvalExpiresAt`, y la persona aprueba o rechaza **en la app de Belo** con una notificación. Si no, devuelve un link de Belo para revisar y confirmar | Pedir la aprobación. Irreversible una vez aprobada |
+| `belo_list_vaults`, `belo_get_vault` | `vaults:read` | `currencyCode` / `vaultId` | Alcancías con nombre, saldo, `rate`, `isYieldActive` y lo ganado | Alcancías (P1). Solo lectura: no se puede mover plata a una alcancía |
+| `belo_list_contacts`, `belo_get_contact` | `contacts:read` | `search`, `addressType` / `contactId` | Agenda de destinatarios con su tipo de dirección | Fuera del alcance de la demo |
+| `belo_get_deposit_addresses` | `deposits:read` | `currency` | Direcciones para fondear la cuenta | Cargar saldo para las pruebas |
+| `belo_get_transfer_networks` | `transfers:read` | `currency` | Redes con mínimo, máximo y comisión | Fuera del alcance de la demo |
+| `belo_find_pix_recipient`, `belo_get_pix_payout_price` | `pix:read` | clave pix / `brlAmount` | Titular de la clave / precio | Fuera del alcance de la demo |
+
+Las herramientas para transferir y pagar por pix (`belo_preview_transfer`, `belo_preview_pix_payout` y sus confirmaciones) no aparecieron con esta conexión. Se ven al conectar con el permiso de Operar correspondiente.
+
+### 7.1. Hallazgos que cambian el plan
+
+1. **La aprobación no siempre es con código por mail.** Para la cuenta propia, `belo_confirm_swap` deja la operación en `awaiting_approval` y la persona la aprueba **en la app de Belo, con una notificación**. El link de Belo solo aparece en otros casos. Para la demo: tener la app de Belo abierta en el celular de quien presenta. La app consulta `belo_get_transaction` hasta `success`, `failed` o vencida.
+2. **El flujo real es preview → confirm → consultar estado.** `belo_preview_swap` cotiza sin mover plata, `belo_confirm_swap` pide la aprobación y `belo_get_transaction` da el resultado. La reevaluación final del motor va justo antes de `belo_confirm_swap`.
+3. **No hay "USD" como moneda.** Los dólares son stablecoins (USDT, USDC) y los pesos argentinos son `ARGt`. Para la demo, "ingreso de USD 800 → USDC" se traduce a una conversión entre pares que existan, por ejemplo `USDT/ARGt` o entre stablecoins. **Pendiente (Slice 1):** confirmar con un preview qué pares existen para llegar a USDC.
+4. **Belo da tasas de rendimiento reales.** `belo_get_balances` devuelve `yield.rate` por moneda; para USDC era 2,32% anual el 28/11. Con Belo conectado, la propuesta de ahorro puede mostrar la tasa real en vez del 3% de referencia, siempre como variable y con riesgo. En modo mock sigue el 3%.
+5. **Los montos son strings decimales.** Nunca se convierten a número con coma flotante: el adapter los valida con Zod y convierte con cuidado al tipo del contrato.
+6. **Para cotizar hace falta el permiso de Operar → convertir.** `belo_preview_swap` pide `swaps:execute` aunque no mueva plata. La conexión de la app tiene que pedirlo.
 
 ## 8. Problemas frecuentes
 
