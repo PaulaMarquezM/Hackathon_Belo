@@ -1,0 +1,12 @@
+{
+  "name": "belo-permisos",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "pnpm --filter @belo/web dev",
+    "build": "pnpm --filter @belo/web build",
+    "typecheck": "pnpm --filter @belo/web typecheck"
+  }
+}
+
