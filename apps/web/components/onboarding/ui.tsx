@@ -67,7 +67,6 @@ export function Pantalla({
             ))}
           </div>
         )}
-        <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">Demo</span>
       </header>
       <main className="flex-1 px-5 pb-6 pt-2">{children}</main>
       {pie && <footer className="sticky bottom-0 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-6 pt-4">{pie}</footer>}

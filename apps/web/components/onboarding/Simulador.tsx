@@ -9,9 +9,9 @@ import type { DecisionMotor, Regla, ResultadoSimulacion } from "@/lib/contrato/t
 import { IconoCirculo } from "./ui";
 
 const DECISION: Record<DecisionMotor, { texto: string; color: string; tono: "menta" | "ambar" | "rosa"; icono: LucideIcon; chip: string }> = {
-  permitir: { texto: "Pagaría solo", color: "#00D99A", tono: "menta", icono: Check, chip: "bg-menta-50 text-menta-800" },
-  preguntar: { texto: "Te preguntaría", color: "#F5A524", tono: "ambar", icono: CircleHelp, chip: "bg-amber-50 text-amber-700" },
-  bloquear: { texto: "Lo frenaría", color: "#F43F5E", tono: "rosa", icono: Hand, chip: "bg-rose-50 text-rose-600" },
+  permitir: { texto: "Pago directo", color: "#00D99A", tono: "menta", icono: Check, chip: "bg-menta-50 text-menta-800" },
+  preguntar: { texto: "Te pregunto", color: "#F5A524", tono: "ambar", icono: CircleHelp, chip: "bg-amber-50 text-amber-700" },
+  bloquear: { texto: "No pago", color: "#F43F5E", tono: "rosa", icono: Hand, chip: "bg-rose-50 text-rose-600" },
 };
 const ORDEN: DecisionMotor[] = ["permitir", "preguntar", "bloquear"];
 
