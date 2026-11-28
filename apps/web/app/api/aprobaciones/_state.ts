@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   mockDecisionPregunta,
+  mockCotizacion,
   mockPropuestaIngreso,
   mockRecibo,
 } from "@/lib/contrato/mocks";
@@ -24,7 +25,7 @@ export function estadoControlDemo(): EstadoControlDemo {
     globalThis.__beloEstadoControlDemo = {
       propuestas: new Map([[mockPropuestaIngreso.id, mockPropuestaIngreso]]),
       decisiones: new Map([[mockDecisionPregunta.propuestaId, mockDecisionPregunta]]),
-      cotizaciones: new Map(),
+      cotizaciones: new Map([[mockCotizacion.id, mockCotizacion]]),
       aprobadores: new Map(),
       recibos: new Map([[mockRecibo.id, mockRecibo]]),
     };

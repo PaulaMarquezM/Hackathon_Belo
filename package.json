@@ -10,4 +10,3 @@
     "test": "pnpm --filter @belo/web test"
   }
 }
-

@@ -1,20 +1,37 @@
 "use client";
 
 import Link from "next/link";
+import { CheckCircle2, Clock3, Landmark, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
+import { BotonPrincipal, IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import type { CotizacionOperacion, Propuesta } from "@/lib/contrato/types";
 
 type EstadoAprobacion = { cotizacion: CotizacionOperacion; propuesta: Propuesta };
 
 function dinero(monto: number, moneda: string) {
+  if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
   return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
+}
+
+function textoEstado(estado: CotizacionOperacion["estado"]) {
+  return ({ pendiente: "Esperando tu decisión", confirmada: "Confirmada", rechazada: "Rechazada", expirada: "Vencida", ejecutada: "Ejecutada" })[estado];
+}
+
+function claseEstado(estado: CotizacionOperacion["estado"]) {
+  return ({
+    pendiente: "bg-amber-50 text-amber-700",
+    confirmada: "bg-menta-50 text-menta-800",
+    rechazada: "bg-rose-50 text-rose-600",
+    expirada: "bg-slate-100 text-slate-500",
+    ejecutada: "bg-menta-50 text-menta-800",
+  })[estado];
 }
 
 async function cargarEstado(id: string) {
   const respuesta = await fetch(`/api/aprobaciones/${id}`, { cache: "no-store" });
   const datos = (await respuesta.json().catch(() => ({}))) as EstadoAprobacion & { error?: string };
-  if (!respuesta.ok) throw new Error(datos.error ?? "No se pudo cargar la aprobación.");
+  if (!respuesta.ok) throw new Error(datos.error ?? "No pudimos cargar la aprobación.");
   return datos;
 }
 
@@ -29,7 +46,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       setEstado(datos);
       setMensaje("");
     } catch (error) {
-      setMensaje(error instanceof Error ? error.message : "No se pudo cargar la aprobación.");
+      setMensaje(error instanceof Error ? error.message : "No pudimos cargar la aprobación.");
     }
   }, [cotizacionId]);
 
@@ -55,48 +72,76 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
         body: JSON.stringify(cuerpo),
       });
       const datos = (await respuesta.json().catch(() => ({}))) as { cotizacion?: CotizacionOperacion; recibo?: { id: string }; error?: string };
-      if (!respuesta.ok) throw new Error(datos.error ?? "No se pudo completar la acción.");
+      if (!respuesta.ok) throw new Error(datos.error ?? "No pudimos completar la acción.");
       if (datos.cotizacion && estado) setEstado({ ...estado, cotizacion: datos.cotizacion });
-      if (datos.recibo) setMensaje("Operación simulada ejecutada. El recibo quedó guardado en el historial.");
+      if (datos.recibo) setMensaje("Listo. Guardamos el recibo de esta operación.");
       else await refrescar();
     } catch (error) {
-      setMensaje(error instanceof Error ? error.message : "No se pudo completar la acción.");
+      setMensaje(error instanceof Error ? error.message : "No pudimos completar la acción.");
     } finally {
       setOcupado(false);
     }
   }
 
   if (!estado) {
-    return <main className="mx-auto min-h-screen max-w-xl px-4 py-12 text-slate-700"><p>{mensaje}</p><Link className="mt-4 inline-block font-semibold text-emerald-700" href="/">Volver al inicio</Link></main>;
+    return (
+      <Pantalla>
+        <Titulo bajada="Esto puede tardar unos segundos." titulo="Estamos preparando tu operación" />
+        <div className="rounded-2xl bg-white p-4 text-[15px] text-slate-500 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">{mensaje}</div>
+        <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta" href="/">Volver al inicio</Link>
+      </Pantalla>
+    );
   }
 
   const { cotizacion, propuesta } = estado;
   const pendiente = cotizacion.estado === "pendiente";
   const confirmada = cotizacion.estado === "confirmada";
   const esBeloReal = cotizacion.origen === "belo";
+  const IconoEstado = cotizacion.estado === "ejecutada" || confirmada ? CheckCircle2 : cotizacion.estado === "rechazada" ? XCircle : cotizacion.estado === "expirada" ? Clock3 : Landmark;
+
+  const pie = pendiente ? (
+    <BotonPrincipal disabled={ocupado} onClick={() => void enviar("confirmar")}>
+      {ocupado ? "Preparando…" : esBeloReal ? "Aprobar en Belo" : "Confirmar operación"}
+    </BotonPrincipal>
+  ) : confirmada ? (
+    <BotonPrincipal disabled={ocupado} onClick={() => void enviar("ejecutar")}>
+      {ocupado ? "Ejecutando…" : "Ejecutar operación"}
+    </BotonPrincipal>
+  ) : undefined;
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xl items-center px-4 py-8 sm:px-6">
-      <section className="w-full rounded-3xl border border-slate-200 bg-white p-5 shadow-xl sm:p-7">
-        <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Confirmación de operación</p>
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">Revisa antes de aprobar</h1>
-        <div className="mt-5 space-y-3 rounded-2xl bg-slate-100 p-4 text-sm">
-          <p><span className="text-slate-500">Destino</span><br /><strong className="text-slate-950">{cotizacion.destino}</strong></p>
-          <div className="grid grid-cols-2 gap-3"><p><span className="text-slate-500">Monto</span><br /><strong className="text-slate-950">{dinero(cotizacion.monto, cotizacion.moneda)}</strong></p><p><span className="text-slate-500">Comisión</span><br /><strong className="text-slate-950">{dinero(cotizacion.comision, cotizacion.moneda)}</strong></p></div>
-          <p><span className="text-slate-500">Vence</span><br /><strong className="text-slate-950">{new Date(cotizacion.expiraEn).toLocaleString("es-EC")}</strong></p>
-          <p><span className="text-slate-500">Motivo</span><br /><strong className="text-slate-950">{propuesta.motivo}</strong></p>
-          <p><span className="text-slate-500">Estado</span><br /><strong className="capitalize text-slate-950">{cotizacion.estado}</strong></p>
+    <Pantalla pie={pie}>
+      <Titulo bajada="Confirmá los datos antes de que se ejecute." titulo="Revisá tu operación" />
+      <section className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+        <div className="flex items-start gap-3">
+          <IconoCirculo icono={IconoEstado} tono={cotizacion.estado === "rechazada" ? "rosa" : cotizacion.estado === "pendiente" ? "ambar" : "menta"} />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[15px] font-semibold text-slate-900">{cotizacion.destino}</p>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${claseEstado(cotizacion.estado)}`}>{textoEstado(cotizacion.estado)}</span>
+            </div>
+            <p className="mt-1 text-[13px] text-slate-500">{esBeloReal ? "Belo real" : "Simulado"} · {propuesta.motivo}</p>
+          </div>
         </div>
 
-        {mensaje && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{mensaje}</p>}
-
-        {pendiente && !esBeloReal && <div className="mt-5 grid gap-2 sm:grid-cols-2"><button className="min-h-11 rounded-xl border border-slate-300 font-semibold text-slate-800 disabled:opacity-50" disabled={ocupado} onClick={() => void enviar("rechazar")} type="button">Rechazar</button><button className="min-h-11 rounded-xl bg-emerald-700 font-semibold text-white disabled:opacity-50" disabled={ocupado} onClick={() => void enviar("confirmar")} type="button">Confirmar simulación</button></div>}
-        {pendiente && esBeloReal && <div className="mt-5 space-y-2"><button className="min-h-11 w-full rounded-xl bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50" disabled={ocupado} onClick={() => void enviar("confirmar")} type="button">Aprobar en Belo</button><p className="text-center text-xs text-slate-500">Después de pedir aprobación, confírmala en la app de Belo. Esta página consultará el estado.</p></div>}
-        {confirmada && <button className="mt-5 min-h-11 w-full rounded-xl bg-slate-900 px-4 font-semibold text-white disabled:opacity-50" disabled={ocupado} onClick={() => void enviar("ejecutar")} type="button">Ejecutar simulación</button>}
-        {cotizacion.estado !== "pendiente" && !confirmada && <p className="mt-5 rounded-xl bg-slate-100 p-3 text-sm text-slate-700">Esta cotización terminó como {cotizacion.estado}. Revisa el historial para ver el recibo.</p>}
-
-        <Link className="mt-5 inline-block text-sm font-semibold text-emerald-700" href="/control">Ver recibos</Link>
+        <dl className="mt-5 space-y-3 text-[13px]">
+          <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Monto</dt><dd className="text-[15px] font-bold tabular-nums text-slate-900">{dinero(cotizacion.monto, cotizacion.moneda)}</dd></div>
+          <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Comisión</dt><dd className="font-semibold tabular-nums text-slate-900">{dinero(cotizacion.comision, cotizacion.moneda)}</dd></div>
+          <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Vence</dt><dd className="text-right font-semibold text-slate-900">{new Date(cotizacion.expiraEn).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+        </dl>
       </section>
-    </main>
+
+      {mensaje && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-5 text-amber-700">{mensaje}</p>}
+
+      {pendiente && !esBeloReal && (
+        <button className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-violeta disabled:opacity-60" disabled={ocupado} onClick={() => void enviar("rechazar")} type="button">
+          Rechazar operación
+        </button>
+      )}
+      {pendiente && esBeloReal && <p className="mt-4 text-center text-[13px] leading-5 text-slate-500">Al tocar aprobar, confirmala en Belo. Esta página se actualiza sola.</p>}
+      {cotizacion.estado !== "pendiente" && !confirmada && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">Esta cotización terminó como {textoEstado(cotizacion.estado).toLowerCase()}. El recibo quedó en tu historial.</p>}
+
+      <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta" href="/control">Ver recibos</Link>
+    </Pantalla>
   );
 }

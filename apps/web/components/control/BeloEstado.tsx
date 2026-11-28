@@ -1,5 +1,6 @@
 "use client";
 
+import { PlugZap } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type EstadoBelo = { modo: "real" | "mock"; conectado: boolean };
@@ -17,11 +18,12 @@ export function BeloEstado() {
   const esReal = estado.modo === "real";
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className={`rounded-full px-3 py-1 text-xs font-bold ${esReal ? "bg-violet-100 text-violet-800" : "bg-slate-200 text-slate-700"}`}>
+      <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${esReal ? "bg-violeta-50 text-violeta-700" : "bg-slate-100 text-slate-500"}`}>
         {esReal ? "Belo real" : "Simulado"}
       </span>
       {!estado.conectado && (
-        <a className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800" href="/api/belo/conectar">
+        <a className="inline-flex min-h-11 items-center gap-2 rounded-full bg-violeta-50 px-3 text-sm font-semibold text-violeta transition hover:bg-violeta-100" href="/api/belo/conectar">
+          <PlugZap className="h-4 w-4" />
           Conectar Belo
         </a>
       )}

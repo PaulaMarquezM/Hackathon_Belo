@@ -1,7 +1,9 @@
 "use client";
 
+import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
+import { BotonPrincipal, IconoCirculo } from "@/components/onboarding/ui";
 import type { Decision, Propuesta, ResultadoEvaluacion } from "@/lib/contrato/types";
 
 type EvaluacionRespuesta = { propuesta: Propuesta; resultado: ResultadoEvaluacion; decision: Decision };
@@ -11,12 +13,13 @@ function nombreRegla(id: string) {
 }
 
 function dinero(monto: number, moneda: string) {
+  if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
   return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
 }
 
 async function cuerpoJson(response: Response) {
   const cuerpo = (await response.json().catch(() => ({}))) as { error?: string };
-  if (!response.ok) throw new Error(cuerpo.error ?? "No se pudo completar la acción.");
+  if (!response.ok) throw new Error(cuerpo.error ?? "No pudimos completar la acción.");
   return cuerpo;
 }
 
@@ -36,7 +39,7 @@ export function PropuestaCard({ propuestaInicial }: { propuestaInicial: Propuest
       setPropuesta(datos.propuesta);
       setEvaluacion(datos);
     } catch (error) {
-      setMensaje(error instanceof Error ? error.message : "No se pudo revisar la propuesta.");
+      setMensaje(error instanceof Error ? error.message : "No pudimos revisar la propuesta.");
     } finally {
       setCargando(false);
     }
@@ -55,7 +58,7 @@ export function PropuestaCard({ propuestaInicial }: { propuestaInicial: Propuest
         setEvaluacion(datos);
       }
       if (datos.decision.decision === "bloquear") {
-        setMensaje("La propuesta quedó bloqueada y su recibo ya está disponible.");
+        setMensaje("Esta propuesta quedó bloqueada. Ya podés ver el recibo en el historial.");
         return;
       }
 
@@ -68,47 +71,54 @@ export function PropuestaCard({ propuestaInicial }: { propuestaInicial: Propuest
       )) as { cotizacion: { approvalUrl: string } };
       window.location.assign(inicio.cotizacion.approvalUrl);
     } catch (error) {
-      setMensaje(error instanceof Error ? error.message : "No se pudo iniciar la aprobación.");
+      setMensaje(error instanceof Error ? error.message : "No pudimos iniciar la aprobación.");
     } finally {
       setCargando(false);
     }
   }
 
   const decision = evaluacion?.decision;
+  const requiereRevision = decision?.decision !== "permitir";
 
   return (
-    <article className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm sm:p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Requiere control humano</p>
-          <h2 className="mt-1 text-lg font-bold text-slate-950">{propuesta.tipo.replace("_", " ")}</h2>
+    <article className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+      <div className="flex items-start gap-3">
+        <IconoCirculo icono={ArrowLeftRight} tono="ambar" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[15px] font-semibold text-slate-900">{requiereRevision ? "Necesita tu revisión" : "Listo para confirmar"}</p>
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">{decision ? "Revisado" : "Pendiente"}</span>
+          </div>
+          <p className="mt-1 truncate text-[13px] text-slate-500">{propuesta.destino}</p>
         </div>
-        <span className="rounded-full bg-white px-3 py-1 text-sm font-semibold text-slate-800">{dinero(propuesta.monto, propuesta.moneda)}</span>
       </div>
 
-      <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-        <div><dt className="text-slate-500">Destino</dt><dd className="font-medium text-slate-900">{propuesta.destino}</dd></div>
-        <div><dt className="text-slate-500">Motivo</dt><dd className="font-medium text-slate-900">{propuesta.motivo}</dd></div>
-      </dl>
+      <div className="mt-4 flex items-end justify-between gap-3">
+        <div>
+          <p className="text-[13px] text-slate-500">Monto a mover</p>
+          <p className="mt-0.5 text-xl font-bold tabular-nums text-slate-900">{dinero(propuesta.monto, propuesta.moneda)}</p>
+        </div>
+        <p className="max-w-[11rem] text-right text-[13px] leading-5 text-slate-500">{propuesta.motivo}</p>
+      </div>
 
       {decision && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-white p-3 text-sm text-slate-700">
-          <p className="font-semibold text-slate-950">Por qué pide confirmación</p>
-          <p className="mt-1">{decision.explicacion}</p>
-          <p className="mt-2 text-slate-600">
+        <div className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-5 text-slate-700">
+          <p className="font-semibold text-slate-900">{decision.explicacion}</p>
+          <p className="mt-1 text-slate-500">
             Regla aplicada: {decision.reglasAplicadas.length ? decision.reglasAplicadas.map(nombreRegla).join(", ") : "sin regla adicional"}.
           </p>
         </div>
       )}
 
-      {mensaje && <p className="mt-3 rounded-lg bg-white p-3 text-sm text-rose-700">{mensaje}</p>}
+      {mensaje && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{mensaje}</p>}
 
-      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <button className="min-h-11 rounded-xl border border-slate-300 bg-white px-4 py-2 font-semibold text-slate-800 disabled:opacity-50" disabled={cargando} onClick={revisar} type="button">
-          {cargando ? "Revisando…" : "Revisar"}
-        </button>
-        <button className="min-h-11 rounded-xl bg-emerald-700 px-4 py-2 font-semibold text-white hover:bg-emerald-800 disabled:opacity-50" disabled={cargando} onClick={aprobar} type="button">
-          Aprobar
+      <div className="mt-4 space-y-2">
+        <BotonPrincipal disabled={cargando} onClick={() => void aprobar()}>
+          {cargando ? "Preparando…" : "Aprobar"}
+        </BotonPrincipal>
+        <button className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-violeta disabled:opacity-60" disabled={cargando} onClick={() => void revisar()} type="button">
+          {cargando ? "Revisando…" : decision ? "Actualizar revisión" : "Revisar detalle"}
+          <ChevronDown className="h-4 w-4" />
         </button>
       </div>
     </article>

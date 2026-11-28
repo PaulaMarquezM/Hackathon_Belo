@@ -1,18 +1,27 @@
 "use client";
 
+import { ChevronRight, ReceiptText } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import { mockRecibo } from "@/lib/contrato/mocks";
 import type { Recibo } from "@/lib/contrato/types";
 
 const clasesEstado: Record<Recibo["estado"], string> = {
-  ejecutado: "bg-emerald-100 text-emerald-800",
-  bloqueado: "bg-rose-100 text-rose-800",
-  rechazado: "bg-amber-100 text-amber-800",
-  expirado: "bg-slate-200 text-slate-700",
+  ejecutado: "bg-menta-50 text-menta-800",
+  bloqueado: "bg-rose-50 text-rose-600",
+  rechazado: "bg-amber-50 text-amber-700",
+  expirado: "bg-slate-100 text-slate-500",
 };
 
+function dinero(monto: number, moneda: string) {
+  if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
+  return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
+}
+
 export function HistorialRecibos() {
+  const router = useRouter();
   const [recibos, setRecibos] = useState<Recibo[]>([mockRecibo]);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,30 +29,47 @@ export function HistorialRecibos() {
     void fetch("/api/recibos", { cache: "no-store" })
       .then(async (respuesta) => {
         const datos = (await respuesta.json()) as { recibos?: Recibo[]; error?: string };
-        if (!respuesta.ok) throw new Error(datos.error ?? "No se pudo cargar el historial.");
+        if (!respuesta.ok) throw new Error(datos.error ?? "No pudimos cargar el historial.");
         setRecibos(datos.recibos ?? []);
       })
-      .catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No se pudo cargar el historial."));
+      .catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No pudimos cargar el historial."));
   }, []);
 
   return (
-    <section aria-labelledby="recibos-title" className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
-      <p className="text-sm font-semibold uppercase tracking-wide text-emerald-700">Auditoría de demo</p>
-      <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950" id="recibos-title">Historial de recibos</h1>
-      {error && <p className="mt-4 rounded-xl bg-rose-50 p-4 text-rose-700">{error}</p>}
-      <div className="mt-5 space-y-3">
+    <Pantalla onAtras={() => router.push("/")}>
+      <Titulo bajada="Cada decisión queda clara y a mano." titulo="Tus recibos" />
+      {error && <p className="rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{error}</p>}
+      <section aria-label="Historial de recibos" className="space-y-3">
         {recibos.map((recibo) => (
-          <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" key={recibo.id}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${clasesEstado[recibo.estado]}`}>{recibo.estado}</span>
-              <span className="font-semibold text-slate-900">{recibo.monto} {recibo.moneda}</span>
+          <article className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]" key={recibo.id}>
+            <div className="flex items-start gap-3">
+              <IconoCirculo icono={ReceiptText} tono={recibo.estado === "ejecutado" ? "menta" : recibo.estado === "bloqueado" ? "rosa" : "ambar"} />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[15px] font-semibold capitalize text-slate-900">{recibo.estado}</p>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize ${clasesEstado[recibo.estado]}`}>{recibo.estado}</span>
+                </div>
+                <p className="mt-1 text-[13px] leading-5 text-slate-500">{recibo.texto}</p>
+              </div>
             </div>
-            <p className="mt-3 text-sm leading-6 text-slate-700">{recibo.texto}</p>
-            <p className="mt-2 text-xs text-slate-500">{new Date(recibo.creadoEn).toLocaleString("es-EC")}</p>
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+              <p className="text-[13px] text-slate-500">{new Date(recibo.creadoEn).toLocaleDateString("es-EC", { day: "numeric", month: "short", year: "numeric" })}</p>
+              <p className="text-[15px] font-bold tabular-nums text-slate-900">{dinero(recibo.monto, recibo.moneda)}</p>
+            </div>
           </article>
         ))}
-        {!error && recibos.length === 0 && <p className="rounded-xl bg-slate-100 p-4 text-slate-600">Aún no hay recibos.</p>}
-      </div>
-    </section>
+        {!error && recibos.length === 0 && (
+          <div className="rounded-2xl bg-white p-5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+            <IconoCirculo icono={ReceiptText} tono="violeta" grande />
+            <p className="mt-3 text-[15px] font-semibold text-slate-900">Todavía no hay recibos</p>
+            <p className="mt-1 text-[13px] text-slate-500">Cuando decidas sobre una operación, va a aparecer acá.</p>
+          </div>
+        )}
+      </section>
+      <button className="mt-4 flex min-h-11 w-full items-center justify-center gap-1 rounded-full text-sm font-semibold text-violeta" onClick={() => router.push("/")} type="button">
+        Volver al inicio
+        <ChevronRight className="h-4 w-4 rotate-180" />
+      </button>
+    </Pantalla>
   );
 }
