@@ -29,6 +29,7 @@ export function FlujoOnboarding() {
   const [cargando, setCargando] = useState<null | "proponer" | "simular" | "confirmar">(null);
   const [error, setError] = useState<string | null>(null);
   const huellaSimulada = useRef("");
+  const avanzando = useRef(false);
 
   useEffect(() => {
     cargarDilemas().then((lista) => {
@@ -93,8 +94,14 @@ export function FlujoOnboarding() {
     const dilema = dilemas![paso];
     const nuevas = { ...respuestas, [dilema.id]: opcionId };
     setRespuestas(nuevas);
-    // Un toque elige y avanza, como en la app.
-    setTimeout(() => (paso < dilemas!.length - 1 ? setPaso(paso + 1) : irAReglas(nuevas)), 220);
+    // Un toque elige y avanza, como en la app. El candado evita saltar dos pasos con doble toque.
+    if (avanzando.current) return;
+    avanzando.current = true;
+    setTimeout(() => {
+      avanzando.current = false;
+      if (paso < dilemas!.length - 1) setPaso(paso + 1);
+      else irAReglas(nuevas);
+    }, 220);
   }
 
   function cerrarHoja() {
@@ -118,9 +125,17 @@ export function FlujoOnboarding() {
 
   if (etapa === "dilemas") {
     return (
-      <Pantalla onAtras={paso > 0 ? () => setPaso(paso - 1) : undefined} pasos={{ actual: paso + 1, total: dilemas.length }}>
+      <Pantalla
+        onAtras={paso > 0 ? () => setPaso(paso - 1) : undefined}
+        pasos={{ actual: paso + 1, total: dilemas.length }}
+        pie={
+          // Tocar una opción ya avanza; el botón sirve para seguir con la que está marcada.
+          <BotonPrincipal onClick={() => elegir(respuestas[dilemas[paso].id])} disabled={cargando !== null}>
+            {cargando === "proponer" ? "Armando tus reglas…" : paso < dilemas.length - 1 ? "Continuar" : "Ver mis reglas"}
+          </BotonPrincipal>
+        }
+      >
         <PasoDilema dilema={dilemas[paso]} opcionElegida={respuestas[dilemas[paso].id]} onElegir={elegir} />
-        {cargando === "proponer" && <p className="mt-6 text-center text-sm text-slate-400">Armando tus reglas…</p>}
       </Pantalla>
     );
   }
