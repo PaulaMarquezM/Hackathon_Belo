@@ -232,7 +232,7 @@ export function aplicarRegla(regla: Regla, ctx: ContextoEvaluacion): Hallazgo | 
     case "inversion_autorizada": {
       const destinoInversion = monedaDeInversion(propuesta);
       if (!destinoInversion) return null;
-      if (regla.parametros.productos.includes(destinoInversion)) return null;
+      if ((regla.parametros.productos as string[]).includes(destinoInversion)) return null;
       return {
         reglaId: regla.id,
         tipo: regla.tipo,

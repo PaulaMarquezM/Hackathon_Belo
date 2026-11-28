@@ -14,7 +14,23 @@ const HOMOGLIFOS: Record<string, string> = {
 const SUFIJOS_SOCIETARIOS = /\b(S\s?R\s?L|S\s?A|S\s?A\s?S|INC|LLC|LTD|LTDA|CORP|CO)\b\.?/g;
 
 /** Forma canónica visible: mayúsculas, sin acentos, sin signos. Conserva dígitos reales. */
+const cacheNormal = new Map<string, string>();
+const cacheVisual = new Map<string, string>();
+
+function memo(cache: Map<string, string>, clave: string, calcular: (t: string) => string) {
+  const previo = cache.get(clave);
+  if (previo !== undefined) return previo;
+  const valor = calcular(clave);
+  if (cache.size > 5000) cache.clear();
+  cache.set(clave, valor);
+  return valor;
+}
+
 export function normalizarComercio(texto: string): string {
+  return memo(cacheNormal, texto, normalizarSinCache);
+}
+
+function normalizarSinCache(texto: string): string {
   return texto
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "")
@@ -30,6 +46,10 @@ export function normalizarComercio(texto: string): string {
  * "Netf1ix" y "Nеtflix" (con е cirílica) dan la misma clave que "Netflix".
  */
 export function claveVisual(texto: string): string {
+  return memo(cacheVisual, texto, claveVisualSinCache);
+}
+
+function claveVisualSinCache(texto: string): string {
   const sinAcentos = texto.normalize("NFKD").replace(/[̀-ͯ]/g, "");
   let salida = "";
   for (const caracter of sinAcentos.toLowerCase()) {

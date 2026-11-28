@@ -1,3 +1,6 @@
+import { ejecutarSimulacion } from "@belo/motor";
+import { seedMovimientos, seedSaldos, seedTasas } from "@belo/belo/seed";
+
 import type {
   BorradorReglas,
   CasoSimulado,
@@ -11,6 +14,8 @@ import type {
   RespuestaDilema,
   ResultadoEvaluacion,
   ResultadoSimulacion,
+  Saldo,
+  TasaRendimiento,
 } from "./types";
 
 /** Activa fixtures durante el desarrollo y como contingencia de la demo. */
@@ -44,30 +49,26 @@ export const mockPropuestaIngreso = {
   metadata: { monedaDestino: "USDC", tasaReferenciaAnual: 3 },
 } satisfies Propuesta;
 
-export const mockReglas = [
-  {
-    id: "regla-demo-destinatario-nuevo",
-    activa: true,
-    origenDilemaId: "dilema-demo-seguridad",
-    creadaEn: "2026-11-28T14:00:00.000Z",
-    tipo: "destinatario_nuevo",
-    parametros: {},
-  },
-] satisfies Regla[];
+// ── Slice 1 ────────────────────────────────────────────────────────────────
+// Datos reales del seed determinista (packages/belo/src/mock/seed.ts) y del motor.
 
-export const mockMovimientos90Dias = [
-  {
-    id: "mov-demo-ingreso-001",
-    fecha: "2026-11-28T14:45:00.000Z",
-    tipo: "ingreso",
-    destino: "Cliente demo",
-    comercioNormalizado: "CLIENTE DEMO",
-    monto: 800,
-    moneda: "USD",
-    direccion: "entrada",
-    categoria: "ingresos",
-  },
-] satisfies Movimiento[];
+const reglaActiva = (id: string, origenDilemaId: string) => ({ id, activa: true, origenDilemaId, creadaEn: "2026-11-28T15:00:00.000Z" });
+
+/** Las siete reglas que salen de las respuestas por defecto de los dilemas, ya confirmadas. */
+export const mockReglas: Regla[] = [
+  { ...reglaActiva("00000000-0000-4000-8000-000000000001", "dilema-pago-grande"), tipo: "max_por_pago", parametros: { monto: 100, moneda: "USD" } },
+  { ...reglaActiva("00000000-0000-4000-8000-000000000002", "dilema-misma-persona"), tipo: "max_diario_destinatario", parametros: { monto: 150, moneda: "USD", destino: "*" } },
+  { ...reglaActiva("00000000-0000-4000-8000-000000000003", "dilema-comercio-nuevo"), tipo: "destinatario_nuevo", parametros: {} },
+  { ...reglaActiva("00000000-0000-4000-8000-000000000004", "dilema-subida-precio"), tipo: "subida_precio", parametros: { porcentaje: 10 } },
+  { ...reglaActiva("00000000-0000-4000-8000-000000000005", "dilema-tope-suscripciones"), tipo: "tope_suscripciones_mes", parametros: { monto: 100, moneda: "USD" } },
+  { ...reglaActiva("00000000-0000-4000-8000-000000000006", "dilema-colchon-inversion"), tipo: "saldo_minimo", parametros: { monto: 500, moneda: "USD" } },
+  { ...reglaActiva("00000000-0000-4000-8000-000000000007", "dilema-colchon-inversion"), tipo: "inversion_autorizada", parametros: { productos: ["USDC"], topeVolatiles: 0 } },
+];
+
+/** 120 días de historial (los últimos 90 se simulan). Incluye los casos del guion. */
+export const mockMovimientos90Dias: Movimiento[] = [...seedMovimientos];
+export const mockSaldos: Saldo[] = [...seedSaldos];
+export const mockTasas: TasaRendimiento[] = [...seedTasas];
 
 export const mockResultadoPregunta = {
   decision: "preguntar",
@@ -128,56 +129,10 @@ export const mockCotizacion = {
 
 // ── Slice 2 ────────────────────────────────────────────────────────────────
 
-/**
- * PROVISIONAL — lo creó Slice 2 para poder construir el simulador visual sin
- * esperar al motor. Slice 1 lo reemplaza por el resultado real de
- * ejecutarSimulacion() sobre el seed, manteniendo esta forma y estos ids de regla.
- */
-const casoProvisional = (
-  n: number,
-  destino: string,
-  monto: number,
-  tipo: Propuesta["tipo"],
-  decision: ResultadoEvaluacion["decision"],
-  reglasAplicadas: string[],
-  explicacion: string,
-  fecha: string,
-): CasoSimulado => ({
-  movimientoId: `mov-sim-${String(n).padStart(3, "0")}`,
-  propuesta: {
-    id: `prop-sim-${String(n).padStart(3, "0")}`,
-    tipo,
-    destino,
-    monto,
-    moneda: "USD",
-    motivo: `Movimiento histórico de ${destino}.`,
-    agente: "sistema",
-    creadaEn: fecha,
-    estado: "pendiente_evaluacion",
-  },
-  resultado: { decision, reglasAplicadas, explicacion, evaluadoEn: "2026-11-28T15:00:00.000Z" },
+/** Resultado real de ejecutarSimulacion() con las reglas por defecto sobre el seed (mismo evaluar() que en vivo). */
+export const mockResultadoSimulacion: ResultadoSimulacion = ejecutarSimulacion(mockReglas, mockMovimientos90Dias, {
+  ahora: new Date("2026-11-28T15:00:00.000Z"),
 });
-
-export const mockResultadoSimulacion = {
-  desde: "2026-08-30T00:00:00.000Z",
-  hasta: "2026-11-28T00:00:00.000Z",
-  permitidas: 41,
-  preguntadas: 6,
-  bloqueadas: 2,
-  casos: [
-    casoProvisional(1, "Netflix", 18, "pago", "preguntar", ["00000000-0000-4000-8000-000000000004"], "Netflix subió 20%, más que el 10% que aceptaste.", "2026-11-03T10:00:00.000Z"),
-    casoProvisional(2, "Suscripciones del mes", 112, "pago", "preguntar", ["00000000-0000-4000-8000-000000000005"], "Tus suscripciones llegarían a USD 112 y tu tope es USD 100.", "2026-11-03T10:05:00.000Z"),
-    casoProvisional(3, "Tienda Nueva SRL", 30, "pago", "preguntar", ["00000000-0000-4000-8000-000000000003"], "Es la primera vez que le pagarías a este comercio.", "2026-10-21T18:40:00.000Z"),
-    casoProvisional(4, "Proveedor de diseño", 250, "transferencia", "preguntar", ["00000000-0000-4000-8000-000000000001"], "El pago de USD 250 supera tu límite de USD 100 por pago.", "2026-10-02T14:10:00.000Z"),
-    casoProvisional(5, "Alquiler cowork", 220, "transferencia", "preguntar", ["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"], "Supera tu límite por pago y lo que aceptás mandarle por día a una misma persona.", "2026-09-15T09:00:00.000Z"),
-    casoProvisional(6, "Spotify", 12, "pago", "preguntar", ["00000000-0000-4000-8000-000000000005"], "Con este cobro tus suscripciones pasarían tu tope mensual.", "2026-10-03T10:00:00.000Z"),
-    casoProvisional(7, "Compra de equipo", 900, "pago", "bloquear", ["00000000-0000-4000-8000-000000000006"], "Tu saldo quedaría por debajo de tu colchón de USD 500.", "2026-09-28T16:20:00.000Z"),
-    casoProvisional(8, "Bitcoin", 150, "inversion", "bloquear", ["00000000-0000-4000-8000-000000000007"], "No autorizaste invertir en cripto volátil.", "2026-10-12T12:00:00.000Z"),
-    casoProvisional(9, "Supermercado Día", 64, "pago", "permitir", [], "Ninguna regla lo frena: es un comercio conocido y está debajo de tus límites.", "2026-11-20T19:30:00.000Z"),
-    casoProvisional(10, "Uber", 9, "pago", "permitir", [], "Ninguna regla lo frena: es un comercio conocido y está debajo de tus límites.", "2026-11-22T08:15:00.000Z"),
-  ],
-  generadoEn: "2026-11-28T15:00:00.000Z",
-} satisfies ResultadoSimulacion;
 
 // Los seis dilemas son fijos (la IA no los genera en vivo). Cada opción tiene un
 // efecto concreto que app/(onboarding)/_lib/reglas.ts traduce a reglas del catálogo.
