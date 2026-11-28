@@ -4,6 +4,7 @@ import { ArrowLeftRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { BotonPrincipal, IconoCirculo } from "@/components/onboarding/ui";
+import { TimelineAprobacion } from "@/components/control/TimelineAprobacion";
 import type { Decision, Propuesta, ResultadoEvaluacion } from "@/lib/contrato/types";
 
 type EvaluacionRespuesta = { propuesta: Propuesta; resultado: ResultadoEvaluacion; decision: Decision };
@@ -77,8 +78,39 @@ export function PropuestaCard({ propuestaInicial }: { propuestaInicial: Propuest
     }
   }
 
+  async function pedirNuevaCotizacion() {
+    setCargando(true);
+    setMensaje(null);
+    try {
+      const datos = (await cuerpoJson(
+        await fetch(`/api/propuestas/${propuesta.id}/evaluar`, { method: "POST" }),
+      )) as EvaluacionRespuesta;
+      setPropuesta(datos.propuesta);
+      setEvaluacion(datos);
+      if (datos.decision.decision === "bloquear") {
+        setMensaje("La propuesta quedó bloqueada al revisarla. Ya podés ver el recibo en el historial.");
+        return;
+      }
+
+      const inicio = (await cuerpoJson(
+        await fetch(`/api/aprobaciones/${datos.propuesta.id}/iniciar`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ aprobadoPor: "Persona demo" }),
+        }),
+      )) as { cotizacion: { approvalUrl: string } };
+      window.location.assign(inicio.cotizacion.approvalUrl);
+    } catch (error) {
+      setMensaje(error instanceof Error ? error.message : "No pudimos crear una nueva cotización.");
+    } finally {
+      setCargando(false);
+    }
+  }
+
   const decision = evaluacion?.decision;
   const requiereRevision = decision?.decision !== "permitir";
+  const expirada = propuesta.estado === "expirada";
+  const estadoTimeline = expirada ? "expirada" : decision?.decision === "bloquear" ? "bloqueada" : "evaluada";
 
   return (
     <article className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
@@ -86,8 +118,8 @@ export function PropuestaCard({ propuestaInicial }: { propuestaInicial: Propuest
         <IconoCirculo icono={ArrowLeftRight} tono="ambar" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[15px] font-semibold text-slate-900">{requiereRevision ? "Necesita tu revisión" : "Listo para confirmar"}</p>
-            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">{decision ? "Revisado" : "Pendiente"}</span>
+            <p className="text-[15px] font-semibold text-slate-900">{expirada ? "Cotización vencida" : requiereRevision ? "Necesita tu revisión" : "Listo para confirmar"}</p>
+            <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${expirada ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-700"}`}>{expirada ? "Expirada" : decision ? "Revisado" : "Pendiente"}</span>
           </div>
           <p className="mt-1 truncate text-[13px] text-slate-500">{propuesta.destino}</p>
         </div>
@@ -110,14 +142,16 @@ export function PropuestaCard({ propuestaInicial }: { propuestaInicial: Propuest
         </div>
       )}
 
+      {(decision || expirada) && <TimelineAprobacion estado={estadoTimeline} />}
+
       {mensaje && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{mensaje}</p>}
 
       <div className="mt-4 space-y-2">
-        <BotonPrincipal disabled={cargando} onClick={() => void aprobar()}>
-          {cargando ? "Preparando…" : "Aprobar"}
+        <BotonPrincipal disabled={cargando} onClick={() => void (expirada ? pedirNuevaCotizacion() : aprobar())}>
+          {cargando ? "Preparando…" : expirada ? "Pedir nueva cotización" : "Aprobar"}
         </BotonPrincipal>
         <button className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full text-sm font-semibold text-violeta disabled:opacity-60" disabled={cargando} onClick={() => void revisar()} type="button">
-          {cargando ? "Revisando…" : decision ? "Actualizar revisión" : "Revisar detalle"}
+          {cargando ? "Revisando…" : decision || expirada ? "Actualizar revisión" : "Revisar detalle"}
           <ChevronDown className="h-4 w-4" />
         </button>
       </div>

@@ -44,7 +44,9 @@ const transiciones: Record<EstadoPropuesta, EstadoPropuesta[]> = {
   cotizada: ["aprobada_externamente", "rechazada", "expirada", "ejecutada"],
   aprobada_externamente: ["ejecutada", "bloqueada"],
   rechazada: [],
-  expirada: [],
+  // Renovar una cotización no reutiliza el token vencido: vuelve a evaluar la
+  // misma propuesta y crea una cotización completamente nueva.
+  expirada: ["pendiente_evaluacion"],
   ejecutada: [],
   cancelada: [],
 };
@@ -175,6 +177,11 @@ export async function transicionarPropuesta(
   }
   const propuesta = await guardarPropuesta({ ...registro, dato: { ...registro.dato, estado: siguiente } });
   return { ...registro, dato: propuesta };
+}
+
+export async function reabrirPropuestaExpirada(registro: RegistroControl<Propuesta>) {
+  if (registro.dato.estado !== "expirada") return registro;
+  return transicionarPropuesta(registro, "pendiente_evaluacion");
 }
 
 export async function cargarReglas(): Promise<Regla[]> {

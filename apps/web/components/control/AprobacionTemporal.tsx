@@ -5,6 +5,7 @@ import { CheckCircle2, Clock3, Landmark, XCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { BotonPrincipal, IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
+import { TimelineAprobacion } from "@/components/control/TimelineAprobacion";
 import type { CotizacionOperacion, Propuesta } from "@/lib/contrato/types";
 
 type EstadoAprobacion = { cotizacion: CotizacionOperacion; propuesta: Propuesta };
@@ -28,6 +29,15 @@ function claseEstado(estado: CotizacionOperacion["estado"]) {
   })[estado];
 }
 
+function segundosRestantes(expiraEn: string, ahora: number) {
+  return Math.max(0, Math.ceil((new Date(expiraEn).getTime() - ahora) / 1_000));
+}
+
+function tiempoRestante(segundos: number) {
+  const minutos = Math.floor(segundos / 60);
+  return `${String(minutos).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`;
+}
+
 async function cargarEstado(id: string) {
   const respuesta = await fetch(`/api/aprobaciones/${id}`, { cache: "no-store" });
   const datos = (await respuesta.json().catch(() => ({}))) as EstadoAprobacion & { error?: string };
@@ -39,6 +49,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
   const [estado, setEstado] = useState<EstadoAprobacion | null>(null);
   const [mensaje, setMensaje] = useState("Cargando cotización…");
   const [ocupado, setOcupado] = useState(false);
+  const [ahora, setAhora] = useState(() => Date.now());
 
   const refrescar = useCallback(async () => {
     try {
@@ -57,6 +68,20 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
     const timer = window.setInterval(() => void refrescar(), 4_000);
     return () => window.clearInterval(timer);
   }, [estado?.cotizacion.estado, estado?.cotizacion.origen, refrescar]);
+
+  const estaPendiente = estado?.cotizacion.estado === "pendiente";
+  const restantes = estado ? segundosRestantes(estado.cotizacion.expiraEn, ahora) : 0;
+  const vencidaPorTiempo = Boolean(estaPendiente && restantes === 0);
+
+  useEffect(() => {
+    if (!estaPendiente) return;
+    const timer = window.setInterval(() => setAhora(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [estaPendiente]);
+
+  useEffect(() => {
+    if (vencidaPorTiempo) void refrescar();
+  }, [refrescar, vencidaPorTiempo]);
 
   async function enviar(accion: "confirmar" | "rechazar" | "ejecutar") {
     setOcupado(true);
@@ -83,6 +108,50 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
     }
   }
 
+  async function pedirNuevaCotizacion() {
+    if (!estado) return;
+    setOcupado(true);
+    setMensaje("");
+    try {
+      // La lectura marca la cotización vencida en el servidor antes de reabrir
+      // la propuesta. Nunca reutilizamos el token ni la cotización original.
+      const actual = await cargarEstado(cotizacionId);
+      setEstado(actual);
+      if (actual.cotizacion.estado !== "expirada") {
+        throw new Error("Esta cotización todavía sigue vigente.");
+      }
+
+      const evaluacion = await fetch(`/api/propuestas/${actual.propuesta.id}/evaluar`, { method: "POST" });
+      const datosEvaluacion = (await evaluacion.json().catch(() => ({}))) as {
+        decision?: { decision?: string };
+        error?: string;
+      };
+      if (!evaluacion.ok) throw new Error(datosEvaluacion.error ?? "No pudimos revisar la propuesta.");
+      if (datosEvaluacion.decision?.decision === "bloquear") {
+        setMensaje("La propuesta quedó bloqueada al revisarla. Guardamos el recibo en tu historial.");
+        return;
+      }
+
+      const inicio = await fetch(`/api/aprobaciones/${actual.propuesta.id}/iniciar`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ aprobadoPor: "Persona demo" }),
+      });
+      const datosInicio = (await inicio.json().catch(() => ({}))) as {
+        cotizacion?: { approvalUrl?: string };
+        error?: string;
+      };
+      if (!inicio.ok || !datosInicio.cotizacion?.approvalUrl) {
+        throw new Error(datosInicio.error ?? "No pudimos crear una nueva cotización.");
+      }
+      window.location.assign(datosInicio.cotizacion.approvalUrl);
+    } catch (error) {
+      setMensaje(error instanceof Error ? error.message : "No pudimos crear una nueva cotización.");
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   if (!estado) {
     return (
       <Pantalla>
@@ -96,10 +165,15 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
   const { cotizacion, propuesta } = estado;
   const pendiente = cotizacion.estado === "pendiente";
   const confirmada = cotizacion.estado === "confirmada";
+  const vencida = cotizacion.estado === "expirada" || vencidaPorTiempo;
   const esBeloReal = cotizacion.origen === "belo";
-  const IconoEstado = cotizacion.estado === "ejecutada" || confirmada ? CheckCircle2 : cotizacion.estado === "rechazada" ? XCircle : cotizacion.estado === "expirada" ? Clock3 : Landmark;
+  const IconoEstado = cotizacion.estado === "ejecutada" || confirmada ? CheckCircle2 : cotizacion.estado === "rechazada" ? XCircle : vencida ? Clock3 : Landmark;
 
-  const pie = pendiente ? (
+  const pie = vencida ? (
+    <BotonPrincipal disabled={ocupado} onClick={() => void pedirNuevaCotizacion()}>
+      {ocupado ? "Preparando…" : "Pedir nueva cotización"}
+    </BotonPrincipal>
+  ) : pendiente ? (
     <BotonPrincipal disabled={ocupado} onClick={() => void enviar("confirmar")}>
       {ocupado ? "Preparando…" : esBeloReal ? "Aprobar en Belo" : "Confirmar operación"}
     </BotonPrincipal>
@@ -114,11 +188,11 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       <Titulo bajada="Confirmá los datos antes de que se ejecute." titulo="Revisá tu operación" />
       <section className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <div className="flex items-start gap-3">
-          <IconoCirculo icono={IconoEstado} tono={cotizacion.estado === "rechazada" ? "rosa" : cotizacion.estado === "pendiente" ? "ambar" : "menta"} />
+          <IconoCirculo icono={IconoEstado} tono={cotizacion.estado === "rechazada" ? "rosa" : pendiente && !vencida ? "ambar" : "menta"} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[15px] font-semibold text-slate-900">{cotizacion.destino}</p>
-              <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${claseEstado(cotizacion.estado)}`}>{textoEstado(cotizacion.estado)}</span>
+              <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${claseEstado(vencida ? "expirada" : cotizacion.estado)}`}>{textoEstado(vencida ? "expirada" : cotizacion.estado)}</span>
             </div>
             <p className="mt-1 text-[13px] text-slate-500">{esBeloReal ? "Belo real" : "Simulado"} · {propuesta.motivo}</p>
           </div>
@@ -128,7 +202,9 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
           <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Monto</dt><dd className="text-[15px] font-bold tabular-nums text-slate-900">{dinero(cotizacion.monto, cotizacion.moneda)}</dd></div>
           <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Comisión</dt><dd className="font-semibold tabular-nums text-slate-900">{dinero(cotizacion.comision, cotizacion.moneda)}</dd></div>
           <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Vence</dt><dd className="text-right font-semibold text-slate-900">{new Date(cotizacion.expiraEn).toLocaleString("es-EC", { dateStyle: "medium", timeStyle: "short" })}</dd></div>
+          {pendiente && <div className="flex items-center justify-between gap-3"><dt className="text-slate-500">Quedan</dt><dd aria-live="polite" className={`font-bold tabular-nums ${vencida ? "text-rose-600" : "text-violeta"}`}>{tiempoRestante(restantes)}</dd></div>}
         </dl>
+        <TimelineAprobacion estado={vencida ? "expirada" : cotizacion.estado} />
       </section>
 
       {mensaje && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-5 text-amber-700">{mensaje}</p>}
@@ -139,7 +215,8 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
         </button>
       )}
       {pendiente && esBeloReal && <p className="mt-4 text-center text-[13px] leading-5 text-slate-500">Al tocar aprobar, confirmala en Belo. Esta página se actualiza sola.</p>}
-      {cotizacion.estado !== "pendiente" && !confirmada && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">Esta cotización terminó como {textoEstado(cotizacion.estado).toLowerCase()}. El recibo quedó en tu historial.</p>}
+      {vencida && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">La cotización venció. Pedí una nueva para volver a revisarla antes de confirmar.</p>}
+      {!vencida && cotizacion.estado !== "pendiente" && !confirmada && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">Esta cotización terminó como {textoEstado(cotizacion.estado).toLowerCase()}. El recibo quedó en tu historial.</p>}
 
       <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta" href="/control">Ver recibos</Link>
     </Pantalla>

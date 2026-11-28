@@ -3,6 +3,7 @@ import {
   crearReciboDeterminista,
   evaluarYGuardar,
   guardarRecibo,
+  reabrirPropuestaExpirada,
   respuestaError,
 } from "@/app/api/propuestas/_control";
 import { propuestaEvaluarResponseSchema } from "@/lib/contrato/schemas";
@@ -14,7 +15,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const propuesta = await cargarPropuesta(id);
     if (!propuesta) return respuestaError("No encontramos esa propuesta.", 404, "PROPUESTA_NO_ENCONTRADA");
 
-    const resultado = await evaluarYGuardar(request, propuesta, false);
+    const listaParaEvaluar = await reabrirPropuestaExpirada(propuesta);
+    const resultado = await evaluarYGuardar(request, listaParaEvaluar, false);
     if (resultado.decision.decision === "bloquear") {
       await guardarRecibo(
         resultado.propuesta.fuente,

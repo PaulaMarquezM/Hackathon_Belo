@@ -1,0 +1,88 @@
+import { Check } from "lucide-react";
+
+import type { EstadoCotizacion } from "@/lib/contrato/types";
+
+type EstadoTimeline = EstadoCotizacion | "evaluada" | "bloqueada";
+
+type Paso = {
+  etiqueta: string;
+  estado: "hecho" | "actual" | "pendiente";
+};
+
+function pasosPara(estado: EstadoTimeline): Paso[] {
+  if (estado === "bloqueada") {
+    return [
+      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: "Sin confirmar", estado: "pendiente" },
+      { etiqueta: "Bloqueada", estado: "hecho" },
+    ];
+  }
+
+  if (estado === "evaluada") {
+    return [
+      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: "Esperando confirmación", estado: "actual" },
+      { etiqueta: "Por ejecutar", estado: "pendiente" },
+    ];
+  }
+
+  if (estado === "pendiente") {
+    return [
+      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: "Esperando confirmación", estado: "actual" },
+      { etiqueta: "Por ejecutar", estado: "pendiente" },
+    ];
+  }
+
+  if (estado === "confirmada") {
+    return [
+      { etiqueta: "Evaluada", estado: "hecho" },
+      { etiqueta: "Confirmada", estado: "hecho" },
+      { etiqueta: "Lista para ejecutar", estado: "actual" },
+    ];
+  }
+
+  const final = {
+    ejecutada: "Ejecutada",
+    expirada: "Expirada",
+    rechazada: "Rechazada",
+  }[estado];
+  return [
+    { etiqueta: "Evaluada", estado: "hecho" },
+    { etiqueta: "Confirmación", estado: "hecho" },
+    { etiqueta: final, estado: "hecho" },
+  ];
+}
+
+export function TimelineAprobacion({ estado }: { estado: EstadoTimeline }) {
+  const pasos = pasosPara(estado);
+
+  return (
+    <ol aria-label="Estado de la operación" className="mt-4 grid grid-cols-3 gap-1">
+      {pasos.map((paso, indice) => (
+        <li className="relative flex min-w-0 flex-col items-center text-center" key={paso.etiqueta}>
+          {indice > 0 && (
+            <span
+              aria-hidden="true"
+              className={`absolute right-1/2 top-2 h-0.5 w-full ${paso.estado === "pendiente" ? "bg-violeta-100" : "bg-violeta"}`}
+            />
+          )}
+          <span
+            className={`relative z-10 grid h-4 w-4 place-items-center rounded-full border-2 ${
+              paso.estado === "hecho"
+                ? "border-violeta bg-violeta text-white"
+                : paso.estado === "actual"
+                  ? "border-violeta bg-white"
+                  : "border-violeta-100 bg-white"
+            }`}
+          >
+            {paso.estado === "hecho" && <Check aria-hidden="true" className="h-2.5 w-2.5" strokeWidth={3} />}
+          </span>
+          <span className={`mt-1.5 text-[10px] font-medium leading-3 ${paso.estado === "pendiente" ? "text-slate-400" : "text-slate-700"}`}>
+            {paso.etiqueta}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
