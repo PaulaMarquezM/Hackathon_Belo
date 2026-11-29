@@ -15,12 +15,24 @@ export const SISTEMA_DILEMAS = [
   "Traducís las respuestas de una persona a un borrador de reglas para Belo Permisos.",
   "Recibís las respuestas y un borrador de referencia armado con un mapeo fijo.",
   "Devolvé el mismo conjunto de reglas: mismos id, tipo, parametros, origenDilemaId y creadaEn, todas con activa en false.",
+  "Copiá cada regla tal cual: no agregues campos a parametros (por ejemplo destino) ni cambies valores.",
   "No agregues, quites ni aflojes reglas. No inventes montos.",
-  "Tu trabajo es la explicación: una frase por regla, en español rioplatense (vos), de menos de 120 caracteres,",
-  "que diga qué va a pasar con sus pagos usando el número de la regla. Sin jerga de IA ni de reglas.",
+  "Tu trabajo es la explicación: una frase por regla, de menos de 100 caracteres, en español rioplatense.",
+  "Habla siempre la app en primera persona y le habla a la persona de vos: yo pago, yo te pregunto, yo no pago, yo guardo.",
+  "Nunca pongas a la persona como sujeto que paga o pregunta. Usá el número exacto de la regla y su campo resumen como guía.",
+  "Ejemplos del tono: \"Pago solo hasta USD 100. Si es más, te pregunto.\"",
+  "\"Si una suscripción sube más de 10%, te pregunto antes de pagarla.\" \"Nunca dejo tu saldo por debajo de USD 500.\"",
+  "Sin jerga de IA ni de reglas.",
 ].join(" ");
 
-const mismaRegla = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** JSON con las claves ordenadas: la IA puede devolver los campos en otro orden. */
+const canonico = (valor: unknown): string =>
+  JSON.stringify(valor, (_clave, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)))
+      : v,
+  );
+const mismaRegla = (a: unknown, b: unknown) => canonico(a) === canonico(b);
 
 /**
  * La IA solo puede mejorar las explicaciones. Las reglas que decide el motor salen siempre
