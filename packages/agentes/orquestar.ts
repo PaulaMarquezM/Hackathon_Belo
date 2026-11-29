@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { eventoRequestSchema, monedaSchema, propuestaSchema } from "../../apps/web/lib/contrato/schemas";
+import { eventoRequestSchema, propuestaSchema } from "../../apps/web/lib/contrato/schemas";
 import type { AlertaSeguridad, Movimiento, Propuesta } from "../../apps/web/lib/contrato/types";
 import {
+  avisoRepartoIncompleto,
   detectarSuscripciones,
   importe,
   intenciones,
@@ -12,6 +13,7 @@ import {
   type Intencion,
 } from "./calculos";
 import { generarConIA } from "./ia";
+import { filtrosDePregunta } from "./filtros";
 
 const especialista = {
   gasto_semanal: "analista",
@@ -107,7 +109,14 @@ export async function orquestar(
   if (Number(entrada.evento !== undefined) + Number(entrada.mensaje !== undefined) !== 1) {
     throw new ErrorOperativo(400, "ENTRADA_INVALIDA", "Enviá un evento o un mensaje.");
   }
+  if (datos.problemaHistorial) {
+    const { estado, codigo, mensaje } = datos.problemaHistorial;
+    if (entrada.mensaje !== undefined) return { agente: "analista", respuesta: mensaje, fuentes: [] };
+    throw new ErrorOperativo(estado, codigo, mensaje);
+  }
   if (entrada.mensaje !== undefined) {
+    const filtros = filtrosDePregunta(entrada.mensaje, datos.al, datos.movimientos, datos.historialDesde);
+    if (filtros.aviso) return { agente: "analista", respuesta: filtros.aviso, fuentes: [] };
     const conocida = reconocerPregunta(entrada.mensaje);
     const intencion =
       conocida !== "desconocida"
@@ -124,9 +133,7 @@ export async function orquestar(
             })
           ).intencion;
     const agente = especialista[intencion];
-    const monedas = new Set(entrada.mensaje.toUpperCase().match(/\b(?:USD|ARS|USDC)\b/g));
-    const moneda = monedas.size === 1 ? monedaSchema.safeParse([...monedas][0]).data : undefined;
-    const hecho = responderPregunta(intencion, datos, moneda);
+    const hecho = responderPregunta(intencion, datos, filtros.moneda, filtros);
     if (!hecho.fuentes.length) return { agente, ...hecho };
     const detalle = hecho.respuesta + " Podés revisar los movimientos de respaldo.";
     const respuesta = await explicar(
@@ -156,6 +163,8 @@ export async function orquestar(
   }
   const fuentes = [mov.id];
   if (ingreso) {
+    const aviso = avisoRepartoIncompleto(datos);
+    if (aviso) return { agente: "ahorro_inversion", respuesta: aviso, fuentes };
     const propuesta = propuestaDeIngreso(mov, datos);
     if (!propuesta)
       return {

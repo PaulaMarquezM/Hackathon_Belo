@@ -10,10 +10,11 @@ type Props = {
   dilema: Dilema;
   opcionElegida: string;
   onElegir: (opcionId: string) => void;
+  deshabilitado: boolean;
 };
 
 /** Un dilema por pantalla. Tocar una opción la elige y avanza. */
-export function PasoDilema({ dilema, opcionElegida, onElegir }: Props) {
+export function PasoDilema({ dilema, opcionElegida, onElegir, deshabilitado }: Props) {
   const icono = ICONO_DILEMA[dilema.id];
   return (
     <section aria-labelledby={`titulo-${dilema.id}`}>
@@ -34,6 +35,7 @@ export function PasoDilema({ dilema, opcionElegida, onElegir }: Props) {
               key={opcion.id}
               type="button"
               role="radio"
+              disabled={deshabilitado}
               aria-checked={elegida}
               onClick={() => onElegir(opcion.id)}
               className={`flex min-h-[72px] items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-[0_1px_3px_rgba(15,23,42,0.06)] ring-2 transition active:scale-[0.99] ${

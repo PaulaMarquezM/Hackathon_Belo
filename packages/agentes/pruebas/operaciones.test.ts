@@ -13,6 +13,7 @@ import {
 } from "../calculos";
 import {
   datosDemo,
+  datosSeed,
   ingresoDemo,
   mockAlertaDuplicado,
   mockPropuestaIngreso,
@@ -112,6 +113,41 @@ describe("orquestador sin proveedor", () => {
     expect(respuesta.agente).toBe(agente);
     expect(respuesta.respuesta).toContain(hecho);
     expect(respuesta.fuentes).toContain(fuente);
+  });
+
+  it.each(["¿Cuánto recibí el mes pasado en USD?", "¿Cuánto recibí en octubre de 2026?"])(
+    "suma solo ingresos del período solicitado: %s", async mensaje => {
+      const r = await orquestar({ mensaje }, datosSeed, "prueba");
+      expect(r.respuesta).toContain("USD 1.800");
+      expect(r.respuesta).toContain("octubre de 2026");
+      expect(r.fuentes).toEqual(datosSeed.movimientos.filter(m => m.tipo === "ingreso" && m.fecha.startsWith("2026-10")).map(m => m.id));
+    },
+  );
+
+  it("mantiene solo el comercio pedido en el importe y las fuentes", async () => {
+    const r = await orquestar({ mensaje: "¿Cuánto pagué solo en Netflix este mes?" }, datosSeed, "prueba");
+    expect(r.respuesta).toContain("USD 18");
+    expect(r.respuesta).toContain("Netflix");
+    expect(r.fuentes).toEqual(["mov-demo-netflix-subida-001"]);
+  });
+
+  it.each(["EUR", "euros", "€", "JPY", "pesos mexicanos", "dólares canadienses"])("aclara una moneda no disponible: %s", async moneda => {
+    const r = await orquestar({ mensaje: "¿Cuánto recibí este mes en " + moneda + "?" }, datosSeed, "prueba");
+    expect(r.respuesta).toContain("monedas disponibles");
+    expect(r.fuentes).toEqual([]);
+  });
+
+  it("pide aclaración si el comercio o el período solicitado no están disponibles", async () => {
+    const comercio = await orquestar({ mensaje: "¿Cuánto pagué solo en ComercioInexistente este mes?" }, datosSeed, "prueba");
+    const periodo = await orquestar({ mensaje: "¿Cuánto recibí el año pasado?" }, datosSeed, "prueba");
+    expect(comercio).toMatchObject({ respuesta: expect.stringContaining("No encontré ese comercio"), fuentes: [] });
+    expect(periodo).toMatchObject({ respuesta: expect.stringContaining("período"), fuentes: [] });
+  });
+
+  it("aclara un período fuera del historial en vez de contestar un total incompleto", async () => {
+    const r = await orquestar({ mensaje: "¿Cuánto recibí en marzo de 2026?" }, { ...datosSeed, historialDesde: "2026-08-01T00:00:00Z" }, "prueba");
+    expect(r.respuesta).toContain("fuera del historial");
+    expect(r.fuentes).toEqual([]);
   });
 
   it("una consulta en ARS usa solo los pagos y las fuentes de esa moneda", async () => {
