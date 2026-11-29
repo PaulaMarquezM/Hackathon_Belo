@@ -38,6 +38,28 @@ describe("proponerBorrador", () => {
     expect(borradorReglasSchema.safeParse(borrador).success).toBe(true);
   });
 
+  it("acepta la IA aunque devuelva los campos de cada regla en otro orden", async () => {
+    const desordenar = (r: Regla) => Object.fromEntries(Object.entries(r).reverse()) as Regla;
+    const { origen } = await proponerBorrador({
+      ...base,
+      generar: generarCon((b) => ({ ...conTextosNuevos(b), reglas: b.reglas.map(desordenar) })),
+    });
+    expect(origen).toBe("ia");
+  });
+
+  it("descarta la IA si agrega un campo opcional a una regla", async () => {
+    const { origen } = await proponerBorrador({
+      ...base,
+      generar: generarCon((b) => ({
+        ...conTextosNuevos(b),
+        reglas: b.reglas.map((r) =>
+          r.tipo === "subida_precio" ? ({ ...r, parametros: { ...r.parametros, destino: "*" } } as Regla) : r,
+        ),
+      })),
+    });
+    expect(origen).toBe("determinista");
+  });
+
   it("descarta la IA si afloja un límite", async () => {
     const { borrador, origen } = await proponerBorrador({
       ...base,
