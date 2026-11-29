@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { describirRegla, resumirPerfil, valorRegla } from "@/app/(onboarding)/_lib/reglas";
 import type { BorradorReglas, Dilema, Regla, RespuestaDilema } from "@/lib/contrato/types";
 
-import { type Simulacion, cargarDilemas, confirmarReglas, proponerReglas, simular } from "./api";
+import { type Simulacion, cargarDilemas, cargarReglasActivas, confirmarReglas, proponerReglas, simular } from "./api";
 import { HojaRegla } from "./HojaRegla";
 import { PasoDilema } from "./PasoDilema";
 import { Simulador } from "./Simulador";
@@ -17,7 +17,12 @@ import { BotonPrincipal, ICONO_REGLA, IconoCirculo, Pantalla, Titulo } from "./u
 type Etapa = "dilemas" | "reglas" | "simulador" | "listo";
 const CLAVE_RESPUESTAS = "belo-onboarding-respuestas";
 
-export function FlujoOnboarding() {
+/**
+ * Sin `inicio`, empieza por los dilemas. Con reglas activas guardadas:
+ * `inicio="reglas"` abre "Tus reglas" con esos valores para editarlas y
+ * `inicio="simulador"` abre directo los resultados de los 90 días.
+ */
+export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } = {}) {
   const [dilemas, setDilemas] = useState<Dilema[] | null>(null);
   const [paso, setPaso] = useState(0);
   const [respuestas, setRespuestas] = useState<Record<string, string>>({});
@@ -29,6 +34,8 @@ export function FlujoOnboarding() {
   const [editando, setEditando] = useState<string | null>(null);
   const [cargando, setCargando] = useState<null | "proponer" | "simular" | "confirmar">(null);
   const [error, setError] = useState<string | null>(null);
+  const [preparando, setPreparando] = useState(inicio !== undefined);
+  const [desdeActivas, setDesdeActivas] = useState(false);
   const huellaSimulada = useRef("");
   const avanzando = useRef(false);
   const router = useRouter();
@@ -44,10 +51,26 @@ export function FlujoOnboarding() {
   }, []);
 
   useEffect(() => {
+    if (!inicio) return;
+    // Sin reglas activas no hay nada que editar ni simular: se empieza por los dilemas.
+    cargarReglasActivas()
+      .then(async (activas) => {
+        if (activas.length === 0) return;
+        setDesdeActivas(true);
+        setBorrador({ reglas: activas, explicaciones: [] });
+        setReglas(activas);
+        if (inicio === "simulador") await correrSimulacion(activas);
+        else setEtapa("reglas");
+      })
+      .finally(() => setPreparando(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inicio]);
+
+  useEffect(() => {
     if (Object.keys(respuestas).length > 0) sessionStorage.setItem(CLAVE_RESPUESTAS, JSON.stringify(respuestas));
   }, [respuestas]);
 
-  if (!dilemas) return <Pantalla><p className="pt-10 text-center text-slate-400">Cargando…</p></Pantalla>;
+  if (!dilemas || preparando) return <Pantalla><p className="pt-10 text-center text-slate-400">Cargando…</p></Pantalla>;
 
   const huella = JSON.stringify(reglas.map((r) => [r.id, r.parametros]));
   const reglaEditada = reglas.find((r) => r.id === editando) ?? null;
@@ -165,14 +188,17 @@ export function FlujoOnboarding() {
   if (etapa === "reglas") {
     return (
       <Pantalla
-        onAtras={() => { setEtapa("dilemas"); setPaso(dilemas.length - 1); }}
+        onAtras={() => {
+          if (desdeActivas) router.push("/");
+          else { setEtapa("dilemas"); setPaso(dilemas.length - 1); }
+        }}
         pie={
           <BotonPrincipal onClick={() => correrSimulacion()} disabled={cargando !== null}>
             {cargando === "simular" ? "Probando…" : "Probar con mis pagos"}
           </BotonPrincipal>
         }
       >
-        <Titulo titulo="Tus reglas" bajada="Tocá una para cambiarla." />
+        <Titulo titulo="Tus reglas" bajada={desdeActivas ? "Están activas. Tocá una para cambiarla." : "Tocá una para cambiarla."} />
         <ul className="flex flex-col gap-2">
           {reglas.map((regla) => (
             <li key={regla.id}>
@@ -184,6 +210,15 @@ export function FlujoOnboarding() {
         {borrador && reglas.length < borrador.reglas.length && (
           <button type="button" onClick={() => setReglas(borrador.reglas)} className="mt-4 text-sm font-semibold text-violeta">
             Recuperar las que quitaste
+          </button>
+        )}
+        {desdeActivas && (
+          <button
+            type="button"
+            onClick={() => { setDesdeActivas(false); setPaso(0); setEtapa("dilemas"); }}
+            className="mt-4 block min-h-11 text-sm font-semibold text-violeta"
+          >
+            Volver a responder las preguntas
           </button>
         )}
         {error && <Aviso>{error}</Aviso>}

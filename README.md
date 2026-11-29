@@ -1,6 +1,6 @@
 # AgenticAIX4Belo — Plan de Hackathon
 
-> **Estado (28 nov 2026):** la app está completa de punta a punta y en producción en **https://belo-permisos.vercel.app** (modo simulado). 183 tests en verde. Qué se hizo, qué falta, por qué es viable y cómo escalarlo: [docs/ESTADO_Y_ESCALA.md](docs/ESTADO_Y_ESCALA.md). Recorrido pantalla por pantalla: [docs/USER_FLOW.md](docs/USER_FLOW.md).
+> **Estado (28 nov 2026):** la app está completa de punta a punta y en producción en **https://agenticaix4belo.vercel.app** (modo simulado). 183 tests en verde. Qué se hizo, qué falta, por qué es viable y cómo escalarlo: [docs/ESTADO_Y_ESCALA.md](docs/ESTADO_Y_ESCALA.md). Recorrido pantalla por pantalla: [docs/USER_FLOW.md](docs/USER_FLOW.md).
 
 > Nombre de trabajo. Puede cambiarse en el pitch o en la interfaz sin cambiar el contrato, el modelo de datos ni los nombres de paquetes.
 
@@ -94,6 +94,6 @@ El producto funciona como una sola aplicación porque comparte el contrato de da
 - La aprobación humana se resuelve en dos capas: tarjeta interna de revisar para decisiones Preguntar y la aprobación en Belo (notificación en la app de Belo; vence a los 15 minutos) para toda operación monetaria. En modo mock, esa aprobación se simula en /aprobar.
 - No hay consejo financiero personalizado. El agente de ahorro e inversión **sí propone** poner el sobrante a rendir en USDC, pero solo si la persona autorizó ese producto (regla inversion_autorizada), con una **tasa de referencia del 3% anual** mostrada como variable y con riesgo explícito. Nunca dice "te recomiendo comprar".
 - Dos modelos de IA de OpenAI: GPT-4o mini (`gpt-4o-mini`) para casi todo y GPT-4o (`gpt-4o`) solo para dilemas → reglas. Costo estimado: unos USD 0,04 por usuario activo al mes ([docs/COSTOS.md](docs/COSTOS.md)).
-- Una sola pantalla de inicio con dos pestañas: **Inicio** (resumen y chat) y **Para vos** (propuestas pendientes). La tarjeta de costo de IA vive en `/operaciones`. Diseño responsive, pensado primero para celular. Interfaz en español simple, sin jerga ("No pagué esto porque es un comercio nuevo", nunca "regla 3 activada").
+- Una sola pantalla de inicio con dos pestañas: **Inicio** (resumen y chat) y **Propuestas** (propuestas pendientes). La tarjeta de costo de IA vive en `/operaciones`. Diseño responsive, pensado primero para celular. Interfaz en español simple, sin jerga ("No pagué esto porque es un comercio nuevo", nunca "regla 3 activada").
 - El plan gratuito de Vercel alcanza para el hackathon: las llamadas de IA son cortas y siempre tienen una plantilla de respaldo. Cada merge a `main` despliega solo (Root Directory `apps/web`, Node 22).
 - Al proponer reglas, la IA solo elige entre textos de explicación permitidos para cada regla. Si cambia una regla o falla, se usa el mapeo fijo; nada queda activo hasta que la persona toca **Activar reglas**.

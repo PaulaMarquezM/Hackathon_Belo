@@ -4,17 +4,17 @@ Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/
 
 ## 📍 Estado al cierre (28 nov 2026)
 
-- ✅ **Inicio** con pestañas Inicio y Para vos, y estado de Belo arriba a la derecha.
+- ✅ **Inicio** con pestañas Inicio y Propuestas, y estado de Belo arriba a la derecha.
 - ✅ **Tarjeta de propuesta:** Revisar con mis reglas, Ver detalle y Aprobar.
 - ✅ **Aprobación temporal** `/aprobar/:id`:
   - modo real: Aprobar en Belo;
   - modo mock: Confirmar y Ejecutar;
   - vencimiento con nueva cotización.
 - ✅ **Recibos** `/control` con filtros, y Supabase.
-- ✅ **Integración:** las cuatro ramas mergeadas en `main`. Deploy automático en Vercel: https://belo-permisos.vercel.app
+- ✅ **Integración:** las cuatro ramas mergeadas en `main`. Deploy automático en Vercel: https://agenticaix4belo.vercel.app
 - ⏳ **Antes de la demo:**
   - limpiar los recibos de ensayo;
-  - revisar que al recargar Para vos no muestre una propuesta vieja ya bloqueada.
+  - revisar que al recargar Propuestas no muestre una propuesta vieja ya bloqueada.
 - Estado general: [docs/ESTADO_Y_ESCALA.md](../docs/ESTADO_Y_ESCALA.md).
 
 ## 🎯 Tu misión en una frase

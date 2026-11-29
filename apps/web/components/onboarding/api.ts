@@ -56,6 +56,16 @@ export async function simular(reglas: Regla[]): Promise<Simulacion> {
   }
 }
 
+/** Reglas activas guardadas, para simularlas sin volver a responder los dilemas. */
+export async function cargarReglasActivas(): Promise<Regla[]> {
+  try {
+    const { reglas } = await pedir("/api/reglas", undefined, (j) => reglasResponseSchema.parse(j));
+    return (reglas as Regla[]).filter((r) => r.activa);
+  } catch {
+    return [];
+  }
+}
+
 export async function confirmarReglas(reglas: Regla[]): Promise<Regla[]> {
   return (await pedir("/api/reglas/confirmar", { method: "POST", body: JSON.stringify({ reglas }) }, (j) => reglasResponseSchema.parse(j)))
     .reglas as Regla[];

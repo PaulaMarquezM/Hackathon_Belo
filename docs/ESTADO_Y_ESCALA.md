@@ -6,7 +6,7 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 
 ## 1. Qué está hecho
 
-**En producción:** https://belo-permisos.vercel.app, en modo simulado.
+**En producción:** https://agenticaix4belo.vercel.app, en modo simulado. La dirección anterior, `belo-permisos.vercel.app`, sigue funcionando y muestra la misma app.
 - Vercel despliega solo cada vez que algo entra a `main`, con Root Directory `apps/web` y Node 22.
 - Todo el código está en `main`, mergeado por los PRs #1 a #5.
 
@@ -19,14 +19,16 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 | Helper único de IA, con modelo por uso, registro de tokens y costo, y respaldo sin IA | ✅ | `packages/agentes/ia.ts` |
 | Onboarding: 6 dilemas → reglas → simulador editable → activar | ✅ | `/onboarding` |
 | Proponer reglas con IA: elige entre textos permitidos y no puede tocar una regla | ✅ | `/api/onboarding/reglas/proponer` |
-| Inicio con pestañas Inicio y Para vos, resumen, chat y estado de Belo | ✅ | `/` |
+| Inicio con pestañas Inicio y Propuestas, resumen, chat y estado de Belo | ✅ | `/` |
 | Propuesta → revisión del motor → cotización → aprobación → recibo | ✅ | `/`, `/aprobar/:id` |
 | Historial de recibos con filtros | ✅ | `/control` |
 | Modo ataque: 6 ataques y 2.000 intentos al azar, todos frenados | ✅ | `/nucleo` |
 | Resumen y chat en pantalla completa, con costo de IA | ✅ | `/operaciones` |
 | Diseño Belo, pensado para celular (safe areas, toques de 44 px, sin barras de scroll) | ✅ | [ESTETICA.md](ESTETICA.md) |
+| Menú principal (☰ en celular, barra lateral en compu) y layout ancho desde 1024 px | ✅ | `components/control/MenuPrincipal.tsx` |
+| "Lo que cuido con tus reglas" y "Tenés USD 180 para hacer rendir" en el resumen | ✅ | `components/operaciones/Resumen.tsx` |
 
-**Tests:** 183 en verde (motor 20, belo 26, agentes 38, web 99) y TypeScript sin errores.
+**Tests:** 186 en verde (motor 20, belo 26, agentes 38, web 102) y TypeScript sin errores.
 
 **Recorrido verificado en producción** (navegador, celular de 430 px):
 - 6 dilemas → 7 reglas → simulador 95 / 13 / 2 → activar → ¡Listo!
@@ -42,7 +44,7 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 | **Congelar la tarjeta no tiene botón.** El agente arma la propuesta `congelar_tarjeta`, pero la alerta "Posible cobro duplicado" solo explica. | Tramo 2:15–2:40 del guion | Slice 3 |
 | **Belo real en Vercel.** Belo rechaza el dominio de Vercel como dirección de regreso de OAuth (`invalid_redirect_uri`). | El tramo con dinero real se hace desde localhost | Pedir a Belo que autorice el dominio |
 | **Recibos de prueba acumulados.** Hay varios recibos "No pago" de ensayos en producción. | Se ve desprolijo en la demo | Limpiar la tabla antes de grabar |
-| **Propuesta vieja en Para vos.** Al recargar puede volver una propuesta ya bloqueada; con **Probar otra propuesta** se crea una nueva. | Confunde en el ensayo | Slice 4 |
+| **Propuesta vieja en Propuestas.** Al recargar puede volver una propuesta ya bloqueada; con **Probar otra propuesta** se crea una nueva. | Confunde en el ensayo | Slice 4 |
 | **Explicaciones de reglas.** Con textos permitidos empiezan con "Elegiste…" y a veces quedan muy cortas ("Solo USDC."). | Cosmético | Slice 2 + 3 |
 | `POST /api/mcp` (exponer el mock como servidor MCP) | P1, la demo no lo usa | Slice 1 |
 

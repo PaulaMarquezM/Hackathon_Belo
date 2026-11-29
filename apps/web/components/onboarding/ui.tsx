@@ -11,7 +11,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect } from "react";
+import { cloneElement, isValidElement, useEffect } from "react";
 
 import type { Regla } from "@/lib/contrato/types";
 
@@ -43,6 +43,8 @@ export function Pantalla({
   textoAtras,
   pasos,
   derecha,
+  menu,
+  pieSoloCelular,
 }: {
   children: React.ReactNode;
   pie?: React.ReactNode;
@@ -51,29 +53,46 @@ export function Pantalla({
   pasos?: { actual: number; total: number };
   /** Algo chico a la derecha del encabezado, por ejemplo el estado de Belo. */
   derecha?: React.ReactNode;
+  /** Botón del menú principal, a la izquierda del logo. Las pantallas de un flujo usan `onAtras`. */
+  menu?: React.ReactNode;
+  /** El pie se oculta en compu, donde la barra lateral ya lo reemplaza (por ejemplo, las pestañas de Inicio). */
+  pieSoloCelular?: boolean;
 }) {
+  const lateral = isValidElement(menu) ? cloneElement(menu as React.ReactElement<{ variante?: string }>, { variante: "lateral" }) : null;
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo">
-      <header className="sticky top-0 z-10 flex min-h-14 items-center gap-3 bg-fondo/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur">
-        {onAtras ? (
-          <button type="button" onClick={onAtras} aria-label={textoAtras ?? "Atrás"} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-slate-900 hover:bg-slate-100">
-            <ChevronLeft className="h-6 w-6" />
-            {textoAtras && <span className="text-sm font-semibold text-violeta">{textoAtras}</span>}
-          </button>
-        ) : (
-          <span className="text-xl font-extrabold tracking-tight text-violeta">belo</span>
+    <div className={lateral ? "lg:pl-72" : undefined}>
+      {lateral && (
+        <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 border-r border-slate-200/70 bg-white lg:block">{lateral}</aside>
+      )}
+      <div className={`mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo ${lateral ? "lg:max-w-6xl" : "sm:max-w-lg"}`}>
+        <header className={`sticky top-0 z-10 flex min-h-14 items-center gap-3 bg-fondo/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur ${lateral ? "lg:min-h-16 lg:px-10" : ""}`}>
+          {onAtras ? (
+            <button type="button" onClick={onAtras} aria-label={textoAtras ?? "Atrás"} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-slate-900 hover:bg-slate-100">
+              <ChevronLeft className="h-6 w-6" />
+              {textoAtras && <span className="text-sm font-semibold text-violeta">{textoAtras}</span>}
+            </button>
+          ) : (
+            <>
+              {menu}
+              <span className={`text-xl font-extrabold tracking-tight text-violeta ${lateral ? "lg:hidden" : ""}`}>belo</span>
+            </>
+          )}
+          {pasos && (
+            <div className="flex flex-1 gap-1" aria-label={`Paso ${pasos.actual} de ${pasos.total}`}>
+              {Array.from({ length: pasos.total }, (_, i) => (
+                <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < pasos.actual ? "bg-violeta" : "bg-slate-200"}`} />
+              ))}
+            </div>
+          )}
+          {derecha && <div className="ml-auto">{derecha}</div>}
+        </header>
+        <main className={`flex-1 px-5 pb-6 pt-2 ${lateral ? "lg:px-10 lg:pb-10" : ""}`}>{children}</main>
+        {pie && (
+          <footer className={`sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 ${pieSoloCelular ? "lg:hidden" : ""}`}>
+            <div className={lateral ? "lg:mx-auto lg:max-w-md" : undefined}>{pie}</div>
+          </footer>
         )}
-        {pasos && (
-          <div className="flex flex-1 gap-1" aria-label={`Paso ${pasos.actual} de ${pasos.total}`}>
-            {Array.from({ length: pasos.total }, (_, i) => (
-              <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < pasos.actual ? "bg-violeta" : "bg-slate-200"}`} />
-            ))}
-          </div>
-        )}
-        {derecha && <div className="ml-auto">{derecha}</div>}
-      </header>
-      <main className="flex-1 px-5 pb-6 pt-2">{children}</main>
-      {pie && <footer className="sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4">{pie}</footer>}
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
 | Belo | Cliente del SDK oficial MCP para TypeScript en packages/belo, contra `https://b2b.belo.app/mcp` con OAuth | Interfaz BeloAdapter con dos implementaciones: real (MCP de Belo) y mock (seed). Se elige con `BELO_MODE`. |
 | Datos | Supabase Postgres con RLS | Cinco tablas simples, persistencia de demo y panel de inspección. La service role vive solo en servidor. |
 | Pruebas | Vitest | Prioridad para el motor, riesgo, vencimiento de cotización y flujo de ejecución. |
-| Deploy | Vercel, plan gratuito: https://belo-permisos.vercel.app | Un solo deploy para la app; variables de entorno configuradas en el proyecto, nunca en Git. Root Directory `apps/web` (con archivos fuera de la raíz habilitados para los paquetes), Node 22 y deploy automático en cada merge a `main`. Corre con `BELO_MODE=mock` porque Belo todavía no acepta ese dominio para OAuth. |
+| Deploy | Vercel, plan gratuito: https://agenticaix4belo.vercel.app | Un solo deploy para la app; variables de entorno configuradas en el proyecto, nunca en Git. Root Directory `apps/web` (con archivos fuera de la raíz habilitados para los paquetes), Node 22 y deploy automático en cada merge a `main`. Corre con `BELO_MODE=mock` porque Belo todavía no acepta ese dominio para OAuth. |
 | Paquetes | pnpm workspace sin Turborepo | Suficiente para importar paquetes locales sin añadir una capa de build/orquestación innecesaria. |
 
 ## 3. Flujo de punta a punta
@@ -157,7 +157,7 @@ El paquete motor no importa Next.js, Supabase, SDK de IA ni MCP. Recibe datos pl
 
 ## 8. Experiencia de uso
 
-- **Una sola pantalla de inicio** (`app/page.tsx`, Slice 4) con dos pestañas abajo: **Inicio** (resumen de Slice 3, chat del analista y accesos) y **Para vos** (propuesta pendiente con la tarjeta de Slice 4). Las demás pantallas (onboarding, simulador, recibos, modo ataque) se abren desde ahí. Recorrido completo en [USER_FLOW.md](USER_FLOW.md).
+- **Una sola pantalla de inicio** (`app/page.tsx`, Slice 4) con dos pestañas abajo: **Inicio** (resumen de Slice 3, chat del analista y accesos) y **Propuestas** (propuesta pendiente con la tarjeta de Slice 4). Las demás pantallas (onboarding, simulador, recibos, modo ataque) se abren desde el menú principal (`MenuPrincipal`): ☰ con panel en celular y barra lateral fija en compu (`lg`, 1024 px). `Pantalla` arma las dos variantes desde el mismo elemento. Recorrido completo en [USER_FLOW.md](USER_FLOW.md).
 - **Responsive, pensado primero para celular.** Cada slice hace sus pantallas usables a 375 px; Slice 4 lo verifica en cada ronda de integración.
 - **Aprobar con un toque.** La tarjeta muestra monto, motivo y regla en lenguaje simple, con **Aprobar**, **Revisar con mis reglas** y **Ver detalle** (que solo abre la explicación, no ejecuta nada).
 - **Las mismas palabras en toda la app:** Pago directo (permitir), Te pregunto (preguntar) y No pago (bloquear).

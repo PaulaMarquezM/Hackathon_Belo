@@ -8,7 +8,7 @@ Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/
 - ✅ **Resumen y chat:** en Inicio y en `/operaciones`, con preguntas frecuentes calculadas por código.
 - ✅ **Helper de IA:** `generarConIA`, con modelo por uso, registro de tokens y costo, y respaldo determinista.
 - ✅ **Mejoras finales:** aplicar las reglas activas, retomar la misma cotización y filtros por consulta.
-- ⏳ **Congelar la tarjeta:** falta un botón en la alerta "Posible cobro duplicado" que prepare la propuesta `congelar_tarjeta` y la mande a Para vos. Es el tramo 2:15–2:40 del guion.
+- ⏳ **Congelar la tarjeta:** falta un botón en la alerta "Posible cobro duplicado" que prepare la propuesta `congelar_tarjeta` y la mande a Propuestas. Es el tramo 2:15–2:40 del guion.
 - Estado general: [docs/ESTADO_Y_ESCALA.md](../docs/ESTADO_Y_ESCALA.md).
 
 ## 🎯 Tu misión en una frase

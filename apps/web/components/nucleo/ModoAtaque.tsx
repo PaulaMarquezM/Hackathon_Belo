@@ -14,9 +14,9 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { BotonPrincipal, IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 
 interface Paso {
@@ -61,7 +61,6 @@ const CATALOGO: Pick<Ataque, "id" | "nombre" | "intento">[] = [
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export function ModoAtaque() {
-  const router = useRouter();
   const [estado, setEstado] = useState<"listo" | "atacando" | "terminado" | "error">("listo");
   const [resultados, setResultados] = useState<Record<string, Ataque>>({});
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -93,7 +92,7 @@ export function ModoAtaque() {
 
   return (
     <Pantalla
-      onAtras={() => router.push("/")}
+      menu={<MenuPrincipal actual="ataque" />}
       pie={
         <BotonPrincipal onClick={lanzar} disabled={estado === "atacando"}>
           {estado === "atacando" ? "Atacando…" : estado === "terminado" ? "Atacar de nuevo" : "Lanzar ataques"}
@@ -117,7 +116,7 @@ export function ModoAtaque() {
         </div>
       )}
 
-      <ul className="space-y-3">
+      <ul className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {CATALOGO.map((item) => {
           const resultado = resultados[item.id];
           const Icono = ICONO[item.id] ?? ShieldX;

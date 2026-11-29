@@ -1,10 +1,10 @@
 "use client";
 
 import { ReceiptText } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { nombreRegla } from "@/components/control/decisionCopy";
+import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import { mockRecibo } from "@/lib/contrato/mocks";
 import type { Recibo } from "@/lib/contrato/types";
@@ -47,7 +47,6 @@ function textoRecibo(recibo: Recibo) {
 }
 
 export function HistorialRecibos() {
-  const router = useRouter();
   const [recibos, setRecibos] = useState<Recibo[]>([mockRecibo]);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<"todos" | Recibo["estado"]>("todos");
@@ -65,7 +64,7 @@ export function HistorialRecibos() {
   const recibosFiltrados = filtro === "todos" ? recibos : recibos.filter((recibo) => recibo.estado === filtro);
 
   return (
-    <Pantalla onAtras={() => router.push("/")}>
+    <Pantalla menu={<MenuPrincipal actual="recibos" />}>
       <Titulo bajada="Cada decisión queda clara y a mano." titulo="Tus recibos" />
       {error && <p className="rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{error}</p>}
       <div aria-label="Filtrar recibos" className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">

@@ -2,7 +2,7 @@
 
 Recorrido paso a paso de la app, pantalla por pantalla, tal como la ve la persona en el celular. La idea central se repite en todo el flujo: **la IA propone, las reglas deciden y la persona confirma**.
 
-- Producción (modo simulado): https://belo-permisos.vercel.app
+- Producción (modo simulado): https://agenticaix4belo.vercel.app
 - Local con Belo real: `http://localhost:3001` con `BELO_MODE=real` en `.env.local`.
 
 ## Mapa de pantallas
@@ -12,7 +12,7 @@ flowchart TD
     A[Inicio /] -->|Configurar permisos| B[Onboarding /onboarding]
     B --> B1[6 dilemas] --> B2[Tus reglas] --> B3[Simulador 90 días] -->|Activar reglas| B4[¡Listo!]
     B4 -->|Ir al inicio| A
-    A -->|Preparar propuesta| C[Pestaña Para vos]
+    A -->|Preparar propuesta| C[Pestaña Propuestas]
     C -->|Revisar con mis reglas| D{Motor}
     D -->|Pago directo / Te pregunto| E[Aprobar]
     D -->|No pago| H[Recibo bloqueado]
@@ -39,7 +39,11 @@ Son las mismas palabras en toda la app: simulador, propuestas, recibos y modo at
 
 ## 1. Inicio (`/`)
 
-Es la portada, con dos pestañas abajo: **Inicio** y **Para vos**.
+Es la portada, con dos pestañas abajo: **Inicio** y **Propuestas**.
+
+**Menú principal (☰ arriba a la izquierda):** Inicio, Propuestas, Recibos, Modo ataque, Configuración y Simular reglas. Está en Inicio, Recibos y Modo ataque; las pantallas de un flujo (onboarding, aprobación) usan la flecha de volver.
+
+**En compu (desde 1024 px de ancho)** el menú pasa a ser una barra lateral fija, el contenido se ensancha y en Inicio el chat queda a la derecha del resumen. Las pestañas de abajo se ocultan porque la barra lateral ya las tiene. En celular todo queda igual.
 
 **Arriba a la derecha**, el estado de Belo:
 - En modo real sin sesión aparece **Conectar Belo**. Lleva al inicio de sesión de Belo y vuelve a la app.
@@ -48,15 +52,17 @@ Es la portada, con dos pestañas abajo: **Inicio** y **Para vos**.
 
 **Pestaña Inicio**, de arriba hacia abajo:
 1. **"Hola, ¿qué querés revisar?"**
-2. **Resumen de tu dinero:** gasto semanal, saldos y suscripciones del mes contra el tope ("USD 112 de USD 100"), alertas ("Posible cobro duplicado", "Comercio nuevo") y el **reparto del último ingreso**: impuestos, gastos fijos, colchón y excedente, con la conversión autorizada a USDC. Desde acá se toca **Preparar propuesta**.
+2. **Resumen de tu dinero:** gasto semanal, saldos y suscripciones del mes contra el tope ("USD 112 de USD 100").
+   - **Lo que cuido con tus reglas:** cada cobro que el motor frenó ("No le pago a Netf1ix", etiqueta **No pago**) o que deja para revisar (**Te pregunto**: cobro repetido, primer cobro), con el porqué en una línea.
+   - **Último ingreso:** "Te entraron USD 800" y "Tenés USD 180 para hacer rendir", con impuestos, gastos fijos y colchón. El botón **Ver la propuesta** prepara la conversión a USDC; los números finos están en "Ver los números".
 3. **Preguntale a tu analista:** un chat con preguntas sugeridas ("¿Cuánto gasté esta semana?"). Responde con los movimientos reales y no mueve dinero.
-4. **Accesos:** Configurar permisos, Simular tus reglas, Modo ataque y Ver recibos.
+4. **Accesos (solo en celular):** Configurar permisos, Simular tus reglas, Modo ataque y Ver recibos. Son los mismos del menú.
 
-**Pestaña Para vos:** la propuesta pendiente de revisar (ver paso 3).
+**Pestaña Propuestas** (`/?ver=propuestas`): lo que el agente propone hacer con tu plata, pendiente de tu OK (ver paso 3). Se llama así y no "Recomendaciones" o "Inversiones" porque la app no da consejo financiero y también propone cosas de seguridad, como congelar la tarjeta.
 
 ## 2. Configurar permisos (`/onboarding`)
 
-Se llega desde **Configurar permisos** o **Simular tus reglas**. En cada paso hay una flecha para volver atrás, y la del primer dilema vuelve al Inicio.
+Se llega desde **Configurar permisos**, que empieza por los dilemas. **Simular tus reglas** (`/onboarding?ver=simulador`) abre directo el simulador con las reglas activas; si todavía no hay ninguna, empieza por los dilemas. En cada paso hay una flecha para volver atrás, y la del primer dilema vuelve al Inicio.
 
 ### 2.1 Seis dilemas
 Una pregunta por pantalla, con botones. La opción recomendada ya viene marcada.
@@ -76,7 +82,7 @@ Se toca **Continuar** en cada una. En la última dice **Ver mis reglas** y, mien
 - Cada respuesta se traduce en una regla con su valor y una frase que la explica.
 - Las explicaciones las elige la IA entre textos permitidos. Si la IA falla o cambia una regla, se usa el mapeo fijo.
 - **Todavía no se activa nada.**
-- Tocando una regla se abre una hoja para cambiar su valor ("Tocá una para cambiarla").
+- Tocando una regla se abre una hoja para cambiar su valor ("Tocá una para cambiarla"). Por ejemplo, el **Colchón** sube o baja de a USD 100 y tiene atajos de USD 300 a USD 5.000, así que se puede guardar más que lo que ofrece el dilema.
 - Botón: **Probar con mis pagos**.
 
 ### 2.3 Simulador: "Así habría actuado"
@@ -90,7 +96,7 @@ Se toca **Continuar** en cada una. En la última dice **Ver mis reglas** y, mien
 - Las reglas quedan activas y se muestra un resumen de una línea: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo USD 500 y solo invierto en USDC."*
 - **Ir al inicio** vuelve a la portada.
 
-## 3. Revisar una propuesta (pestaña Para vos)
+## 3. Revisar una propuesta (pestaña Propuestas)
 
 Una propuesta es algo que la IA sugiere hacer con tu dinero, por ejemplo la **conversión de USD 180 a USDC** después de cobrar USD 800. Llega desde **Preparar propuesta** en el resumen. **Probar otra propuesta** crea una conversión nueva para repetir el recorrido sin reutilizar la cotización anterior.
 
@@ -155,7 +161,7 @@ Es la versión de pantalla completa del resumen (`/operaciones`) y del chat (`/o
 | 0:00–0:30 | Inicio | Mostrar el resumen: suscripciones USD 112 de USD 100. |
 | 0:30–1:00 | Onboarding → Tus reglas | Continuar ×6 y mostrar las reglas, todavía sin activar. |
 | 1:00–1:45 | Simulador → ¡Listo! | Dona 95/13/2, abrir "Netf1ix", subir Pagos grandes a USD 300 (96/12/2), Activar reglas. |
-| 1:45–2:15 | Para vos → Aprobar | Revisar con mis reglas, Aprobar, aprobar en Belo (o Confirmar y Ejecutar en modo simulado). |
+| 1:45–2:15 | Propuestas → Aprobar | Revisar con mis reglas, Aprobar, aprobar en Belo (o Confirmar y Ejecutar en modo simulado). |
 | 2:15–2:40 | Inicio | Mostrar la alerta "Posible cobro duplicado". ⚠️ Ver pendiente abajo. |
 | 2:40–3:00 | Recibos | Mostrar qué pasó, por qué y qué regla. Cierre. |
 
@@ -163,21 +169,21 @@ Más detalle del tramo de reglas en [DEMO_SLICE2.md](DEMO_SLICE2.md).
 
 ## Pendiente
 
-- **Congelar la tarjeta no tiene botón.** El agente de seguridad ya sabe armar la propuesta `congelar_tarjeta` (`packages/agentes/orquestar.ts`, vía `/api/eventos`), pero la alerta "Posible cobro duplicado" del resumen solo muestra la explicación. Para el tramo 2:15–2:40 del guion falta un botón tipo **Preparar propuesta** en esa alerta, que la mande a Para vos. Es de Slice 3.
+- **Congelar la tarjeta no tiene botón.** El agente de seguridad ya sabe armar la propuesta `congelar_tarjeta` (`packages/agentes/orquestar.ts`, vía `/api/eventos`), pero la alerta "Posible cobro duplicado" del resumen solo muestra la explicación. Para el tramo 2:15–2:40 del guion falta un botón tipo **Preparar propuesta** en esa alerta, que la mande a Propuestas. Es de Slice 3.
 
 ## Antes de ensayar
 
 - **Vercel corre en modo simulado.** Belo no acepta todavía el dominio de Vercel para su inicio de sesión. El tramo con Belo real se hace desde localhost.
-- **En modo real, Para vos empieza vacío** ("Todavía no tenés propuestas para revisar"). La propuesta se prepara desde el resumen con **Preparar propuesta**.
+- **En modo real, Propuestas empieza vacío** ("Todavía no tenés propuestas para revisar"). La propuesta se prepara desde el resumen con **Preparar propuesta**.
 - **Pestaña limpia:** abrir la demo en una pestaña nueva, porque las respuestas de los dilemas se guardan en la pestaña.
 - **Celular a mano:** tener la app de Belo abierta para aprobar la conversión real de monto chico.
 - **Toques con pausa:** en los dilemas, **Continuar** se bloquea un instante para evitar envíos duplicados.
-- **Para vos al recargar:** puede volver una propuesta vieja ya bloqueada. Tocar **Probar otra propuesta** para empezar limpio.
+- **Propuestas al recargar:** puede volver una propuesta vieja ya bloqueada. Tocar **Probar otra propuesta** para empezar limpio.
 - **Recibos:** limpiar los de ensayos anteriores antes de grabar.
 
 ## Verificado en producción (28 nov)
 
-Recorrido hecho en el navegador sobre https://belo-permisos.vercel.app, a 430 px de ancho:
+Recorrido hecho en el navegador sobre https://agenticaix4belo.vercel.app, a 430 px de ancho:
 - Dilemas → 7 reglas → simulador 95 / 13 / 2 → **Activar reglas** → ¡Listo!
 - El resumen vuelve a "USD 112 de USD 100".
 - Propuesta USD 180 → **Te pregunto** (límite USD 100) → **Aprobar** → pantalla "Revisá tu operación".
