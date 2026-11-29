@@ -426,8 +426,10 @@ Todas las rutas devuelven JSON. Los errores usan el formato uniforme { error, co
 | GET | /api/aprobaciones/:cotizacionId | Slice 4 | — | { cotizacion: CotizacionOperacion, propuesta: Propuesta, decision: Decision \| null } |
 | POST | /api/aprobaciones/:cotizacionId/confirmar | Slice 4 | { accion: "confirmar" | "rechazar", aprobadoPor: string } | { cotizacion: CotizacionOperacion } — solo mock; en real la confirmación ocurre en Belo |
 | POST | /api/aprobaciones/:cotizacionId/ejecutar | Slice 4 | { aprobadoPor: string } | { movimiento: Movimiento, recibo: Recibo } — en real no ejecuta: consulta el estado en Belo y emite el recibo al quedar ejecutada |
-| GET | /api/recibos | Slice 4 | — | { recibos: Recibo[] } |
+| GET | /api/recibos | Slice 4 | — | { recibos: Recibo[], ordenes: ReciboOrden[] } |
 | GET | /api/recibos/:id | Slice 4 | — | Recibo |
+
+Las órdenes escritas en `/ordenar` dejan un `ReciboOrden` con `id`, `creadoEn`, `instruccion` y `resultado`. El historial las identifica por una cookie privada del navegador. Cada registro describe una simulación. Supabase usa la tabla `recibos_ordenes` de la migración `0002_recibos_ordenes.sql`. La demo local usa archivos en el directorio temporal del servidor. Para un despliegue con varias instancias se requiere Supabase.
 
 La ruta /aprobar/[token] no es un endpoint de API: es una página de Slice 4 que consume GET y POST de aprobaciones. En modo mock, approvalUrl apunta allí. En modo real, /aprobar/[cotizacionId] muestra la evidencia propia (regla, motivo, monto, comisión, vencimiento) y un botón que abre el approvalUrl de Belo; luego consulta GET /api/aprobaciones/:cotizacionId cada pocos segundos hasta un estado final.
 

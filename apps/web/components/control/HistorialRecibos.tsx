@@ -3,10 +3,10 @@
 import { ReceiptText } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { nombreRegla } from "@/components/control/decisionCopy";
+import { etiquetaFreno, nombreRegla } from "@/components/control/decisionCopy";
 import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
-import { mockRecibo } from "@/lib/contrato/mocks";
+import { recibosResponseSchema, type ReciboOrden } from "@/lib/contrato/schemas";
 import type { Recibo } from "@/lib/contrato/types";
 
 const clasesEstado: Record<Recibo["estado"], string> = {
@@ -47,22 +47,62 @@ function textoRecibo(recibo: Recibo) {
   }, recibo.texto);
 }
 
+type Estado = Recibo["estado"] | "simulado";
+interface Entrada {
+  id: string;
+  creadoEn: string;
+  titulo: string;
+  etiqueta: string;
+  texto: string;
+  instruccion?: string;
+  importe?: string;
+  estado: Estado;
+  tambienRechazado?: boolean;
+}
+
+function entradaDeRecibo(recibo: Recibo): Entrada {
+  return {
+    id: recibo.id, creadoEn: recibo.creadoEn, titulo: etiquetaEstado[recibo.estado],
+    etiqueta: etiquetaEstado[recibo.estado], texto: textoRecibo(recibo), estado: recibo.estado,
+    importe: dinero(recibo.monto, recibo.moneda),
+  };
+}
+
+function entradaDeOrden({ id, creadoEn, instruccion, resultado }: ReciboOrden): Entrada {
+  const { entendi, decision, pedidoDeFreno } = resultado;
+  const etiquetas = { permitir: "Permitido por tus reglas", preguntar: "Requiere confirmación", bloquear: "Bloqueado por tus reglas" };
+  return {
+    id, creadoEn, instruccion, titulo: "Orden al agente · Simulación",
+    etiqueta: pedidoDeFreno ? etiquetaFreno[pedidoDeFreno] : decision ? etiquetas[decision] : "Faltan datos",
+    estado: pedidoDeFreno === "rechazar" ? "rechazado" : decision === "bloquear" ? "bloqueado" : "simulado",
+    tambienRechazado: pedidoDeFreno === "rechazar_y_bloquear",
+    texto: [resultado.explicacion ?? resultado.respuesta, resultado.nota].filter(Boolean).join(" "),
+    importe: entendi ? dinero(entendi.monto, entendi.moneda) : undefined,
+  };
+}
+
 export function HistorialRecibos() {
-  const [recibos, setRecibos] = useState<Recibo[]>([mockRecibo]);
+  const [recibos, setRecibos] = useState<Entrada[]>([]);
+  const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<"todos" | Recibo["estado"]>("todos");
 
   useEffect(() => {
+    let activo = true;
     void fetch("/api/recibos", { cache: "no-store" })
       .then(async (respuesta) => {
-        const datos = (await respuesta.json()) as { recibos?: Recibo[]; error?: string };
-        if (!respuesta.ok) throw new Error(datos.error ?? "No pudimos cargar el historial.");
-        setRecibos(datos.recibos ?? []);
+        if (!respuesta.ok) throw new Error("No pudimos cargar el historial.");
+        const datos = recibosResponseSchema.parse(await respuesta.json());
+        const entradas = [...datos.recibos.map(entradaDeRecibo), ...datos.ordenes.map(entradaDeOrden)];
+        if (activo) setRecibos(entradas.sort((a, b) => Date.parse(b.creadoEn) - Date.parse(a.creadoEn)));
       })
-      .catch((causa: unknown) => setError(causa instanceof Error ? causa.message : "No pudimos cargar el historial."));
+      .catch(() => { if (activo) setError("No pudimos cargar el historial."); })
+      .finally(() => { if (activo) setCargando(false); });
+    return () => { activo = false; };
   }, []);
 
-  const recibosFiltrados = filtro === "todos" ? recibos : recibos.filter((recibo) => recibo.estado === filtro);
+  const recibosFiltrados = recibos.filter((r) =>
+    filtro === "todos" || r.estado === filtro || (filtro === "rechazado" && r.tambienRechazado));
 
   return (
     <Pantalla menu={<MenuPrincipal actual="recibos" />}>
@@ -92,19 +132,21 @@ export function HistorialRecibos() {
               <IconoCirculo icono={ReceiptText} tono={recibo.estado === "ejecutado" ? "menta" : recibo.estado === "bloqueado" ? "rosa" : "ambar"} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[15px] font-semibold text-slate-900">{etiquetaEstado[recibo.estado]}</p>
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${clasesEstado[recibo.estado]}`}>{etiquetaEstado[recibo.estado]}</span>
+                  <p className="text-[15px] font-semibold text-slate-900">{recibo.titulo}</p>
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${recibo.estado === "simulado" ? "bg-slate-100 text-slate-700" : clasesEstado[recibo.estado]}`}>{recibo.etiqueta}</span>
                 </div>
-                <p className="mt-1 text-[13px] leading-5 text-slate-500">{textoRecibo(recibo)}</p>
+                {recibo.instruccion && <p className="mt-2 break-words text-[15px] text-slate-900">«{recibo.instruccion}»</p>}
+                <p className="mt-1 text-[13px] leading-5 text-slate-500">{recibo.texto}</p>
               </div>
             </div>
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
               <p className="text-[13px] text-slate-500">{new Date(recibo.creadoEn).toLocaleDateString("es-EC", { day: "numeric", month: "short", year: "numeric" })}</p>
-              <p className="text-[15px] font-bold tabular-nums text-slate-900">{dinero(recibo.monto, recibo.moneda)}</p>
+              {recibo.importe && <p className="text-[15px] font-bold tabular-nums text-slate-900">{recibo.importe}</p>}
             </div>
           </article>
         ))}
-        {!error && recibos.length === 0 && (
+        {cargando && <p role="status" className="text-sm text-slate-500">Cargando recibos…</p>}
+        {!cargando && !error && recibos.length === 0 && (
           <div className="rounded-2xl bg-white p-5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
             <IconoCirculo icono={ReceiptText} tono="violeta" grande />
             <p className="mt-3 text-[15px] font-semibold text-slate-900">Todavía no hay recibos</p>
