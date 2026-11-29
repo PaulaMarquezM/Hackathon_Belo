@@ -23,5 +23,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     }
   }
 
-  return <InicioControl pestanaInicial={ver === "propuestas" ? "propuestas" : "inicio"} datos={datos} decisionInicial={decisionInicial} propuestaInicial={propuestaInicial} />;
+  // Una propuesta ya decidida vive en Recibos: Propuestas solo muestra lo que espera tu OK.
+  const terminada = propuestaInicial && ["ejecutada", "rechazada", "bloqueada", "cancelada"].includes(propuestaInicial.estado);
+
+  return (
+    <InicioControl
+      pestanaInicial={ver === "propuestas" ? "propuestas" : "inicio"}
+      datos={datos}
+      decisionInicial={terminada ? null : decisionInicial}
+      propuestaInicial={terminada ? null : propuestaInicial}
+      modoDemo={process.env.BELO_MODE !== "real"}
+    />
+  );
 }

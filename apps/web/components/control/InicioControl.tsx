@@ -59,7 +59,10 @@ export function InicioControl({
   decisionInicial,
   datos,
   pestanaInicial = "inicio",
+  modoDemo = false,
 }: {
+  /** Modo simulado: permite crear otra propuesta de prueba. */
+  modoDemo?: boolean;
   pestanaInicial?: Pestana;
   propuestaInicial: Propuesta | null;
   decisionInicial: Decision | null;
@@ -208,17 +211,41 @@ export function InicioControl({
               }
               key={`${propuesta.id}-${versionPropuesta}`}
               onNuevaPropuestaDemo={
-                propuestaInicial
+                modoDemo
                   ? () => void generarNuevaPropuestaDemo()
                   : undefined
               }
               propuestaInicial={propuesta}
             />
           ) : (
-            <p className="rounded-2xl bg-white p-4 text-sm text-slate-600">
-              {datos.problemaHistorial?.mensaje ??
-                "Todavía no tenés propuestas para revisar."}
-            </p>
+            <div className="rounded-2xl bg-white p-5 text-center shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
+              <p className="text-[15px] font-semibold text-slate-900">
+                {datos.problemaHistorial?.mensaje ??
+                  "No tenés propuestas pendientes"}
+              </p>
+              {!datos.problemaHistorial && (
+                <p className="mt-1 text-[13px] text-slate-500">
+                  Lo que ya decidiste quedó en tus recibos.
+                </p>
+              )}
+              <div className="mt-4 flex flex-col gap-2">
+                <Link
+                  className="grid h-12 place-items-center rounded-full bg-violeta-50 text-[15px] font-semibold text-violeta"
+                  href="/control"
+                >
+                  Ver recibos
+                </Link>
+                {modoDemo && !datos.problemaHistorial && (
+                  <button
+                    className="h-12 rounded-full text-[15px] font-semibold text-violeta active:bg-violeta-50"
+                    onClick={() => void generarNuevaPropuestaDemo()}
+                    type="button"
+                  >
+                    Probar otra propuesta
+                  </button>
+                )}
+              </div>
+            </div>
           )}
           {errorPropuesta && (
             <p className="mt-2 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">

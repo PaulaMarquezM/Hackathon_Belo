@@ -186,6 +186,14 @@ export async function cargarPropuestaDemo(propuestaBase: Propuesta) {
   const supabase = clienteSupabase();
   if (supabase) {
     try {
+      // En Vercel la memoria no sobrevive entre pedidos: la última propuesta
+      // tocada se busca en Supabase para no volver a mostrar la inicial.
+      const { data: ultima } = await supabase.from("propuestas").select("*").eq("tipo", propuestaBase.tipo).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+      if (ultima) {
+        const propuesta = propuestaDesdeFila(ultima);
+        estadoControlDemo().propuestas.set(CLAVE_PROPUESTA_DEMO_ACTIVA, propuesta);
+        return propuesta;
+      }
       const existente = await cargarPropuesta(ID_PROPUESTA_DEMO_INICIAL);
       if (existente) return existente.dato;
       const propuesta = { ...propuestaBase, id: ID_PROPUESTA_DEMO_INICIAL, estado: "pendiente_evaluacion" as const };
