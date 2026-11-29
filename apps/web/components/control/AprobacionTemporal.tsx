@@ -174,6 +174,8 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
   const confirmada = cotizacion.estado === "confirmada";
   const vencida = cotizacion.estado === "expirada" || vencidaPorTiempo;
   const esBeloReal = cotizacion.origen === "belo";
+  // Ejecutada, rechazada o fallida: ya hay recibo y no queda nada por hacer acá.
+  const terminada = !pendiente && !confirmada && !vencida;
   const IconoEstado = cotizacion.estado === "ejecutada" || confirmada ? CheckCircle2 : cotizacion.estado === "rechazada" ? XCircle : vencida ? Clock3 : Landmark;
 
   const pie = vencida ? (
@@ -181,13 +183,25 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       {ocupado ? "Preparando…" : "Pedir nueva cotización"}
     </BotonPrincipal>
   ) : pendiente ? (
-    <BotonPrincipal disabled={ocupado} onClick={() => void enviar("confirmar")}>
-      {ocupado ? "Preparando…" : esBeloReal ? "Aprobar en Belo" : "Confirmar operación"}
-    </BotonPrincipal>
+    <div className="space-y-2">
+      <BotonPrincipal disabled={ocupado} onClick={() => void enviar("confirmar")}>
+        {ocupado ? "Preparando…" : esBeloReal ? "Aprobar en Belo" : "Confirmar operación"}
+      </BotonPrincipal>
+      {!esBeloReal && (
+        <button className="flex h-12 w-full items-center justify-center rounded-full text-[15px] font-semibold text-violeta active:bg-violeta-50 disabled:opacity-60 [@media(hover:hover)]:hover:bg-violeta-50" disabled={ocupado} onClick={() => void enviar("rechazar")} type="button">
+          Rechazar operación
+        </button>
+      )}
+    </div>
   ) : confirmada && !esBeloReal ? (
     <BotonPrincipal disabled={ocupado} onClick={() => void enviar("ejecutar")}>
       {ocupado ? "Ejecutando…" : "Ejecutar operación"}
     </BotonPrincipal>
+  ) : terminada ? (
+    <div className="space-y-2">
+      <Link className="grid h-14 w-full place-items-center rounded-full bg-violeta font-semibold text-white" href="/control">Ver tu recibo</Link>
+      <Link className="grid h-12 w-full place-items-center rounded-full text-[15px] font-semibold text-violeta" href="/">Volver al inicio</Link>
+    </div>
   ) : undefined;
 
   return (
@@ -228,17 +242,11 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
 
       {mensaje && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-5 text-amber-700">{mensaje}</p>}
 
-      {pendiente && !esBeloReal && (
-        <button className="mt-4 flex min-h-11 w-full items-center justify-center rounded-full text-sm font-semibold text-violeta disabled:opacity-60" disabled={ocupado} onClick={() => void enviar("rechazar")} type="button">
-          Rechazar operación
-        </button>
-      )}
       {pendiente && esBeloReal && <p className="mt-4 text-center text-[13px] leading-5 text-slate-500">Al tocar aprobar, confirmala en Belo. Esta página se actualiza sola.</p>}
       {vencida && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">La cotización venció. Pedí una nueva para volver a revisarla antes de confirmar.</p>}
       {confirmada && esBeloReal && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-[13px] leading-5 text-amber-700">Belo termina la operación desde su app. Esta pantalla se actualiza sola.</p>}
-      {!vencida && cotizacion.estado !== "pendiente" && !confirmada && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">Esta cotización terminó como {textoEstado(cotizacion.estado).toLowerCase()}. El recibo quedó en tu historial.</p>}
+      {terminada && <p className="mt-4 rounded-xl bg-slate-100 p-3 text-[13px] leading-5 text-slate-600">Esta cotización terminó como {textoEstado(cotizacion.estado).toLowerCase()}. El recibo quedó en tu historial.</p>}
 
-      <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta" href="/control">Ver recibos</Link>
     </Pantalla>
   );
 }
