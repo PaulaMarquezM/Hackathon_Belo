@@ -6,6 +6,7 @@ import {
   detectarSuscripciones,
   importe,
   intenciones,
+  intencionesDePagos,
   propuestaDeIngreso,
   reconocerPregunta,
   responderPregunta,
@@ -13,11 +14,17 @@ import {
   type Intencion,
 } from "./calculos";
 import { generarConIA } from "./ia";
-import { filtrosDePregunta } from "./filtros";
+import { filtrosDePregunta, retomaPagos, textoConsulta, type FiltrosPregunta } from "./filtros";
 
 const especialista = {
   gasto_semanal: "analista",
+  cantidad_pagos: "analista",
+  promedio_pagos: "analista",
   mayor_gasto: "analista",
+  menor_gasto: "analista",
+  primer_pago: "analista",
+  ultimo_pago: "analista",
+  comercio_mayor_gasto: "analista",
   ingresos: "analista",
   desconocida: "analista",
   suscripciones: "suscripciones",
@@ -100,7 +107,35 @@ interface Resultado {
   alerta?: AlertaSeguridad;
 }
 
-type Entrada = { evento?: { tipo: string; movimientoId: string }; mensaje?: string };
+type Entrada = { evento?: { tipo: string; movimientoId: string }; mensaje?: string; preguntasAnteriores?: string[] };
+
+const consultasSobrePagos = new Set<Intencion>(intencionesDePagos);
+const resumenesDelConjunto = new Set<Intencion>(["gasto_semanal", "cantidad_pagos", "promedio_pagos"]);
+
+function filtrosDelTurno(
+  mensaje: string,
+  intencion: Intencion,
+  anteriores: string[],
+  datos: DatosOperativos,
+): FiltrosPregunta {
+  const leer = (pregunta: string) => filtrosDePregunta(pregunta, datos.al, datos.movimientos, datos.historialDesde);
+  const filtros = leer(mensaje);
+  if (filtros.aviso || !consultasSobrePagos.has(intencion) || !retomaPagos(textoConsulta(mensaje))) return filtros;
+
+  // Reconstruimos el alcance con las preguntas. Los importes y los movimientos siempre salen del historial actual.
+  for (const pregunta of [...anteriores].reverse()) {
+    if (!resumenesDelConjunto.has(reconocerPregunta(pregunta))) break;
+    const previos = leer(pregunta);
+    if (previos.aviso) break;
+    if (!filtros.moneda || !previos.moneda || filtros.moneda === previos.moneda) filtros.umbral ??= previos.umbral;
+    filtros.moneda ??= previos.moneda;
+    filtros.periodo ??= previos.periodo;
+    filtros.comercio ??= previos.comercio;
+    filtros.suscripciones ??= previos.suscripciones;
+    if (!retomaPagos(textoConsulta(pregunta))) return filtros;
+  }
+  return { aviso: "¿A qué pagos te referís? Indicame el período o el comercio que querés revisar." };
+}
 
 export async function orquestar(
   entrada: Entrada,
@@ -116,9 +151,9 @@ export async function orquestar(
     throw new ErrorOperativo(estado, codigo, mensaje);
   }
   if (entrada.mensaje !== undefined) {
-    const filtros = filtrosDePregunta(entrada.mensaje, datos.al, datos.movimientos, datos.historialDesde);
-    if (filtros.aviso) return { agente: "analista", respuesta: filtros.aviso, fuentes: [] };
     const conocida = reconocerPregunta(entrada.mensaje);
+    const filtros = filtrosDelTurno(entrada.mensaje, conocida, entrada.preguntasAnteriores ?? [], datos);
+    if (filtros.aviso) return { agente: "analista", respuesta: filtros.aviso, fuentes: [] };
     const intencion =
       conocida !== "desconocida"
         ? conocida

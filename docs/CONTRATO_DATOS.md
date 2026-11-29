@@ -420,7 +420,7 @@ Todas las rutas devuelven JSON. Los errores usan el formato uniforme { error, co
 | POST | /api/eventos | Slice 3 | { tipo: "ingreso" | "cobro", movimientoId } | { propuesta?: Propuesta, alerta?: AlertaSeguridad, respuesta?: string } |
 | POST | /api/orquestar | Slice 3 | { mensaje?: string, evento?: { tipo: string, movimientoId: string } } | { agente: AgenteId, propuesta?: Propuesta, respuesta?: string } |
 | GET | /api/resumen | Slice 3 | — | { saldos: Saldo[], gastoSemanal: number, suscripciones: number, alertas: AlertaSeguridad[] }. Con historial real inaccesible devuelve 401 (sesión), 403 (permiso) o 503 (lectura fallida). |
-| POST | /api/chat | Slice 3 | { mensaje: string } | { respuesta: string, fuentes: string[] } |
+| POST | /api/chat | Slice 3 | { mensaje: string, preguntasAnteriores?: string[] } (hasta 6, en orden cronológico) | { respuesta: string, fuentes: string[] } |
 | POST | /api/propuestas/:id/evaluar | Slice 4 | — | { propuesta: Propuesta, resultado: ResultadoEvaluacion, decision: Decision } |
 | POST | /api/aprobaciones/:propuestaId/iniciar | Slice 4 | { aprobadoPor: string } | { cotizacion: CotizacionOperacion } |
 | GET | /api/aprobaciones/:cotizacionId | Slice 4 | — | { cotizacion: CotizacionOperacion, propuesta: Propuesta, decision: Decision \| null } |

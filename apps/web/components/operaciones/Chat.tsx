@@ -3,7 +3,7 @@
 import { ArrowUp, ChevronRight, MessageCircle } from "lucide-react";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { chatResponseSchema } from "@/lib/contrato/schemas";
+import { chatResponseSchema, MAX_PREGUNTAS_ANTERIORES } from "@/lib/contrato/schemas";
 
 const preguntas = [
   "¿Cuánto gasté esta semana?",
@@ -39,7 +39,12 @@ export function Chat({
       const r = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mensaje: pregunta }),
+        body: JSON.stringify({
+          mensaje: pregunta,
+          preguntasAnteriores: turnos.length
+            ? turnos.slice(-MAX_PREGUNTAS_ANTERIORES).map((turno) => turno.pregunta)
+            : undefined,
+        }),
       });
       if (!r.ok) throw new Error();
       const respuesta = chatResponseSchema.parse(await r.json());
