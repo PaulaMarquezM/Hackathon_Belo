@@ -30,8 +30,9 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 | Botón de pánico: pausar al agente y todo queda en No pago | ✅ | `/api/agente/pausa`, `BotonPanico.tsx` |
 | Permisos que se ganan: el agente propone pagar directo a comercios de confianza | ✅ | `lib/confianza`, `ConfianzaSugerencias.tsx` |
 | Chat: "¿Dónde puedo gastar menos?" | ✅ | `packages/agentes/calculos.ts` |
+| Consejo de agentes: los cuatro opinan sobre el ingreso y el orquestador ajusta el monto (USD 180 → USD 103,70) | ✅ | `packages/agentes/consejo.ts`, `/api/consejo` |
 
-**Tests:** 186 en verde (motor 20, belo 26, agentes 38, web 102) y TypeScript sin errores.
+**Tests:** 202 en verde (motor 20, belo 26, agentes 48, web 108) y TypeScript sin errores.
 
 **Recorrido verificado en producción** (navegador, celular de 430 px):
 - 6 dilemas → 7 reglas → simulador 95 / 13 / 2 → activar → ¡Listo!

@@ -283,6 +283,23 @@ export const eventoResponseSchema = z.object({
   alerta: alertaSeguridadSchema.optional(),
   respuesta: textoLargoSchema.optional(),
 }).strict();
+const agenteConsejoSchema = z.enum(["ahorro_inversion", "seguridad", "suscripciones", "analista"]);
+export const consejoRequestSchema = z.object({ movimientoId: idSchema }).strict();
+export const consejoResponseSchema = z.object({
+  ingresoId: idSchema,
+  opiniones: z.array(z.object({
+    agente: agenteConsejoSchema,
+    postura: z.enum(["propone", "pide_reservar", "avisa", "sin_novedad"]),
+    texto: textoLargoSchema,
+    reservaUsd: montoNoNegativoSchema,
+    fuentes: z.array(textoCortoSchema).max(200),
+  }).strict()).length(4),
+  plan: z.array(z.object({ agente: z.union([agenteConsejoSchema, z.literal("orquestador")]), texto: textoLargoSchema }).strict()).max(10),
+  veredicto: textoLargoSchema,
+  montoInicialUsd: montoNoNegativoSchema,
+  montoFinalUsd: montoNoNegativoSchema,
+  propuesta: propuestaSchema.optional(),
+}).strict();
 export const orquestarRequestSchema = z.object({ mensaje: textoLargoSchema.optional(), evento: z.object({ tipo: textoCortoSchema, movimientoId: idSchema }).strict().optional() }).strict();
 export const orquestarResponseSchema = z.object({ agente: agenteIdSchema, propuesta: propuestaSchema.optional(), respuesta: textoLargoSchema.optional() }).strict();
 export const resumenResponseSchema = z.object({ saldos: z.array(saldoSchema), gastoSemanal: montoNoNegativoSchema, suscripciones: montoNoNegativoSchema, alertas: z.array(alertaSeguridadSchema) }).strict();

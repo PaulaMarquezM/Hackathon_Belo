@@ -189,3 +189,19 @@ Todo el flujo de la sección 3 está implementado y en `main`. Detalle de lo hec
   - Se guarda como una **fila inactiva de `reglas`** con `origen_dilema_id = "pausa-agente"`, para no agregar una tabla en la demo. `leerReglas` solo lee filas activas, así que el motor nunca la toma como regla, y `guardarReglasActivas` no la borra. Sin Supabase queda en memoria.
   - Con usuarios reales conviene moverlo a una tabla `ajustes` por usuario.
 - **Permisos que se ganan** (`lib/confianza`, `POST /api/reglas/confianza`): `sugerirConfianza` corre la simulación de 90 días y propone comercios a los que solo frenaron límites de monto, 2 veces o más. Con el OK de la persona se agrega `{ destino, monto }` al parámetro opcional `confianza` de `max_por_pago` y `max_diario_destinatario`. El motor compara el comercio normalizado exacto y el monto, así que una imitación no hereda la confianza y las barreras de sistema siguen antes.
+
+## 12. Consejo de agentes
+
+Para un evento de ingreso, el orquestador ya no elige un solo especialista: consulta a los cuatro y arma un plan (`packages/agentes/consejo.ts`, `POST /api/consejo`, `components/operaciones/ConsejoAgentes.tsx`).
+
+- **En pantalla no se ve la deliberación.** "Ver la propuesta" lleva directo a Propuestas. El consejo queda guardado en `localStorage` y se explica en la tarjeta, en el desplegable "Cómo lo decidieron tus agentes".
+
+- **`deliberar(ingreso, datos)`** es puro y testeado. Cada agente calcula su opinión con el historial:
+  - **Ahorro** propone el excedente del reparto de siempre.
+  - **Seguridad** pide apartar el monto de los cobros dobles de los últimos 30 días. Los comercios nuevos solo avisan.
+  - **Suscripciones** pide apartar lo que pasa del tope del mes. Un aumento solo avisa.
+  - **Analista** informa el gasto de 30 días y la categoría que más pesa.
+- **El orquestador decide por código:** descuenta las reservas del excedente, nunca por debajo de cero, y arma el veredicto y los pasos.
+- **La IA solo redacta.** Cada agente y el orquestador eligen entre dos textos ya calculados (`generarConIA` con un `z.enum`), en paralelo: 5 llamadas a GPT-4o-mini, unos USD 0,0003 por consejo. Sin clave, queda el texto directo.
+- **La salida sigue siendo una propuesta** `conversion` por el monto final, registrada con `registrarPropuestaOperativa`. Después la evalúa el motor y la persona confirma, como cualquier otra.
+- El chat y `/api/eventos` siguen enrutando a un solo especialista.
