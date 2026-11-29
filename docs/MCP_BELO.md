@@ -93,19 +93,40 @@ Manejo de tokens:
 
 ## 5. Flujo de aprobación con Belo real
 
-~~~text
-Propuesta (Slice 3)
-  → evaluar() #1                                  (Slice 4 → motor)
-  → tarjeta Aprobar/Revisar si es Preguntar       (Slice 4)
-  → evaluar() #2 con saldo real actual            (Slice 4 → motor)
-  → adapter.cotizarConversion()  = belo_preview_swap   (Slice 4 → packages/belo)
-  → /aprobar/[cotizacionId]: evidencia propia      (Slice 4)
-       regla aplicada, motivo, monto, precio, vencimiento
-       botón "Aprobar en Belo" → evaluar() #3 → belo_confirm_swap
-  → la persona aprueba en la app de Belo (notificación) → Belo ejecuta
-  → adapter.estadoCotizacion() = belo_get_transaction hasta success/failed
-  → Recibo                                         (Slice 4)
-~~~
+```mermaid
+sequenceDiagram
+    actor P as Persona
+    participant A as Aplicación
+    participant M as Motor de reglas
+    participant B as Belo
+    A->>M: Evaluar la propuesta de los agentes
+    alt Bloquear
+        A-->>P: Mostrar recibo bloqueado
+    else Preguntar o permitir
+        opt El motor pide revisión
+            A-->>P: Mostrar regla y motivo
+            P->>A: Aceptar la propuesta
+        end
+        A->>M: Reevaluar con el saldo actual
+        opt La propuesta sigue habilitada
+            A->>B: belo_preview_swap
+            B-->>A: Cotización y vencimiento
+            A-->>P: Mostrar regla, monto, precio y comisión
+            P->>A: Aprobar en Belo
+            A->>M: Reevaluar antes de solicitar aprobación
+            opt La regla lo permite y la cotización sigue vigente
+                A->>B: belo_confirm_swap
+                B-->>P: Solicitar aprobación en Belo
+                P->>B: Aprobar o rechazar
+                loop Mientras la operación esté pendiente
+                    A->>B: belo_get_transaction
+                    B-->>A: Estado de la operación
+                end
+                A-->>P: Mostrar recibo con el resultado
+            end
+        end
+    end
+```
 
 - **La reevaluación final ocurre antes de `belo_confirm_swap`**, porque después de que la persona aprueba ya no se puede frenar. Si la cotización venció, se vuelve a cotizar y a evaluar.
 - En modo real, `POST /api/aprobaciones/:cotizacionId/confirmar` y `/ejecutar` no confirman ni ejecutan nada. Solo consultan el estado en Belo y, cuando hay estado final, crean el recibo. En modo mock conservan su comportamiento simulado.

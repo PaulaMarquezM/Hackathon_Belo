@@ -433,15 +433,24 @@ La ruta /aprobar/[token] no es un endpoint de API: es una página de Slice 4 que
 
 ## 8. Reglas de transición para impedir estados imposibles
 
-~~~text
-borrador → pendiente_evaluacion
-pendiente_evaluacion → bloqueada | requiere_revision | apta_para_cotizar
-requiere_revision → apta_para_cotizar | cancelada
-apta_para_cotizar → cotizada
-cotizada → aprobada_externamente | rechazada | expirada
-aprobada_externamente → ejecutada | bloqueada   (solo mock)
-expirada → pendiente_evaluacion                 (solo al pedir una nueva cotización)
-~~~
+```mermaid
+stateDiagram-v2
+    [*] --> borrador
+    borrador --> pendiente_evaluacion
+    pendiente_evaluacion --> bloqueada
+    pendiente_evaluacion --> requiere_revision
+    pendiente_evaluacion --> apta_para_cotizar
+    requiere_revision --> cancelada
+    requiere_revision --> apta_para_cotizar
+    apta_para_cotizar --> cotizada
+    cotizada --> expirada
+    expirada --> pendiente_evaluacion: Pedir nueva cotización
+    cotizada --> rechazada
+    cotizada --> ejecutada: Confirmación en Belo (real)
+    cotizada --> aprobada_externamente: Confirmación simulada (mock)
+    aprobada_externamente --> ejecutada: Reevaluación favorable
+    aprobada_externamente --> bloqueada: Reevaluación bloqueante
+```
 
 En modo real, confirmar en Belo ejecuta en el mismo paso: `cotizada → ejecutada | rechazada | expirada`. Por eso la reevaluación final ocurre antes de mostrar el link de Belo, no después de la confirmación.
 

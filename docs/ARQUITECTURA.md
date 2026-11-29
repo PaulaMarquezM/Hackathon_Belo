@@ -24,55 +24,26 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
 
 ## 3. Flujo de punta a punta
 
-~~~text
-                                     ┌───────────────────────────┐
-                                     │       Persona usuaria     │
-                                     │ dilemas, chat, aprobar    │
-                                     └─────────────┬─────────────┘
-                                                   │
-                       ┌───────────────────────────┼───────────────────────────┐
-                       │                           │                           │
-                       ▼                           ▼                           ▼
-             ┌──────────────────┐       ┌──────────────────┐       ┌──────────────────┐
-             │ Slice 2          │       │ Slice 3          │       │ Slice 4          │
-             │ Onboarding       │       │ Orquestar evento │       │ Aprobar / Revisar│
-             │ 6 dilemas        │       │ Agentes proponen │       │ recibos / raíz   │
-             └────────┬─────────┘       └────────┬─────────┘       └────────┬─────────┘
-                      │                          │                          │
-                      │ Reglas confirmadas       │ Propuesta JSON           │
-                      └──────────────┬───────────┴──────────────┬───────────┘
-                                     ▼                            ▼
-                       ┌──────────────────────────────────────────────────────┐
-                       │ packages/motor — evaluar(propuesta, reglas, historial)│
-                       │   bloquear primero → preguntar → permitir             │
-                       └───────────────────────┬──────────────────────────────┘
-                                               │
-              ┌────────────────────────────────┼─────────────────────────────────┐
-              ▼                                ▼                                 ▼
-     ┌──────────────────┐           ┌────────────────────┐           ┌──────────────────┐
-     │ Bloquear         │           │ Preguntar          │           │ Permitir         │
-     │ recibo bloqueado │           │ tarjeta de revisión│           │ apta para cotizar│
-     └──────────────────┘           └─────────┬──────────┘           └────────┬─────────┘
-                                               │                               │
-                                               └────────────┬──────────────────┘
-                                                            ▼
-                     ┌──────────────────────────────────────────────────────────────┐
-                     │ packages/belo — BeloAdapter (real: MCP de Belo · mock: seed)   │
-                     │ cotizar (preview) → pedir aprobación (confirm) → estado       │
-                     │ re-evaluar antes de cotizar y antes de pedir la aprobación    │
-                     └──────────────────────────────┬───────────────────────────────┘
-                                                    ▼
-                                      ┌───────────────────────────┐
-                                      │ App de Belo (celular)     │
-                                      │ notificación: monto,      │
-                                      │ precio → aprobar/rechazar │
-                                      └─────────────┬─────────────┘
-                                                    ▼
-                              ┌─────────────────────────────────────────┐
-                              │ Belo ejecuta al confirmar                │
-                              │ la app consulta el estado → recibo       │
-                              └─────────────────────────────────────────┘
-~~~
+```mermaid
+flowchart TD
+    persona["Persona usuaria"] --> reglas["Onboarding · seis dilemas"]
+    persona --> agentes["Orquestador y agentes"]
+    persona --> panel["Panel de revisión"]
+    reglas -->|Reglas activas| motor{"Motor de reglas"}
+    agentes -->|Propuesta JSON| motor
+    panel -->|Revisar propuesta| motor
+    motor -->|1 · Bloquear| bloqueo["Recibo bloqueado"]
+    motor -->|2 · Preguntar| revision["Revisión de la persona"]
+    motor -->|3 · Permitir| cotizar["Reevaluar y cotizar con BeloAdapter"]
+    revision -->|Acepta| cotizar
+    cotizar --> evidencia["Mostrar monto, comisión y vencimiento"]
+    evidencia --> confirmar["Reevaluar y solicitar aprobación"]
+    confirmar -->|Real| belo["La persona aprueba o rechaza en Belo"]
+    confirmar -->|Mock| sim["Aprobación y ejecución simuladas"]
+    belo --> estado["Consultar estado de la operación"]
+    estado --> recibo["Recibo final"]
+    sim --> recibo
+```
 
 Los agentes de Slice 3 leen actividad, saldos, tasa y reglas por interfaces de dominio. Nunca piden cotizaciones ni operaciones al adapter de Belo. Esas capacidades solo las invoca el flujo de Slice 4 después de que el motor lo permite.
 
