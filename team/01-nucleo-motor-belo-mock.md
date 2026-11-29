@@ -21,7 +21,7 @@ Construir la fuente de verdad segura del producto: un historial simulado de 90 d
 
 ## 📦 Contexto del producto
 
-Belo Permisos ayuda a una persona a delegar tareas financieras sin delegar el control. Los otros slices necesitan que tus resultados sean deterministas: una regla debe dar la misma decisión en el simulador, en la pantalla de aprobación y justo antes de ejecutar.
+AgenticAIX4Belo ayuda a una persona a delegar tareas financieras sin delegar el control. Los otros slices necesitan que tus resultados sean deterministas: una regla debe dar la misma decisión en el simulador, en la pantalla de aprobación y justo antes de ejecutar.
 
 Tu módulo no es un backend genérico ni una IA. Es la barrera que hace creíble el producto ante el jurado. Si el modelo dice “conviene mover USD 180”, eso no vale hasta que evaluar() comprueba límites, saldo y autorización. Si hay ejecución, la operación pasa por una cotización de Belo y la persona la aprueba en la app de Belo; en modo mock, ese paso se simula igual.
 
@@ -34,7 +34,7 @@ Tu módulo no es un backend genérico ni una IA. Es la barrera que hace creíble
 ~~~text
 ROL
 Eres un ingeniero senior de backend y sistemas deterministas construyendo el módulo
-“Núcleo Determinista y Belo” de Belo Permisos. Trabajas con TypeScript en un
+“Núcleo Determinista y Belo” de AgenticAIX4Belo. Trabajas con TypeScript en un
 monorepo Next.js compartido por cuatro personas. Tu prioridad no es producir una
 IA llamativa: es garantizar que ninguna propuesta monetaria salte las reglas, la
 cotización o la aprobación.

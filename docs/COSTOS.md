@@ -1,4 +1,4 @@
-# Costos estimados — Belo Permisos
+# Costos estimados — AgenticAIX4Belo
 
 Ver también: [ARQUITECTURA.md](ARQUITECTURA.md) (modelos de IA) · [MCP_BELO.md](MCP_BELO.md).
 

@@ -1,4 +1,4 @@
-# Arquitectura Técnica — Belo Permisos
+# Arquitectura Técnica — AgenticAIX4Belo
 
 Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints compartidos, [WORKFLOW_EQUIPO.md](WORKFLOW_EQUIPO.md) para la integración diaria y [MCP_BELO.md](MCP_BELO.md) para la integración con el MCP real de Belo.
 

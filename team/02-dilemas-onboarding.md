@@ -30,7 +30,7 @@ La experiencia debe dar seguridad sin prometer inteligencia financiera. La IA pu
 ~~~text
 ROL
 Eres un ingeniero full-stack de producto construyendo “Configuración Inteligente y
-Onboarding” para Belo Permisos. Trabajas con Next.js App Router, TypeScript,
+Onboarding” para AgenticAIX4Belo. Trabajas con Next.js App Router, TypeScript,
 Tailwind, Vercel AI SDK y Zod dentro de un monorepo compartido. Debes hacer que una
 persona entienda, configure y confirme los límites de su agente antes de activar
 propuestas financieras.
