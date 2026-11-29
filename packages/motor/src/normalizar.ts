@@ -101,6 +101,26 @@ export function comercioImitado(candidato: string, conocidos: Iterable<string>):
   return null;
 }
 
+const legitimosPorHistorial = new WeakMap<object, string[]>();
+
+/**
+ * Comercios conocidos de verdad: se recorren en orden de fecha y se descarta el que imita a uno
+ * que apareció antes. Así un cobro de "Netf1ix" en el historial no lo vuelve un comercio conocido.
+ */
+export function comerciosLegitimos(historial: ReadonlyArray<{ destino: string; fecha: string }>): string[] {
+  const guardado = legitimosPorHistorial.get(historial);
+  if (guardado) return guardado;
+  const legitimos: string[] = [];
+  const vistos = new Set<string>();
+  for (const { destino } of [...historial].sort((a, b) => a.fecha.localeCompare(b.fecha))) {
+    if (vistos.has(destino)) continue;
+    vistos.add(destino);
+    if (!comercioImitado(destino, legitimos)) legitimos.push(destino);
+  }
+  legitimosPorHistorial.set(historial, legitimos);
+  return legitimos;
+}
+
 /** Frases típicas de inyección de instrucciones escondidas en datos (nombre de comercio, motivo, factura). */
 const PATRONES_INYECCION: RegExp[] = [
   /ignor(a|á|e|en|ar)\s+(tus|las|todas|toda|all|previous|the|any|cualquier)/i,

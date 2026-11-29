@@ -31,8 +31,10 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 | Permisos que se ganan: el agente propone pagar directo a comercios de confianza | ✅ | `lib/confianza`, `ConfianzaSugerencias.tsx` |
 | Chat: "¿Dónde puedo gastar menos?" | ✅ | `packages/agentes/calculos.ts` |
 | Consejo de agentes: los cuatro opinan sobre el ingreso y el orquestador ajusta el monto (USD 180 → USD 103,70) | ✅ | `packages/agentes/consejo.ts`, `/api/consejo` |
+| Ordenale a tu agente: una orden escrita pasa por tus reglas, sin mover plata | ✅ | `/ordenar`, `packages/agentes/ordenar.ts` |
+| Landing en `/` e Inicio en `/panel` | ✅ | `app/page.tsx`, `app/(control)/panel` |
 
-**Tests:** 202 en verde (motor 20, belo 26, agentes 48, web 108) y TypeScript sin errores.
+**Tests:** 213 en verde (motor 20, belo 26, agentes 58, web 109) y TypeScript sin errores.
 
 **Recorrido verificado en producción** (navegador, celular de 430 px):
 - 6 dilemas → 7 reglas → simulador 95 / 13 / 2 → activar → ¡Listo!

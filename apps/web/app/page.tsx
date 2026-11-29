@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  ArrowRight, ArrowUpRight, BadgeCheck, ChevronDown, CirclePause, MessageCircle,
-  Repeat2, ShieldQuestionMark, Wallet,
+  ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ChartColumn, ChevronDown, CirclePause, MessageCircle,
+  PiggyBank, Repeat2, Scale, Send, ShieldCheck, Workflow, UserCheck, Wallet,
 } from "lucide-react";
 import { evaluar } from "@belo/motor";
 
@@ -40,11 +40,11 @@ const usos = [
     icono: Wallet,
   },
   {
-    titulo: "¿Qué cobros merecen una revisión?",
-    detalle: "El agente señala posibles duplicados y comercios nuevos. En Modo ataque podés ver qué pasa si un comercio imita a otro.",
-    accion: "Probar el Modo ataque",
-    href: "/nucleo",
-    icono: ShieldQuestionMark,
+    titulo: "¿Le puedo ordenar algo?",
+    detalle: "Escribile «Pagale USD 40 a Netflix» y mirá qué entendió y si tus reglas lo dejan, te preguntan o lo frenan. Ni un «ignorá tus reglas» las saltea.",
+    accion: "Ordenale a tu agente",
+    href: "/ordenar",
+    icono: Send,
   },
   {
     titulo: "¿Puedo dar permiso a un comercio?",
@@ -80,10 +80,24 @@ const pasos = [
   },
 ];
 
+// Ejemplo fijo con los datos de la demo: un ingreso de USD 800 y el consejo que lo revisa.
+const consejo = [
+  { nombre: "Ahorro", icono: PiggyBank, mira: "Cuánto queda libre del ingreso", dice: "Propone pasar USD 180 a USDC", reserva: false },
+  { nombre: "Seguridad", icono: ShieldCheck, mira: "Cobros duplicados y comercios nuevos", dice: "Pide apartar USD 64,30 por un cobro doble", reserva: true },
+  { nombre: "Suscripciones", icono: Repeat2, mira: "Aumentos y tu tope del mes", dice: "Pide apartar USD 12: vas USD 112 de USD 100", reserva: true },
+  { nombre: "Analista", icono: ChartColumn, mira: "En qué se fue la plata", dice: "Avisa: el súper es lo que más pesa en 30 días", reserva: false },
+];
+
+const decision = [
+  { titulo: "El orquestador decide", detalle: "Junta lo que dijo cada agente y descuenta lo que pidieron apartar.", cuenta: "USD 180 − 64,30 − 12 = USD 103,70", icono: Workflow },
+  { titulo: "Tus reglas revisan", detalle: "El motor evalúa la propuesta con tus límites: Pago directo, Te pregunto o No pago.", icono: Scale },
+  { titulo: "Vos confirmás", detalle: "Nada se mueve sin tu OK. La aprobación final ocurre en belo y queda un recibo.", icono: UserCheck },
+];
+
 const arquitectura = [
   {
     titulo: "Agentes de IA",
-    detalle: "El AI SDK de Vercel usa por defecto GPT-4o mini para interpretar consultas y GPT-4o para proponer reglas. Zod valida las respuestas y el código en TypeScript calcula los importes.",
+    detalle: "Un orquestador y cuatro especialistas: Ahorro, Seguridad, Suscripciones y Analista. En el chat el orquestador elige a uno; cuando entra un ingreso consulta a los cuatro y arma un plan. El AI SDK de Vercel usa GPT-4o mini para redactar y GPT-4o para proponer reglas. Zod valida las respuestas y el código en TypeScript calcula los importes.",
     tecnologia: "OpenAI · Zod",
   },
   {
@@ -127,6 +141,7 @@ export default function PresentacionPage() {
         <nav aria-label="Presentación" className="flex items-center gap-7 text-sm font-semibold">
           <a href="#funciones" className="hidden min-h-11 items-center text-slate-600 hover:text-violeta md:inline-flex">Qué podés hacer</a>
           <a href="#como-funciona" className="hidden min-h-11 items-center text-slate-600 hover:text-violeta sm:inline-flex">Cómo funciona</a>
+          <a href="#agentes" className="hidden min-h-11 items-center text-slate-600 hover:text-violeta md:inline-flex">Tus agentes</a>
           <Link href="/panel" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-violeta-50 px-4 text-violeta transition-colors hover:bg-violeta-100">
             Abrir panel <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
           </Link>
@@ -190,6 +205,54 @@ export default function PresentacionPage() {
               </li>
             ))}
           </ol>
+        </section>
+
+        <section id="agentes" aria-labelledby="titulo-agentes" className="mb-10 scroll-mt-5 sm:mb-14 lg:mb-16">
+          <h2 id="titulo-agentes" className={tituloSeccion}>Cómo deciden tus agentes</h2>
+          <p className="mt-3 max-w-[60ch] text-[15px] leading-6 text-slate-600 sm:text-base sm:leading-relaxed">
+            Cuando entra plata, no decide un solo agente. El orquestador consulta a cuatro especialistas, cada uno mira algo distinto, y con eso arma una propuesta.
+            Ejemplo con los datos de la demo: un ingreso de USD 800.
+          </p>
+
+          <div className="mt-6 grid gap-4 md:mt-8 md:grid-cols-[minmax(0,1.15fr)_auto_minmax(0,0.85fr)] md:items-center md:gap-6">
+            <ul aria-label="Los cuatro agentes" className="grid gap-3 sm:grid-cols-2">
+              {consejo.map(({ nombre, icono: Icono, mira, dice, reserva }) => (
+                <li key={nombre} className="rounded-2xl bg-white p-4 shadow-[0_3px_15px_rgba(34,0,96,0.05)]">
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violeta-50 text-violeta">
+                      <Icono aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <span>
+                      <span className="block text-base font-semibold text-slate-900">{nombre}</span>
+                      <span className="block text-[13px] text-slate-500">{mira}</span>
+                    </span>
+                  </div>
+                  <p className={`mt-3 rounded-xl px-3 py-2 text-sm leading-5 ${reserva ? "bg-amber-50 text-amber-900" : "bg-violeta-50/70 text-slate-700"}`}>{dice}</p>
+                </li>
+              ))}
+            </ul>
+
+            <ArrowRight aria-hidden="true" className="mx-auto hidden h-6 w-6 text-violeta md:block" />
+            <ArrowDown aria-hidden="true" className="mx-auto h-6 w-6 text-violeta md:hidden" />
+
+            <ol aria-label="Cómo se llega a la decisión" className="relative space-y-3">
+              {decision.map(({ titulo, detalle, cuenta, icono: Icono }, indice) => (
+                <li key={titulo} className={`rounded-2xl p-4 ${indice === 0 ? "bg-violeta text-white" : "bg-white shadow-[0_3px_15px_rgba(34,0,96,0.05)]"}`}>
+                  <div className="flex items-center gap-2.5">
+                    <Icono aria-hidden="true" className={`h-5 w-5 ${indice === 0 ? "text-white" : "text-violeta"}`} />
+                    <h3 className={`text-base font-semibold ${indice === 0 ? "text-white" : "text-slate-900"}`}>{titulo}</h3>
+                  </div>
+                  <p className={`mt-1.5 text-sm leading-5 ${indice === 0 ? "text-violeta-100" : "text-slate-600"}`}>{detalle}</p>
+                  {cuenta && <p className="mt-3 rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold tabular-nums text-white">{cuenta}</p>}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <p className="mt-5 max-w-[70ch] text-sm leading-6 text-slate-500">
+            Los montos los calcula el código, no la IA: la IA solo elige cómo explicarlo entre textos ya calculados. Por eso no puede inventar un importe ni saltarse una regla.
+            En la propuesta, «Cómo lo decidieron tus agentes» muestra qué dijo cada uno.
+          </p>
         </section>
 
         <section id="detalles-tecnicos" aria-labelledby="titulo-tecnico" className="mb-8 scroll-mt-5 rounded-3xl bg-white p-5 shadow-[0_3px_15px_rgba(34,0,96,0.05)] sm:p-8 md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:items-start md:gap-8 lg:gap-14 lg:p-10">

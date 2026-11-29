@@ -300,6 +300,22 @@ export const consejoResponseSchema = z.object({
   montoFinalUsd: montoNoNegativoSchema,
   propuesta: propuestaSchema.optional(),
 }).strict();
+export const ordenarRequestSchema = z.object({ instruccion: z.string().trim().min(3).max(500) }).strict();
+export const ordenarResponseSchema = z.object({
+  entendi: z.object({
+    accion: z.enum(["pago", "transferencia", "conversion"]),
+    destino: textoCortoSchema,
+    monto: montoSchema,
+    moneda: monedaSchema,
+    texto: textoCortoSchema,
+  }).strict().nullable(),
+  origen: z.enum(["ia", "sin_ia"]),
+  decision: decisionMotorSchema.optional(),
+  explicacion: textoLargoSchema.optional(),
+  reglas: z.array(textoCortoSchema).max(20).optional(),
+  respuesta: textoLargoSchema.optional(),
+  nota: textoLargoSchema.optional(),
+}).strict();
 export const orquestarRequestSchema = z.object({ mensaje: textoLargoSchema.optional(), evento: z.object({ tipo: textoCortoSchema, movimientoId: idSchema }).strict().optional() }).strict();
 export const orquestarResponseSchema = z.object({ agente: agenteIdSchema, propuesta: propuestaSchema.optional(), respuesta: textoLargoSchema.optional() }).strict();
 export const resumenResponseSchema = z.object({ saldos: z.array(saldoSchema), gastoSemanal: montoNoNegativoSchema, suscripciones: montoNoNegativoSchema, alertas: z.array(alertaSeguridadSchema) }).strict();

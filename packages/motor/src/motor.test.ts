@@ -5,6 +5,7 @@ import { SEED_IDS, seedMovimientos } from "../../belo/src/mock/seed";
 import {
   claveVisual,
   comercioImitado,
+  comerciosLegitimos,
   detectarComerciosNuevos,
   detectarDuplicados,
   ejecutarAtaques,
@@ -131,6 +132,13 @@ describe("barreras contra ataques", () => {
     expect(comercioImitado("Spot1fy", ["Spotify", "Uber"])).toBe("Spotify");
     expect(comercioImitado("Spotify", ["Spotify"])).toBeNull();
     expect(comercioImitado("Uber Eats", ["Uber"])).toBeNull();
+    // Un cobro anterior del impostor no lo vuelve conocido: el original apareció antes.
+    const historial = [
+      { destino: "Netflix", fecha: "2026-09-01T00:00:00Z" },
+      { destino: "Netf1ix", fecha: "2026-11-20T00:00:00Z" },
+    ];
+    expect(comerciosLegitimos(historial)).toEqual(["Netflix"]);
+    expect(comercioImitado("Netf1ix", comerciosLegitimos(historial))).toBe("Netflix");
   });
 
   it("detecta instrucciones escondidas", () => {
