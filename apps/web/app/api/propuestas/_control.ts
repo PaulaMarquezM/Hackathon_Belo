@@ -1,5 +1,6 @@
 import "server-only";
 
+import { datosSeed } from "@belo/agentes/fixtures";
 import { randomUUID } from "node:crypto";
 
 import { evaluar } from "@belo/motor";
@@ -307,7 +308,8 @@ export async function cargarHistorial(): Promise<Movimiento[]> {
 async function cargarContextoEvaluacion(request: Request) {
   try {
     const adapter = await adapterBelo(request);
-    const hasta = new Date();
+    // En modo simulado el historial termina en el corte fijo del seed (ver _lib/datos.ts).
+    const hasta = process.env.BELO_MODE === "real" ? new Date() : new Date(datosSeed.al);
     const desde = new Date(hasta.getTime() - 120 * 24 * 60 * 60 * 1000);
     const [saldos, historial] = await Promise.all([
       adapter.saldos(),

@@ -1,5 +1,5 @@
 import { evaluar } from "@belo/motor";
-import { mockPropuestaIngreso } from "@belo/agentes/fixtures";
+import { mockPropuestaIngreso } from "@/lib/contrato/mocks";
 import { cargarDatosOperativos } from "@/app/(operaciones)/_lib/datos";
 import { cargarDecision, cargarPropuestaDemo } from "@/app/api/propuestas/_control";
 import { InicioControl } from "@/components/control/InicioControl";

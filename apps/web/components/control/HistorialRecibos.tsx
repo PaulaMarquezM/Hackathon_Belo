@@ -33,7 +33,8 @@ const filtros: Array<{ id: "todos" | Recibo["estado"]; etiqueta: string }> = [
 
 function dinero(monto: number, moneda: string) {
   if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
-  return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
+  // Igual que en la app de Belo: la moneda adelante, sin el signo $ ambiguo.
+  return `${moneda} ${monto.toLocaleString("es-AR", { maximumFractionDigits: 2 })}`;
 }
 
 function textoRecibo(recibo: Recibo) {

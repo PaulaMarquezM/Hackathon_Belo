@@ -1,4 +1,4 @@
-import { ArrowDownLeft, ChevronDown, CircleHelp, Hand, Repeat2, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowDownLeft, ChevronDown, Repeat2, ShieldCheck, Wallet } from "lucide-react";
 import { ejecutarSimulacion } from "@belo/motor";
 import type { ReactNode } from "react";
 import type { Propuesta } from "@/lib/contrato/types";
@@ -32,11 +32,27 @@ function Fila({ titulo, valor, fuerte = false }: { titulo: string; valor: string
 }
 
 const TONO = {
-  bloquear: { icono: Hand, fondo: "bg-rose-50", texto: "text-rose-600", chip: "bg-rose-50 text-rose-700", etiqueta: "No pago" },
-  preguntar: { icono: CircleHelp, fondo: "bg-amber-50", texto: "text-amber-700", chip: "bg-amber-50 text-amber-800", etiqueta: "Te pregunto" },
+  bloquear: { punto: "bg-rose-600", trazo: "#E11D48" },
+  preguntar: { punto: "bg-amber-500", trazo: "#F59E0B" },
 } as const;
 
-type Cuidado = { id: string; decision: keyof typeof TONO; titulo: string; porque: string; monto: string };
+type Cuidado = {
+  id: string;
+  decision: keyof typeof TONO;
+  destino: string;
+  motivo: string;
+  porque: string;
+  monto: number;
+  moneda: Parameters<typeof importe>[1];
+};
+
+/** Nombre corto del motivo, para la lista de una línea. */
+function motivoCorto(decision: keyof typeof TONO, tipoAlerta: string, explicacion: string) {
+  if (decision === "preguntar") return tipoAlerta === "duplicado" ? "repetido" : "primera vez";
+  if (/se parece/i.test(explicacion)) return "imitación";
+  if (/instrucciones/i.test(explicacion)) return "trampa en el texto";
+  return "no lo pago";
+}
 
 /**
  * Convierte cada alerta en lo que hacen tus reglas con ese cobro, usando el mismo motor que el
@@ -50,15 +66,16 @@ function cuidadosDelMes(datos: DatosOperativos, alertas: ReturnType<typeof calcu
     const movimiento = datos.movimientos.find((m) => m.id === alerta.movimientoId);
     const decision = casos.find((c) => c.movimientoId === alerta.movimientoId)?.resultado;
     if (!movimiento || !decision || decision.decision === "permitir") return [];
-    const destino = movimiento.destino.length > 28 ? movimiento.destino.slice(0, 27) + "…" : movimiento.destino;
-    const titulo =
-      decision.decision === "bloquear"
-        ? `No le pago a ${destino}`
-        : alerta.tipo === "duplicado"
-          ? `Cobro repetido de ${destino}`
-          : `Primer cobro de ${destino}`;
     const porque = decision.explicacion.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? decision.explicacion;
-    return [{ id: alerta.movimientoId + alerta.tipo, decision: decision.decision, titulo, porque, monto: importe(movimiento.monto, movimiento.moneda) }];
+    return [{
+      id: alerta.movimientoId + alerta.tipo,
+      decision: decision.decision,
+      destino: movimiento.destino,
+      motivo: motivoCorto(decision.decision, alerta.tipo, decision.explicacion),
+      porque,
+      monto: movimiento.monto,
+      moneda: movimiento.moneda,
+    }];
   }).sort((a, b) => (a.decision === b.decision ? 0 : a.decision === "bloquear" ? -1 : 1));
 }
 
@@ -87,8 +104,6 @@ export function Resumen({
   const reparto = ingreso && calcularRepartoIngreso(ingreso, datos);
   const circulo = "grid h-11 w-11 shrink-0 place-items-center rounded-full";
   const cuidados = cuidadosDelMes(datos, resumen.alertas);
-  const frenados = cuidados.filter((c) => c.decision === "bloquear").length;
-  const preguntas = cuidados.length - frenados;
   return (
     <div className="space-y-5">
       <section aria-label="Gastos y saldos" className={tarjeta + " !p-5"}>
@@ -184,49 +199,7 @@ export function Resumen({
         ))}
       </section>}
 
-      {cuidados.length > 0 && (
-        <section aria-labelledby="cuidados-titulo" className={tarjeta + " !p-0"}>
-          <header className="flex items-center gap-3 px-4 pt-4">
-            <span className={circulo + " bg-[#F4EEFF] text-[#5300DA]"}>
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 id="cuidados-titulo" className="text-[15px] font-semibold">Lo que cuido con tus reglas</h2>
-              <p className="text-[13px] text-slate-600">
-                {[
-                  frenados > 0 && `${frenados} ${frenados === 1 ? "cobro que no pago" : "cobros que no pago"}`,
-                  preguntas > 0 && `${preguntas} ${preguntas === 1 ? "para que revises" : "para que revises"}`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-          </header>
-          <ul className="mt-3 divide-y divide-slate-100">
-            {cuidados.map((c) => {
-              const tono = TONO[c.decision];
-              const Icono = tono.icono;
-              return (
-                <li key={c.id} className="flex gap-3 px-4 py-3.5">
-                  <span className={"mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full " + tono.fondo}>
-                    <Icono className={"h-4 w-4 " + tono.texto} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-sm font-semibold text-slate-900">{c.titulo}</p>
-                      <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{c.monto}</span>
-                    </div>
-                    <p className="mt-0.5 text-[13px] leading-5 text-slate-600">{c.porque}</p>
-                    <span className={"mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-semibold " + tono.chip}>
-                      {tono.etiqueta}
-                    </span>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
+      {cuidados.length > 0 && <CuidadosDelMes cuidados={cuidados} />}
 
       {ingreso && reparto && (
         <section id="detalle-ingreso" aria-labelledby="ingreso-titulo" className={tarjeta + " scroll-mt-3 !p-5"}>
@@ -297,5 +270,93 @@ export function Resumen({
         </section>
       )}
     </div>
+  );
+}
+
+/** Suma en centavos para no arrastrar errores de coma flotante. */
+function sumar(cuidados: Cuidado[]) {
+  return cuidados.reduce((suma, c) => suma + Math.round(c.monto * 100), 0) / 100;
+}
+
+function CuidadosDelMes({ cuidados }: { cuidados: Cuidado[] }) {
+  const frenados = cuidados.filter((c) => c.decision === "bloquear");
+  const preguntas = cuidados.filter((c) => c.decision === "preguntar");
+  const montoFrenado = sumar(frenados);
+  const montoPregunta = sumar(preguntas);
+  const total = montoFrenado + montoPregunta || 1;
+  // Anillo: rosa para lo que no pagué y ámbar para lo que te pregunto, según el monto.
+  const radio = 30;
+  const vuelta = 2 * Math.PI * radio;
+  const separacion = frenados.length && preguntas.length ? 3 : 0;
+  const largoRosa = Math.max(0, (vuelta * montoFrenado) / total - separacion);
+  const largoAmbar = Math.max(0, (vuelta * montoPregunta) / total - separacion);
+  const moneda = cuidados[0]?.moneda ?? "USD";
+  return (
+    <section aria-labelledby="cuidados-titulo" className={tarjeta + " !p-0"}>
+      <header className="flex items-center gap-3 px-4 pt-4" data-guia="resumen">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F4EEFF] text-[#5300DA]">
+          <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <h2 id="cuidados-titulo" className="text-[15px] font-semibold">Lo que cuido con tus reglas</h2>
+      </header>
+
+      <div className="flex items-center gap-5 px-4 pt-4">
+        <div className="relative h-[84px] w-[84px] shrink-0">
+          <svg viewBox="0 0 80 80" className="h-full w-full -rotate-90" aria-hidden="true">
+            <circle cx="40" cy="40" r={radio} fill="none" stroke="#F1F5F9" strokeWidth="10" />
+            {largoRosa > 0 && (
+              <circle cx="40" cy="40" r={radio} fill="none" stroke={TONO.bloquear.trazo} strokeWidth="10"
+                strokeDasharray={`${largoRosa} ${vuelta}`} />
+            )}
+            {largoAmbar > 0 && (
+              <circle cx="40" cy="40" r={radio} fill="none" stroke={TONO.preguntar.trazo} strokeWidth="10"
+                strokeDasharray={`${largoAmbar} ${vuelta}`}
+                strokeDashoffset={-(largoRosa + separacion)} />
+            )}
+          </svg>
+          <p className="absolute inset-0 grid place-content-center text-center leading-tight">
+            <span className="text-xl font-bold tabular-nums text-slate-900">{cuidados.length}</span>
+            <span className="text-[11px] text-slate-500">{cuidados.length === 1 ? "cobro" : "cobros"}</span>
+          </p>
+        </div>
+        <dl className="min-w-0 flex-1 space-y-2.5">
+          {frenados.length > 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className={"h-2.5 w-2.5 shrink-0 rounded-full " + TONO.bloquear.punto} aria-hidden="true" />
+              <dt className="flex-1 text-slate-600">No pagué</dt>
+              <dd className="font-semibold tabular-nums text-slate-900">{importe(montoFrenado, moneda)}</dd>
+            </div>
+          )}
+          {preguntas.length > 0 && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className={"h-2.5 w-2.5 shrink-0 rounded-full " + TONO.preguntar.punto} aria-hidden="true" />
+              <dt className="flex-1 text-slate-600">Te pregunto</dt>
+              <dd className="font-semibold tabular-nums text-slate-900">{importe(montoPregunta, moneda)}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+        {cuidados.map((c) => (
+          <li key={c.id}>
+            <details className="group">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
+                <span className={"h-2.5 w-2.5 shrink-0 rounded-full " + TONO[c.decision].punto} aria-hidden="true" />
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-sm font-semibold text-slate-900">{c.destino}</span>
+                  <span className="block text-xs text-slate-500">{c.motivo}</span>
+                </span>
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{importe(c.monto, c.moneda)}</span>
+                <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <p className="px-4 pb-3 pl-[2.375rem] text-[13px] leading-5 text-slate-600">
+                {c.porque}
+              </p>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-import { mockPropuestaIngreso } from "@belo/agentes/fixtures";
+import { mockPropuestaIngreso } from "@/lib/contrato/mocks";
 
 import { crearNuevaPropuestaDemo, respuestaError } from "@/app/api/propuestas/_control";
 import { propuestaSchema } from "@/lib/contrato/schemas";

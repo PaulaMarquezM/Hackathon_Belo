@@ -28,7 +28,9 @@ function problemaHistorial(error: unknown): ProblemaHistorial {
 
 export async function cargarDatosOperativos(): Promise<DatosOperativos> {
   const real = process.env.BELO_MODE === "real";
-  const hasta = new Date();
+  // El seed simulado termina en una fecha fija: si el corte fuera "ahora", el día de la demo
+  // las suscripciones del mes, el gasto semanal y las alertas cambiarían solos.
+  const hasta = real ? new Date() : new Date(datosDemo.al);
   const desde = new Date(hasta.getTime() - 120 * 24 * 60 * 60 * 1000).toISOString();
   const base: DatosOperativos = real
     ? { al: hasta.toISOString(), saldos: [], movimientos: [], tasas: [], reglas: [], alertas: [], presupuesto: null, precioUsdc: null }

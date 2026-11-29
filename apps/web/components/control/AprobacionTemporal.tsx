@@ -14,7 +14,8 @@ type EstadoAprobacion = { cotizacion: CotizacionOperacion; propuesta: Propuesta;
 
 function dinero(monto: number, moneda: string) {
   if (moneda === "USDC") return `${new Intl.NumberFormat("es-EC", { maximumFractionDigits: 2 }).format(monto)} USDC`;
-  return new Intl.NumberFormat("es-EC", { style: "currency", currency: moneda, maximumFractionDigits: 2 }).format(monto);
+  // Igual que en la app de Belo: la moneda adelante, sin el signo $ ambiguo.
+  return `${moneda} ${monto.toLocaleString("es-AR", { maximumFractionDigits: 2 })}`;
 }
 
 function textoEstado(estado: CotizacionOperacion["estado"]) {
@@ -102,12 +103,10 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       const datos = (await respuesta.json().catch(() => ({}))) as { cotizacion?: CotizacionOperacion; recibo?: { id: string }; error?: string };
       if (!respuesta.ok) throw new Error(datos.error ?? "No pudimos completar la acción.");
       if (datos.cotizacion && estado) setEstado({ ...estado, cotizacion: datos.cotizacion });
-      if (datos.recibo) {
-        setMensaje("Listo. Guardamos el recibo de esta operación.");
-        // Ejecutar devuelve el recibo y movimiento; la fuente de verdad del
-        // token sigue siendo Belo. La releemos para ocultar el botón usado.
-        await refrescar();
-      } else await refrescar();
+      // La fuente de verdad del token sigue siendo Belo: se relee para ocultar el botón usado.
+      await refrescar();
+      // El aviso va después de releer, porque refrescar() limpia el mensaje.
+      if (datos.recibo) setMensaje("Listo. Guardamos el recibo de esta operación.");
     } catch (error) {
       setMensaje(error instanceof Error ? error.message : "No pudimos completar la acción.");
     } finally {

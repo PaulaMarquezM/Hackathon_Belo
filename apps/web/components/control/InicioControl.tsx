@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { MessageCircle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { CircleHelp, MessageCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { DatosOperativos } from "@belo/agentes/calculos";
 import { BeloEstado } from "@/components/control/BeloEstado";
+import { GuiaInicio, guiaYaVista } from "@/components/control/GuiaInicio";
 import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { PropuestaCard } from "@/components/control/PropuestaCard";
 import { Chat } from "@/components/operaciones/Chat";
@@ -34,6 +35,12 @@ export function InicioControl({
   const [decision, setDecision] = useState(decisionInicial);
   const [versionPropuesta, setVersionPropuesta] = useState(0);
   const [errorPropuesta, setErrorPropuesta] = useState<string | null>(null);
+  const [guiaAbierta, setGuiaAbierta] = useState(false);
+
+  // La guía de primeros pasos sale una sola vez; después se repite desde "Ver la guía de nuevo".
+  useEffect(() => {
+    if (pestanaInicial === "inicio" && !guiaYaVista()) setGuiaAbierta(true);
+  }, [pestanaInicial]);
   const movimientos = useMemo(
     () =>
       Object.fromEntries(
@@ -93,6 +100,7 @@ export function InicioControl({
         />
       }
     >
+      <GuiaInicio abierta={guiaAbierta} onCerrar={() => setGuiaAbierta(false)} />
       {pestana === "inicio" ? (
         <>
           <Titulo
@@ -126,6 +134,15 @@ export function InicioControl({
               <Chat integrada movimientos={movimientos} />
             </section>
           </div>
+
+          <button
+            className="mx-auto mt-4 flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold text-violeta transition-opacity active:opacity-60 [@media(hover:hover)]:hover:bg-violeta-50"
+            onClick={() => setGuiaAbierta(true)}
+            type="button"
+          >
+            <CircleHelp className="h-4 w-4" aria-hidden="true" />
+            Ver la guía de nuevo
+          </button>
 
         </>
       ) : (
