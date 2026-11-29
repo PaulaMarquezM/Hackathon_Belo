@@ -52,10 +52,11 @@ Es la portada. Se pasa entre **Inicio** y **Propuestas** (y el resto de las secc
 
 **Pestaña Inicio**, de arriba hacia abajo:
 1. **"Hola, ¿qué querés revisar?"**
-2. **Resumen de tu dinero:** gasto semanal, saldos y suscripciones del mes contra el tope ("USD 112 de USD 100").
+2. **Aviso de pausa** (solo si pausaste al agente desde Configuración): "Tu agente está pausado", con **Reactivar agente**. También aparece en Propuestas.
+3. **Resumen de tu dinero:** gasto semanal, saldos y suscripciones del mes contra el tope ("USD 112 de USD 100").
    - **Lo que cuido con tus reglas:** cada cobro que el motor frenó ("No le pago a Netf1ix", etiqueta **No pago**) o que deja para revisar (**Te pregunto**: cobro repetido, primer cobro), con el porqué en una línea.
    - **Último ingreso:** "Te entraron USD 800" y "Tenés USD 180 para hacer rendir", con impuestos, gastos fijos y colchón. El botón **Ver la propuesta** prepara la conversión a USDC; los números finos están en "Ver los números".
-3. **Preguntale a tu analista:** un chat con preguntas sugeridas ("¿Cuánto gasté esta semana?"). Responde con los movimientos reales y no mueve dinero.
+4. **Preguntale a tu analista:** un chat con preguntas sugeridas ("¿Cuánto gasté esta semana?", "¿Dónde puedo gastar menos?"). Responde con los movimientos reales y no mueve dinero. A "¿en qué debería ahorrar o dejar de gastar?" responde con las categorías que más pesan en 30 días, aumentos de suscripciones, el exceso sobre el tope y los cobros para revisar.
 
 **Pestaña Propuestas** (`/?ver=propuestas`): lo que el agente propone hacer con tu plata, pendiente de tu OK (ver paso 3). Se llama así y no "Recomendaciones" o "Inversiones" porque la app no da consejo financiero y también propone cosas de seguridad, como congelar la tarjeta.
 
@@ -63,7 +64,7 @@ Es la portada. Se pasa entre **Inicio** y **Propuestas** (y el resto de las secc
 
 Se llega desde **Configuración** en el menú.
 - **La primera vez** (sin reglas activas): seis dilemas → tus reglas → **Probar con mis pagos** → "Así habría actuado" (90 días) → **Activar reglas**.
-- **Con reglas activas:** abre directo en tus reglas activas para cambiarlas. **Probar con mis pagos** lleva al mismo simulador de 90 días, y **Volver a responder las preguntas** reinicia los dilemas.
+- **Con reglas activas:** abre directo en tus reglas activas para cambiarlas. Al final está la **Pausa de emergencia** (botón de pánico): **Pausar a mi agente** es un toque, sin confirmación, y desde ahí el motor responde **No pago** a cualquier propuesta, incluso a una ya cotizada. **Reactivar agente** pide confirmación. **Probar con mis pagos** lleva al mismo simulador de 90 días, y **Volver a responder las preguntas** reinicia los dilemas.
 
 El simulador ya no tiene una entrada propia en el menú: siempre se llega desde Configuración. En cada paso hay una flecha para volver atrás.
 
@@ -110,6 +111,14 @@ Una propuesta es algo que la IA sugiere hacer con tu dinero, por ejemplo la **co
    - **No pago:** queda bloqueada. "Ya podés ver el recibo en el historial."
    - **Pago directo o Te pregunto:** aparece **Aprobar**. Si ya había cotización dice **Continuar aprobación**, y si venció, **Pedir nueva cotización**.
 5. Al tocar **Aprobar** se pide una cotización y se abre la pantalla de aprobación.
+
+### 3.1 Permisos que se ganaron
+Debajo de la propuesta, el agente sugiere dejar de preguntarte por comercios que ya se ganaron tu confianza. Sale de los últimos 90 días: comercios a los que el motor te habría preguntado **2 veces o más solo por un límite de monto** (pago grande o tope diario) y que igual pagaste. En la demo: **"Alquiler cowork se ganó tu confianza"** (3 veces, USD 220).
+- **Sí, pagalo directo:** ese comercio se paga sin preguntar **hasta ese monto**. Si pide más, te pregunto igual. No vale para otro comercio ni para una imitación ("Alquiler c0work").
+- **Seguí preguntándome:** descarta la sugerencia en este dispositivo.
+- **Ya les pago directo:** lista los comercios de confianza, con **Quitar** para volver a preguntar.
+
+Nunca saltea el colchón, las inversiones, un comercio nuevo, un posible duplicado ni las barreras de sistema.
 
 ## 4. Aprobar la operación (`/aprobar/:id`)
 

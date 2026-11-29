@@ -6,6 +6,10 @@ import { useMemo, useState } from "react";
 
 import type { DatosOperativos } from "@belo/agentes/calculos";
 import { BeloEstado } from "@/components/control/BeloEstado";
+import { BotonPanico } from "@/components/control/BotonPanico";
+import { ConfianzaSugerencias } from "@/components/control/ConfianzaSugerencias";
+import type { SugerenciaConfianza } from "@/lib/confianza";
+import type { ComercioDeConfianza } from "@/lib/contrato/types";
 import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { PropuestaCard } from "@/components/control/PropuestaCard";
 import { Chat } from "@/components/operaciones/Chat";
@@ -21,7 +25,14 @@ export function InicioControl({
   datos,
   pestanaInicial = "inicio",
   modoDemo = false,
+  pausa = { pausado: false, desde: null },
+  sugerenciasConfianza = [],
+  confiables = [],
 }: {
+  /** Botón de pánico: si el agente está pausado, todo queda en No pago. */
+  pausa?: { pausado: boolean; desde: string | null };
+  sugerenciasConfianza?: SugerenciaConfianza[];
+  confiables?: ComercioDeConfianza[];
   /** Modo simulado: permite crear otra propuesta de prueba. */
   modoDemo?: boolean;
   pestanaInicial?: Pestana;
@@ -99,6 +110,9 @@ export function InicioControl({
             bajada="Tus permisos y operaciones, en un solo lugar."
             titulo="Hola, ¿qué querés revisar?"
           />
+          <div className="lg:max-w-xl">
+            <BotonPanico pausado={pausa.pausado} desde={pausa.desde} soloSiPausado />
+          </div>
 
           <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
             <section aria-label="Resumen de tu dinero">
@@ -134,6 +148,7 @@ export function InicioControl({
             titulo="Propuestas"
             bajada="Lo que te propongo hacer con tu plata. Nada se mueve sin tu OK."
           />
+          <BotonPanico pausado={pausa.pausado} desde={pausa.desde} soloSiPausado />
           {propuesta && !datos.problemaHistorial ? (
             <PropuestaCard
               decisionInicial={
@@ -181,6 +196,9 @@ export function InicioControl({
             <p className="mt-2 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">
               {errorPropuesta}
             </p>
+          )}
+          {!datos.problemaHistorial && (
+            <ConfianzaSugerencias confiables={confiables} sugerencias={sugerenciasConfianza} />
           )}
         </section>
       )}

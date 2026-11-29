@@ -212,6 +212,7 @@ export const intenciones = [
   "comercios_nuevos",
   "duplicado",
   "ahorro",
+  "recortar",
   "desconocida",
 ] as const;
 export type Intencion = (typeof intenciones)[number];
@@ -221,6 +222,8 @@ export function reconocerPregunta(mensaje: string): Intencion {
   if (/duplicad|dos veces|doble cobro/.test(texto)) return "duplicado";
   if (/comercio|negocio|destinatario/.test(texto) && /nuev|primer/.test(texto)) return "comercios_nuevos";
   if (/mayor|mas (caro|alto|grande)|gaste mas/.test(texto)) return "mayor_gasto";
+  // "¿En qué debería ahorrar / dejar de gastar?" pide dónde recortar, no el reparto del ingreso.
+  if (/dejar de gastar|gastar menos|gasto de mas|recort|reduc|achic|en que (?:deberia |puedo |podria )?ahorr|donde (?:deberia |puedo |podria )?ahorr|ahorrar en/.test(texto)) return "recortar";
   if (/repart|ahorr|invert|colchon|excedente/.test(texto)) return "ahorro";
   if (/recibi|ingres|entro|cobre/.test(texto)) return "ingresos";
   if (/suscrip|netflix|spotify|recurrent/.test(texto)) return "suscripciones";
@@ -358,11 +361,53 @@ export function responderPregunta(
         fuentes: ingreso ? [ingreso.id] : [],
       };
     }
+    case "recortar":
+      return dondeRecortar(datos, moneda ?? "USD");
     default:
       return {
         respuesta:
-          "Podés preguntarme por los pagos de la semana, tus suscripciones, el mayor gasto, los ingresos o los comercios nuevos.",
+          "Podés preguntarme por los pagos de la semana, tus suscripciones, el mayor gasto, los ingresos, los comercios nuevos o dónde gastar menos.",
         fuentes: [],
       };
   }
+}
+
+/**
+ * Dónde se puede gastar menos, solo con hechos del historial: las categorías que más pesan en
+ * los últimos 30 días, aumentos de suscripciones, exceso sobre el tope y cobros para revisar.
+ * Describe el gasto; no recomienda productos financieros.
+ */
+export function dondeRecortar(datos: DatosOperativos, moneda: Moneda = "USD"): { respuesta: string; fuentes: string[] } {
+  const desde = Date.parse(datos.al) - 30 * 24 * 60 * 60 * 1000;
+  const pagos = pagosAlCorte(datos, moneda).filter((m) => Date.parse(m.fecha) >= desde);
+  if (!pagos.length) return { respuesta: "No registraste pagos en " + moneda + " en los últimos 30 días.", fuentes: [] };
+
+  const porCategoria = new Map<string, Movimiento[]>();
+  for (const pago of pagos) porCategoria.set(pago.categoria, [...(porCategoria.get(pago.categoria) ?? []), pago]);
+  const ranking = [...porCategoria]
+    .map(([categoria, movimientos]) => ({ categoria, movimientos, suma: total(movimientos) }))
+    .sort((a, b) => b.suma - a.suma)
+    .slice(0, 2);
+  const pesan = ranking.map((r) => r.categoria.toLowerCase() + " (" + importe(r.suma, moneda) + ")");
+
+  const pistas: string[] = [];
+  const fuentes = ranking.map((r) => [...r.movimientos].sort((a, b) => b.monto - a.monto)[0].id);
+  const subs = detectarSuscripciones(datos, moneda);
+  const aumento = subs.aumentos[0];
+  if (aumento) {
+    pistas.push(aumento.actual.destino.slice(0, 40) + " subió " + numero.format(aumento.porcentaje) + "% (" + importe(aumento.previo.monto, moneda) + " → " + importe(aumento.actual.monto, moneda) + ")");
+    fuentes.push(aumento.actual.id);
+  }
+  if (subs.exceso) pistas.push("tus suscripciones están " + importe(subs.exceso, moneda) + " por encima de tu tope");
+  const raros = datos.alertas.filter((a) => a.tipo === "duplicado" || a.tipo === "comercio_nuevo");
+  if (raros.length) {
+    pistas.push(raros.length + (raros.length === 1 ? " cobro que conviene revisar" : " cobros que conviene revisar"));
+    fuentes.push(...raros.slice(0, 2).map((a) => a.movimientoId));
+  }
+
+  const lista = (items: string[]) => new Intl.ListFormat("es-AR").format(items);
+  const respuesta =
+    "En los últimos 30 días lo que más pesa es " + lista(pesan) + "." +
+    (pistas.length ? " Por dónde empezar a gastar menos: " + lista(pistas) + "." : "");
+  return { respuesta: respuesta.slice(0, 480), fuentes: [...new Set(fuentes)] };
 }

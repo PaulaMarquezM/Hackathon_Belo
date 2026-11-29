@@ -96,8 +96,11 @@ const usd = (monto: number) => `USD ${monto.toLocaleString("es-AR")}`;
 /** Texto corto y simple para cada regla. Nunca "regla 3 activada". */
 export function describirRegla(regla: Regla): { titulo: string; detalle: string; efecto: "pregunta" | "frena" } {
   switch (regla.tipo) {
-    case "max_por_pago":
-      return { titulo: "Pagos grandes", detalle: `Más de ${usd(regla.parametros.monto)}, te pregunto`, efecto: "pregunta" };
+    case "max_por_pago": {
+      const confianza = regla.parametros.confianza ?? [];
+      const excepto = confianza.length ? ` (salvo ${confianza.map((c) => `${c.destino} hasta ${usd(c.monto)}`).join(", ")})` : "";
+      return { titulo: "Pagos grandes", detalle: `Más de ${usd(regla.parametros.monto)}, te pregunto${excepto}`, efecto: "pregunta" };
+    }
     case "max_diario_destinatario":
       return { titulo: "Por persona, por día", detalle: `Más de ${usd(regla.parametros.monto)} al día, te pregunto`, efecto: "pregunta" };
     case "destinatario_nuevo":

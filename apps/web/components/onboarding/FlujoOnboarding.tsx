@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
+import { BotonPanico } from "@/components/control/BotonPanico";
+import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { describirRegla, resumirPerfil, valorRegla } from "@/app/(onboarding)/_lib/reglas";
 import type { BorradorReglas, Dilema, Regla, RespuestaDilema } from "@/lib/contrato/types";
 
@@ -36,6 +38,8 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   const [error, setError] = useState<string | null>(null);
   const [preparando, setPreparando] = useState(inicio !== undefined);
   const [desdeActivas, setDesdeActivas] = useState(false);
+  // Abierto desde Configuración: la barra lateral (compu) sigue visible en todos los pasos.
+  const menu = inicio !== undefined ? <MenuPrincipal actual="configuracion" /> : undefined;
   const huellaSimulada = useRef("");
   const avanzando = useRef(false);
   const router = useRouter();
@@ -70,7 +74,7 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
     if (Object.keys(respuestas).length > 0) sessionStorage.setItem(CLAVE_RESPUESTAS, JSON.stringify(respuestas));
   }, [respuestas]);
 
-  if (!dilemas || preparando) return <Pantalla><p className="pt-10 text-center text-slate-400">Cargando…</p></Pantalla>;
+  if (!dilemas || preparando) return <Pantalla menu={menu} angosto><p className="pt-10 text-center text-slate-400">Cargando…</p></Pantalla>;
 
   const huella = JSON.stringify(reglas.map((r) => [r.id, r.parametros]));
   const reglaEditada = reglas.find((r) => r.id === editando) ?? null;
@@ -166,6 +170,7 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   if (etapa === "dilemas") {
     return (
       <Pantalla
+        menu={menu} angosto
         onAtras={cargando ? undefined : () => {
           if (avanzando.current) return;
           if (paso > 0) setPaso(paso - 1);
@@ -188,10 +193,9 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   if (etapa === "reglas") {
     return (
       <Pantalla
-        onAtras={() => {
-          if (desdeActivas) router.push("/");
-          else { setEtapa("dilemas"); setPaso(dilemas.length - 1); }
-        }}
+        menu={menu} angosto
+        // En Configuración las reglas son la pantalla principal: en el celular se ve el ☰, no una flecha.
+        onAtras={desdeActivas ? undefined : () => { setEtapa("dilemas"); setPaso(dilemas.length - 1); }}
         pie={
           <BotonPrincipal onClick={() => correrSimulacion()} disabled={cargando !== null}>
             {cargando === "simular" ? "Probando…" : "Probar con mis pagos"}
@@ -221,6 +225,12 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
             Volver a responder las preguntas
           </button>
         )}
+        {desdeActivas && (
+          <section aria-labelledby="pausa-titulo" className="mt-8">
+            <h2 id="pausa-titulo" className="mb-2 text-sm font-semibold text-slate-500">Pausa de emergencia</h2>
+            <BotonPanico />
+          </section>
+        )}
         {error && <Aviso>{error}</Aviso>}
         {hoja}
       </Pantalla>
@@ -230,6 +240,7 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   if (etapa === "simulador" && simulacion) {
     return (
       <Pantalla
+        menu={menu} angosto
         onAtras={() => setEtapa("reglas")}
         pie={
           <BotonPrincipal onClick={activar} disabled={cargando !== null}>
@@ -285,7 +296,7 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   }
 
   return (
-    <Pantalla pie={<Link href="/" className="grid h-14 w-full place-items-center rounded-full bg-violeta font-semibold text-white">Ir al inicio</Link>}>
+    <Pantalla menu={menu} angosto pie={<Link href="/" className="grid h-14 w-full place-items-center rounded-full bg-violeta font-semibold text-white">Ir al inicio</Link>}>
       <div className="flex flex-col items-center pt-10 text-center">
         <span className="grid h-20 w-20 place-items-center rounded-full bg-violeta text-white shadow-lg shadow-violeta/30">
           <Check className="h-10 w-10" strokeWidth={3} />

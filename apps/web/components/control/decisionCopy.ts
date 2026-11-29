@@ -23,6 +23,7 @@ export function nombreRegla(id: string) {
   if (id === "sistema-comercio-imitado") return "Protección ante comercio imitado";
   if (id === "sistema-posible-duplicado") return "Posible cobro duplicado";
   if (id === "sistema-accion-sensible") return "Acción sensible";
+  if (id === "sistema-agente-pausado") return "Botón de pánico";
   if (id === "sistema-inversion-no-configurada") return "Inversión autorizada";
   return id.replace(/^regla[-_]?/i, "").replaceAll("_", " ").replaceAll("-", " ");
 }

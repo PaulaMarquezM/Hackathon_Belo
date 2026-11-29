@@ -66,14 +66,20 @@ export interface ReglaBase {
   creadaEn: string;
 }
 
+/** Comercio que se ganó tu confianza: se le paga directo hasta este monto aunque supere el límite general. */
+export interface ComercioDeConfianza {
+  destino: string;
+  monto: number;
+}
+
 export interface ReglaMaxPorPago extends ReglaBase {
   tipo: "max_por_pago";
-  parametros: { monto: number; moneda: Moneda };
+  parametros: { monto: number; moneda: Moneda; confianza?: ComercioDeConfianza[] };
 }
 
 export interface ReglaMaxDiarioDestinatario extends ReglaBase {
   tipo: "max_diario_destinatario";
-  parametros: { monto: number; moneda: Moneda; destino: string };
+  parametros: { monto: number; moneda: Moneda; destino: string; confianza?: ComercioDeConfianza[] };
 }
 
 export interface ReglaDestinatarioNuevo extends ReglaBase {
