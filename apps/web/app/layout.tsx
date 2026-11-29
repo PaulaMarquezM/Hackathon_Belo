@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Belo Permisos",
+  title: "AgenticAIX4Belo",
   description: "Demo de aprobación humana para operaciones simuladas.",
 };
 

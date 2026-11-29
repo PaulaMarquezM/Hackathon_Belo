@@ -1,4 +1,4 @@
-# Workflow de Equipo — Belo Permisos
+# Workflow de Equipo — AgenticAIX4Belo
 
 Ver también: [ARQUITECTURA.md](ARQUITECTURA.md), [CONTRATO_DATOS.md](CONTRATO_DATOS.md) y [MCP_BELO.md](MCP_BELO.md).
 

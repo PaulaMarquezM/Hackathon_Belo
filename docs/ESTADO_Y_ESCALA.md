@@ -1,4 +1,4 @@
-# Estado final, escala y viabilidad — Belo Permisos
+# Estado final, escala y viabilidad — AgenticAIX4Belo
 
 Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · [ARQUITECTURA.md](ARQUITECTURA.md) · [COSTOS.md](COSTOS.md) · [MCP_BELO.md](MCP_BELO.md).
 

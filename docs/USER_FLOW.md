@@ -1,4 +1,4 @@
-# Flujo de usuario — Belo Permisos
+# Flujo de usuario — AgenticAIX4Belo
 
 Recorrido paso a paso de la app, pantalla por pantalla, tal como la ve la persona en el celular. La idea central se repite en todo el flujo: **la IA propone, las reglas deciden y la persona confirma**.
 

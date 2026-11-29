@@ -13,7 +13,7 @@ export type GenerarBorrador = (pedido: {
 export type OrigenBorrador = "ia" | "determinista";
 
 export const SISTEMA_DILEMAS = [
-  "Traducís las respuestas de una persona a un borrador de reglas para Belo Permisos.",
+  "Traducís las respuestas de una persona a un borrador de reglas para AgenticAIX4Belo.",
   "Recibís las respuestas y un borrador de referencia armado con un mapeo fijo.",
   "Devolvé el mismo conjunto de reglas: mismos id, tipo, parametros, origenDilemaId y creadaEn, todas con activa en false.",
   "No agregues, quites ni aflojes reglas. No inventes montos.",

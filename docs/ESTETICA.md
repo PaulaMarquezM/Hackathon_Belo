@@ -1,4 +1,4 @@
-# Estética de Belo Permisos
+# Estética de AgenticAIX4Belo
 
 Todas las pantallas tienen que verse como **una pantalla más de la app de Belo**. La referencia es el onboarding de la Slice 2 (`/onboarding`, PR #1): antes de diseñar algo, abrilo en el celular y copiá sus piezas. No inventen otro estilo.
 

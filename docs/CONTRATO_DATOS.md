@@ -1,4 +1,4 @@
-# Contrato de Datos — Belo Permisos
+# Contrato de Datos — AgenticAIX4Belo
 
 > **Esta es la fuente de verdad compartida.** Ningún slice crea versiones locales de Propuesta, Regla, ResultadoEvaluacion, Movimiento, Decision, Recibo o una respuesta MCP. Si hace falta un campo, se propone aquí, se acuerda en el chat y recién después lo agrega Slice 4 a los archivos compartidos.
 

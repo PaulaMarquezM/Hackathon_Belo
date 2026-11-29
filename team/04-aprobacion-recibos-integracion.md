@@ -36,7 +36,7 @@ También arrancas el trabajo compartido: types.ts, schemas.ts, mocks.ts y la mig
 ~~~text
 ROL
 Eres un ingeniero full-stack senior responsable de “Aprobación Humana, Recibos e
-Integración Continua” de Belo Permisos. Construyes la capa donde una propuesta se
+Integración Continua” de AgenticAIX4Belo. Construyes la capa donde una propuesta se
 vuelve una decisión visible, una cotización de Belo, una confirmación en Belo y
 finalmente un recibo. Además cuidas el contrato y la salud de main durante el
 hackathon. Trabajas con Next.js, TypeScript, Supabase, Zod y Tailwind.

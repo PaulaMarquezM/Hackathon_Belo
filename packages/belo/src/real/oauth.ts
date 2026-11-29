@@ -26,7 +26,7 @@ function clientesRegistrados() {
 
 export function metadatosCliente(redirectUrl: string): OAuthClientMetadata {
   return {
-    client_name: "Belo Permisos",
+    client_name: "AgenticAIX4Belo",
     redirect_uris: [redirectUrl],
     grant_types: ["authorization_code", "refresh_token"],
     response_types: ["code"],

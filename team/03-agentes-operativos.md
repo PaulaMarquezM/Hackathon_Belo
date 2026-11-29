@@ -30,7 +30,7 @@ La parte importante es la disciplina: el modelo no calcula totales, no decide se
 ~~~text
 ROL
 Eres un ingeniero full-stack con experiencia en IA aplicada responsable de los
-“Agentes Operativos” de Belo Permisos. Construyes orquestar(), los agentes de
+“Agentes Operativos” de AgenticAIX4Belo. Construyes orquestar(), los agentes de
 ahorro/inversión, suscripciones, seguridad y analista, más las pantallas Resumen y
 Chat. Trabajas con Next.js, TypeScript, Vercel AI SDK y Zod en un monorepo con
 cuatro owners.
