@@ -1,8 +1,5 @@
 .escena {
   width: 100%;
-  border-radius: 1.5rem;
-  background: white;
-  box-shadow: 0 5px 20px rgb(34 0 96 / 7%);
 }
 
 .lienzo {
@@ -13,28 +10,9 @@
   place-items: center;
   overflow: hidden;
   padding: clamp(1.25rem, 2.5vw, 2.75rem) 1.25rem;
-  border-radius: 1.5rem 1.5rem 0 0;
-  background: theme("colors.violeta.DEFAULT");
 }
 
-/* Arcos del fondo y una tarjeta detrás del comprobante. */
-.lienzo::before,
-.lienzo::after {
-  position: absolute;
-  z-index: -1;
-  top: -67%;
-  right: -12%;
-  width: 75%;
-  height: 225%;
-  transform: rotate(40deg);
-  border: 1px solid rgb(231 219 255 / 32%);
-  border-radius: 50%;
-  content: "";
-}
-
-.lienzo::after {
-  right: -23%;
-}
+/* Sin fondo propio: el comprobante y la tarjeta flotan sobre la página. */
 
 .tarjeta {
   position: absolute;
@@ -64,7 +42,7 @@
   transform: translateX(-7%) rotate(-3deg);
   border-radius: 0.8rem 0.8rem 0 0;
   background: white;
-  filter: drop-shadow(0 9px 9px rgb(34 0 96 / 17%));
+  filter: drop-shadow(0 12px 18px rgb(34 0 96 / 14%));
 }
 
 .papel::after {
@@ -114,5 +92,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.75rem clamp(0.875rem, 2vw, 1.75rem);
+  width: min(100%, 26rem);
+  margin: 0.5rem auto 0;
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  border-radius: 1.25rem;
+  background: white;
+  box-shadow: 0 3px 15px rgb(34 0 96 / 6%);
 }

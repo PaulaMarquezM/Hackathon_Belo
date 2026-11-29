@@ -160,12 +160,15 @@ export function InicioControl({
 
         </>
       ) : (
-        <section aria-label="Propuestas" className="lg:max-w-2xl">
+        <section aria-label="Propuestas">
           <Titulo
             titulo="Propuestas"
             bajada="Lo que te propongo hacer con tu plata. Nada se mueve sin tu OK."
           />
           <BotonPanico pausado={pausa.pausado} desde={pausa.desde} soloSiPausado />
+          {/* En compu: la propuesta a la izquierda y los permisos a la derecha. */}
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+          <div>
           {propuesta && !datos.problemaHistorial ? (
             <PropuestaCard
               decisionInicial={
@@ -214,9 +217,13 @@ export function InicioControl({
               {errorPropuesta}
             </p>
           )}
+          </div>
           {!datos.problemaHistorial && (
-            <ConfianzaSugerencias confiables={confiables} sugerencias={sugerenciasConfianza} />
+            <div className="lg:[&>section]:mt-0">
+              <ConfianzaSugerencias confiables={confiables} sugerencias={sugerenciasConfianza} />
+            </div>
           )}
+          </div>
         </section>
       )}
     </Pantalla>

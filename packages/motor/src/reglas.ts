@@ -1,4 +1,4 @@
-import { comercioImitado, normalizarComercio, textoSospechoso } from "./normalizar";
+import { comercioImitado, comerciosLegitimos, normalizarComercio, textoSospechoso } from "./normalizar";
 import type { Hallazgo, Movimiento, OpcionesEvaluacion, Propuesta, Regla } from "./tipos";
 
 /** Tipos de propuesta que mueven dinero hacia afuera de la cuenta. */
@@ -70,8 +70,7 @@ export function barrerasDeSistema(ctx: ContextoEvaluacion): Hallazgo[] {
   }
 
   if (PAGA_A_TERCERO.has(propuesta.tipo)) {
-    const conocidos = new Set(ctx.historial.map((m) => m.destino));
-    const imitado = comercioImitado(propuesta.destino, conocidos);
+    const imitado = comercioImitado(propuesta.destino, comerciosLegitimos(ctx.historial));
     if (imitado) {
       hallazgos.push({
         reglaId: "sistema-comercio-imitado",

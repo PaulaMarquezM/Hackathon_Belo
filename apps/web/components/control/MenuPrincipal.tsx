@@ -6,7 +6,7 @@ import {
   Inbox,
   Menu,
   ReceiptText,
-  ShieldCheck,
+  Send,
   SlidersHorizontal,
   X,
 } from "lucide-react";
@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export type SeccionMenu =
-  "inicio" | "propuestas" | "recibos" | "ataque" | "configuracion";
+  "inicio" | "propuestas" | "ordenar" | "recibos" | "ataque" | "configuracion";
 
 const SECCIONES: Array<{
   id: SeccionMenu;
@@ -38,18 +38,18 @@ const SECCIONES: Array<{
     icono: Inbox,
   },
   {
+    id: "ordenar",
+    texto: "Ordenale a tu agente",
+    bajada: "Pedile algo y mirá si lo hace",
+    href: "/ordenar",
+    icono: Send,
+  },
+  {
     id: "recibos",
     texto: "Recibos",
     bajada: "Qué pasó con cada operación",
     href: "/control",
     icono: ReceiptText,
-  },
-  {
-    id: "ataque",
-    texto: "Modo ataque",
-    bajada: "Intentá engañar a tu agente",
-    href: "/nucleo",
-    icono: ShieldCheck,
   },
   {
     id: "configuracion",

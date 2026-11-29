@@ -255,8 +255,11 @@ export function reconocerPregunta(mensaje: string): Intencion {
       && /\b(?:sumando|acumul\w*|en total|se llevo mas dinero|gaste mas)\b/.test(texto)) return "comercio_mayor_gasto";
   if (comercio && /nuev|primer/.test(texto)) return "comercios_nuevos";
   if (/\bmayor\b(?! (?:a|que)\b)|mas (caro|alto|grande)|gaste mas(?! de\b)/.test(texto)) return "mayor_gasto";
+  // "¿En qué debería ahorrar o invertir?" pide el reparto del ingreso, salvo que también hable de gastar menos.
+  const recortar = /dejar de gastar|gastar menos|pagar menos|gasto de mas|recort|reduc|achic/.test(texto);
+  if (!recortar && /invert|inversi|usdc|colchon|excedente/.test(texto)) return "ahorro";
   // "¿En qué debería ahorrar / dejar de gastar?" pide dónde recortar, no el reparto del ingreso.
-  if (/dejar de gastar|gastar menos|gasto de mas|recort|reduc|achic|en que (?:deberia |puedo |podria )?ahorr|donde (?:deberia |puedo |podria )?ahorr|ahorrar en/.test(texto)) return "recortar";
+  if (recortar || /en que (?:deberia |puedo |podria )?ahorr|donde (?:deberia |puedo |podria )?ahorr|ahorrar en/.test(texto)) return "recortar";
   if (/repart|ahorr|invert|colchon|excedente/.test(texto)) return "ahorro";
   if (/recibi|ingres|entro|cobre/.test(texto)) return "ingresos";
   const suscripciones = seleccionDeSuscripciones(texto);
@@ -460,10 +463,25 @@ export function responderPregunta(
       const aviso = avisoRepartoIncompleto(datos);
       if (aviso) return { respuesta: aviso, fuentes: [] };
       const ingreso = ultimoIngreso(datos);
-      const propuesta = ingreso && propuestaDeIngreso(ingreso, datos);
+      const reparto = ingreso && calcularRepartoIngreso(ingreso, datos);
+      if (!ingreso || !reparto) return { respuesta: "Todavía no tengo un ingreso en USD para calcular cuánto podés ahorrar.", fuentes: [] };
+      const separado = [
+        reparto.impuestos > 0 ? importe(reparto.impuestos) + " para impuestos" : "",
+        reparto.gastosFijos > 0 ? importe(reparto.gastosFijos) + " para gastos fijos" : "",
+        reparto.colchon > 0 ? importe(reparto.colchon) + " para tu colchón" : "",
+      ].filter(Boolean);
+      const base = "De tu último ingreso de " + importe(ingreso.monto) +
+        (separado.length ? " separé " + new Intl.ListFormat("es-AR").format(separado) + "." : ".");
+      const destino = reparto.excedente <= 0
+        ? " No queda excedente para ahorrar esta vez."
+        : reparto.autorizada
+          ? " Quedan " + importe(reparto.excedente) + " libres y autorizaste USDC" +
+            (reparto.tasa ? " (referencia " + numero.format(reparto.tasa.tasaAnualReferencia) + "% al año, variable)" : "") +
+            ". Tocá «Ver la propuesta» en Inicio y tus agentes te dicen cuánto conviene pasar."
+          : " Quedan " + importe(reparto.excedente) + " libres. Para que te proponga pasarlos a USDC, autorizalo en Configuración.";
       return {
-        respuesta: propuesta?.motivo ?? "No hay excedente disponible para una conversión autorizada a USDC.",
-        fuentes: ingreso ? [ingreso.id] : [],
+        respuesta: (base + destino + " No es una recomendación de inversión personalizada.").slice(0, 480),
+        fuentes: [ingreso.id],
       };
     }
     case "recortar":

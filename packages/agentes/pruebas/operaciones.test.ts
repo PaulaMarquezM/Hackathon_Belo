@@ -130,6 +130,21 @@ describe("orquestador sin proveedor", () => {
     expect(r.agente).toBe("ahorro_inversion");
   });
 
+  it.each(["y en que deberia ahorra o invertir mas", "¿Cuánto puedo invertir en USDC?"])(
+    "ahorrar o invertir responde el reparto, no dónde recortar: %s", async (mensaje) => {
+      const r = await orquestar({ mensaje }, datosSeed, "prueba");
+      expect(r.agente).toBe("ahorro_inversion");
+      expect(r.respuesta).toContain("Quedan USD 180 libres");
+      expect(r.respuesta).not.toContain("lo que más pesa");
+    },
+  );
+
+  it("en qué debo pagar menos responde dónde recortar", async () => {
+    const r = await orquestar({ mensaje: "En que debo pagar menos este mes" }, datosSeed, "prueba");
+    expect(r.agente).toBe("analista");
+    expect(r.respuesta).toContain("lo que más pesa");
+  });
+
   it.each(["¿Cuánto recibí el mes pasado en USD?", "¿Cuánto recibí en octubre de 2026?"])(
     "suma solo ingresos del período solicitado: %s", async mensaje => {
       const r = await orquestar({ mensaje }, datosSeed, "prueba");

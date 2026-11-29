@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartColumn, ChevronDown, PiggyBank, Repeat2, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { ChartColumn, ChevronDown, PiggyBank, Repeat2, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { z } from "zod";
 import { consejoResponseSchema } from "@/lib/contrato/schemas";
@@ -14,7 +14,7 @@ const AGENTES: Record<Opinion["agente"] | "orquestador", { nombre: string; icono
   seguridad: { nombre: "Seguridad", icono: ShieldCheck },
   suscripciones: { nombre: "Suscripciones", icono: Repeat2 },
   analista: { nombre: "Analista", icono: ChartColumn },
-  orquestador: { nombre: "Orquestador", icono: Sparkles },
+  orquestador: { nombre: "Orquestador", icono: Workflow },
 };
 
 const usd = (valor: number) =>
@@ -106,10 +106,32 @@ export function VerPropuestaConsejo({
   );
 }
 
-/** Desplegable "Cómo lo decidieron tus agentes" dentro de la tarjeta de la propuesta. */
-export function ExplicacionConsejo({ propuestaId }: { propuestaId: string }) {
+/**
+ * Desplegable "Cómo lo decidieron tus agentes" dentro de la tarjeta de la propuesta.
+ * Usa el consejo guardado en este navegador; si no está, lo recalcula en el servidor (sin IA).
+ */
+export function ExplicacionConsejo({ propuesta }: { propuesta: Propuesta }) {
   const [consejo, setConsejo] = useState<Consejo | null>(null);
-  useEffect(() => setConsejo(leerConsejo(propuestaId)), [propuestaId]);
+  const ingresoId = propuesta.metadata?.movimientoOrigenId;
+  const delConsejo = propuesta.tipo === "conversion" && propuesta.motivo.includes("consejo de agentes");
+
+  useEffect(() => {
+    const guardado = leerConsejo(propuesta.id);
+    if (guardado) return setConsejo(guardado);
+    if (!delConsejo || !ingresoId) return;
+    let vigente = true;
+    fetch("/api/consejo?movimientoId=" + encodeURIComponent(ingresoId))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const leido = consejoResponseSchema.safeParse(json);
+        // Solo si la cuenta de hoy da el mismo monto que la propuesta.
+        if (vigente && leido.success && leido.data.montoFinalUsd === propuesta.monto) setConsejo(leido.data);
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [propuesta.id, propuesta.monto, delConsejo, ingresoId]);
   if (!consejo) return null;
 
   const reservas = consejo.opiniones.filter((o) => o.reservaUsd > 0);
@@ -118,7 +140,7 @@ export function ExplicacionConsejo({ propuestaId }: { propuestaId: string }) {
   return (
     <details className="group mt-3 rounded-xl bg-slate-50">
       <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-semibold text-violeta [&::-webkit-details-marker]:hidden">
-        <Sparkles className="h-4 w-4" aria-hidden="true" />
+        <Workflow className="h-4 w-4" aria-hidden="true" />
         Cómo lo decidieron tus agentes
         <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 transition-transform group-open:rotate-180" />
       </summary>
