@@ -1,16 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  BarChart3,
-  ChevronRight,
-  House,
-  MessageCircle,
-  ReceiptText,
-  ShieldCheck,
-  SlidersHorizontal,
-  Inbox,
-} from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { DatosOperativos } from "@belo/agentes/calculos";
@@ -23,36 +14,6 @@ import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import type { Decision, Propuesta } from "@/lib/contrato/types";
 
 type Pestana = "inicio" | "propuestas";
-
-function EnlaceInicio({
-  href,
-  icono,
-  titulo,
-  bajada,
-}: {
-  href: string;
-  icono: typeof ReceiptText;
-  titulo: string;
-  bajada: string;
-}) {
-  return (
-    <Link
-      className="flex min-h-16 items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_1px_3px_rgba(15,23,42,0.06)] transition hover:bg-violeta-50"
-      href={href}
-    >
-      <IconoCirculo icono={icono} />
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold text-slate-900">
-          {titulo}
-        </span>
-        <span className="block truncate text-[13px] text-slate-500">
-          {bajada}
-        </span>
-      </span>
-      <ChevronRight className="h-5 w-5 text-violeta" />
-    </Link>
-  );
-}
 
 export function InicioControl({
   propuestaInicial,
@@ -131,8 +92,6 @@ export function InicioControl({
           }}
         />
       }
-      pieSoloCelular
-      pie={<BarraPestanas actual={pestana} onCambiar={cambiarPestana} />}
     >
       {pestana === "inicio" ? (
         <>
@@ -168,35 +127,6 @@ export function InicioControl({
             </section>
           </div>
 
-          <section
-            className="mt-5 space-y-2 lg:hidden"
-            aria-label="Más opciones"
-          >
-            <EnlaceInicio
-              bajada="Mirá y cambiá tus reglas"
-              href="/onboarding"
-              icono={SlidersHorizontal}
-              titulo="Configurar permisos"
-            />
-            <EnlaceInicio
-              bajada="Qué habría pasado en tus últimos 90 días"
-              href="/onboarding?ver=simulador"
-              icono={BarChart3}
-              titulo="Simular tus reglas"
-            />
-            <EnlaceInicio
-              bajada="Probá las garantías del motor"
-              href="/nucleo"
-              icono={ShieldCheck}
-              titulo="Modo ataque"
-            />
-            <EnlaceInicio
-              bajada="Decisiones y comprobantes guardados"
-              href="/control"
-              icono={ReceiptText}
-              titulo="Ver recibos"
-            />
-          </section>
         </>
       ) : (
         <section aria-label="Propuestas" className="lg:max-w-2xl">
@@ -255,40 +185,5 @@ export function InicioControl({
         </section>
       )}
     </Pantalla>
-  );
-}
-
-function BarraPestanas({
-  actual,
-  onCambiar,
-}: {
-  actual: Pestana;
-  onCambiar: (p: Pestana) => void;
-}) {
-  const pestanas = [
-    { id: "inicio" as const, texto: "Inicio", icono: House },
-    { id: "propuestas" as const, texto: "Propuestas", icono: Inbox },
-  ];
-  return (
-    <nav
-      aria-label="Secciones"
-      className="grid grid-cols-2 rounded-full bg-white p-1.5 shadow-[0_4px_16px_rgba(15,23,42,0.10)]"
-    >
-      {pestanas.map(({ id, texto, icono: Icono }) => {
-        const activa = actual === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-current={activa ? "page" : undefined}
-            onClick={() => onCambiar(id)}
-            className={`flex h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold ${activa ? "bg-violeta text-white" : "text-slate-500"}`}
-          >
-            <Icono className="h-5 w-5" />
-            {texto}
-          </button>
-        );
-      })}
-    </nav>
   );
 }

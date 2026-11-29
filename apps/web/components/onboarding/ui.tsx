@@ -44,7 +44,6 @@ export function Pantalla({
   pasos,
   derecha,
   menu,
-  pieSoloCelular,
 }: {
   children: React.ReactNode;
   pie?: React.ReactNode;
@@ -55,8 +54,6 @@ export function Pantalla({
   derecha?: React.ReactNode;
   /** Botón del menú principal, a la izquierda del logo. Las pantallas de un flujo usan `onAtras`. */
   menu?: React.ReactNode;
-  /** El pie se oculta en compu, donde la barra lateral ya lo reemplaza (por ejemplo, las pestañas de Inicio). */
-  pieSoloCelular?: boolean;
 }) {
   const lateral = isValidElement(menu) ? cloneElement(menu as React.ReactElement<{ variante?: string }>, { variante: "lateral" }) : null;
   return (
@@ -88,7 +85,7 @@ export function Pantalla({
         </header>
         <main className={`flex-1 px-5 pb-6 pt-2 ${lateral ? "lg:px-10 lg:pb-10" : ""}`}>{children}</main>
         {pie && (
-          <footer className={`sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 ${pieSoloCelular ? "lg:hidden" : ""}`}>
+          <footer className={`sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4`}>
             <div className={lateral ? "lg:mx-auto lg:max-w-md" : undefined}>{pie}</div>
           </footer>
         )}
