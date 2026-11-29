@@ -414,7 +414,7 @@ Todas las rutas devuelven JSON. Los errores usan el formato uniforme { error, co
 | POST | /api/motor/evaluar | Slice 1 | { propuesta, reglas, historial } | ResultadoEvaluacion |
 | POST | /api/motor/simular | Slice 1 | { reglas } | ResultadoSimulacion |
 | GET | /api/onboarding/dilemas | Slice 2 | — | { dilemas: Dilema[] } |
-| POST | /api/onboarding/reglas/proponer | Slice 2 | { respuestas: RespuestaDilema[] } | BorradorReglas |
+| POST | /api/onboarding/reglas/proponer | Slice 2 | { respuestas: RespuestaDilema[] } | BorradorReglas (header `X-Origen-Borrador: ia \| determinista`) |
 | POST | /api/reglas/confirmar | Slice 2 | { reglas: Regla[] } | { reglas: Regla[] } |
 | GET | /api/reglas | Slice 2 | — | { reglas: Regla[] } |
 | POST | /api/eventos | Slice 3 | { tipo: "ingreso" | "cobro", movimientoId } | { propuesta?: Propuesta, alerta?: AlertaSeguridad, respuesta?: string } |

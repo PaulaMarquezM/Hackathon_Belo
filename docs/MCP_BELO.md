@@ -87,7 +87,7 @@ La app actúa como **cliente MCP** con OAuth. Se usa el cliente del SDK oficial 
 Manejo de tokens:
 
 - Los tokens se guardan **solo en servidor**: en una cookie httpOnly cifrada o en memoria del proceso para la demo local. Nunca en `localStorage`, en el repo, en logs ni en Supabase sin acuerdo del equipo.
-- La URL de callback depende del entorno: `http://localhost:3000/api/belo/oauth/callback` en local. Si se despliega en Vercel, se registra la URL del deploy.
+- La URL de callback depende del entorno: `http://localhost:3000/api/belo/oauth/callback` en local. **Belo solo acepta direcciones locales o dominios autorizados:** con `https://belo-permisos.vercel.app` responde `400 invalid_redirect_uri`. Por eso Vercel corre en `BELO_MODE=mock` y el tramo con dinero real se hace desde localhost, hasta que Belo autorice el dominio.
 - Desconectar es quitar los tokens. Belo invalida el acceso en 15 minutos. Para cortarlo al instante hay que avisarle al equipo de Belo.
 - Cada persona se conecta con **su propia** cuenta. Nadie comparte el login ni el código del mail.
 
@@ -178,5 +178,6 @@ Para no abusar de `belo_preview_swap`, el adapter pide el precio solo al armar u
 | "No encontramos tu cuenta de belo" | Se entró con una cuenta de Google cuyo mail no es el de Belo. Entrar con el código por correo usando el mail de Belo. |
 | "No pudimos iniciar sesión con esa cuenta" | El mail no está dado de alta para la hackathon. Avisar al equipo de Belo. |
 | No llega el código | Revisar spam y esperar un minuto antes de pedir otro: hay un tope de pedidos seguidos. |
+| `400 invalid_redirect_uri` al conectar desde Vercel | Belo no tiene autorizado ese dominio. Usar localhost para el modo real o pedir a Belo que agregue el dominio. |
 | 429 / demasiados intentos | Mucha gente en la misma red. Esperar un minuto y reintentar, o pasar a modo mock. |
 | "No tenés permisos" en una herramienta | No se tildó en la pantalla de permisos. Desconectar y volver a conectar. |

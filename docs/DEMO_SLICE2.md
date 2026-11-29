@@ -29,7 +29,7 @@ Frase que aparece al final: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo 
 **0:30–1:00 · Dilemas y reglas**
 1. Abrir `/onboarding` en el celular.
 2. Tocar **Continuar** seis veces y contar en voz alta una o dos preguntas ("Netflix subió 20%: ¿la pago?").
-3. En **Tus reglas** mostrar que cada una dice qué hace y su valor. No se activó nada todavía.
+3. En **Tus reglas** mostrar que cada una dice qué hace y su valor. No se activó nada todavía. Las explicaciones las elige la IA entre textos permitidos; si la IA falla, aparecen las del mapeo fijo y el guion sigue igual.
 4. Tocar **Probar con mis pagos**.
 
 **1:00–1:45 · Simulador**
@@ -42,5 +42,7 @@ Frase que aparece al final: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo 
 
 - El simulador usa el motor real de Slice 1 (`/api/motor/simular`) aunque `NEXT_PUBLIC_USE_MOCKS=true`. Si el endpoint falla, el navegador recalcula con las mismas reglas y movimientos.
 - **Orden:** se **simula primero y se activa al final**, para que nada quede activo sin haberlo probado. El README ya lo dice así.
+- Tocar **Continuar** con una pausa breve entre dilema y dilema: el botón se bloquea un instante para evitar envíos duplicados.
+- En producción (https://belo-permisos.vercel.app) el recorrido completo se verificó el 28 nov: 95 / 13 / 2, activar y ¡Listo! Activar deja las 7 reglas del guion, así que el resumen vuelve a mostrar "USD 112 de USD 100".
 - Abrir la demo en una pestaña limpia: las respuestas se guardan en la pestaña y una prueba anterior puede dejar otras opciones marcadas.
 - Comprobar en `GET /api/reglas` que quedaron exactamente estas 7 reglas antes del tramo de 1:45.

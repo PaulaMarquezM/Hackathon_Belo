@@ -1,5 +1,7 @@
 # Belo Permisos — Plan de Hackathon
 
+> **Estado (28 nov 2026):** la app está completa de punta a punta y en producción en **https://belo-permisos.vercel.app** (modo simulado). 183 tests en verde. Qué se hizo, qué falta, por qué es viable y cómo escalarlo: [docs/ESTADO_Y_ESCALA.md](docs/ESTADO_Y_ESCALA.md). Recorrido pantalla por pantalla: [docs/USER_FLOW.md](docs/USER_FLOW.md).
+
 > Nombre de trabajo. Puede cambiarse en el pitch o en la interfaz sin cambiar el contrato, el modelo de datos ni los nombres de paquetes.
 
 Un agente financiero para freelancers y personas de Latinoamérica que analizan dinero en varias monedas. Detecta gastos y riesgos, configura reglas desde situaciones cotidianas, propone ahorro e inversión, y puede preparar operaciones en Belo a través de su MCP. Nunca decide ni mueve dinero por cuenta propia: la IA propone, un motor determinista decide y la persona conserva la confirmación final.
@@ -8,6 +10,10 @@ Un agente financiero para freelancers y personas de Latinoamérica que analizan 
 
 | Documento | Para qué sirve |
 |---|---|
+| [docs/ESTADO_Y_ESCALA.md](docs/ESTADO_Y_ESCALA.md) | Estado final, pendientes, por qué es viable y cómo escalarlo. |
+| [docs/USER_FLOW.md](docs/USER_FLOW.md) | Flujo de usuario paso a paso, pantalla por pantalla, y recorrido de la demo. |
+| [docs/DEMO_SLICE2.md](docs/DEMO_SLICE2.md) | Tramo de reglas y simulador del guion (0:30–1:45), con las reglas exactas. |
+| [docs/ESTETICA.md](docs/ESTETICA.md) | Colores, tipografía, componentes y textos al estilo Belo. |
 | [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Stack, flujo completo, propiedad de carpetas y decisiones contra la sobre-ingeniería. |
 | [docs/CONTRATO_DATOS.md](docs/CONTRATO_DATOS.md) | Tipos, schemas, mocks, dueños de escritura, herramientas MCP y endpoints compartidos. Léelo antes de implementar. |
 | [docs/WORKFLOW_EQUIPO.md](docs/WORKFLOW_EQUIPO.md) | Día 0, ramas, merges, checkpoints, demo y regla de recorte de alcance. |
@@ -56,10 +62,12 @@ La última fila resuelve la diferencia entre la política del motor y el flujo d
 | 0:30–1:00 | Se responden seis dilemas con botones. Cada respuesta se traduce a una regla legible, con su origen y su valor; todavía no se activa ninguna. | 2 |
 | 1:00–1:45 | Simulador sobre 90 días (110 pagos): pago directo 95, te pregunto 13 y no pago 2, con la lista de casos. Se ajusta una regla, se vuelve a simular y recién entonces se activan las reglas. | 2 + 1 |
 | 1:45–2:15 | Llegan USD 800: impuestos, fijos, colchón y USD 180 a USDC (tasa de referencia 3% anual, variable, con riesgo). El motor pregunta, se aprueba, Belo cotiza y la persona lo aprueba en la app de Belo (le llega una notificación); Belo ejecuta una conversión real de monto chico y aparece el recibo. | 3 + 1 + 4 |
-| 2:15–2:40 | Cobro duplicado: el agente de seguridad propone congelar la tarjeta, el motor pregunta y se aprueba (modo simulado: el MCP de Belo no expone tarjetas). | 3 + 4 |
+| 2:15–2:40 | Cobro duplicado: el agente de seguridad propone congelar la tarjeta, el motor pregunta y se aprueba (modo simulado: el MCP de Belo no expone tarjetas). ⚠️ Falta el botón en la alerta para llegar a esa propuesta desde la UI ([pendientes](docs/ESTADO_Y_ESCALA.md#2-hasta-dónde-llegamos-y-qué-falta)). | 3 + 4 |
 | 2:40–3:00 | Historial de recibos: qué pasó, por qué, cuánto y qué regla, de cada operación aprobada o frenada. Cierre: la IA propone, las reglas deciden y la persona confirma. | 4 |
 
-La operación de 1:45–2:15 es la demostración de punta a punta obligatoria. Se ensaya con el mismo seed.json que alimenta todos los números mostrados. Es el tramo más ajustado, porque incluye aprobar en la app de Belo: la cuenta queda conectada y el celular con la app de Belo a mano antes de empezar, y si la aprobación se traba se pasa a `BELO_MODE=mock` sin cortar el guion.
+Las decisiones se muestran igual en toda la app: **Pago directo** (permitir), **Te pregunto** (preguntar) y **No pago** (bloquear).
+
+La operación de 1:45–2:15 es la demostración de punta a punta obligatoria. Se ensaya con el mismo seed.json que alimenta todos los números mostrados. Es el tramo más ajustado, porque incluye aprobar en la app de Belo: la cuenta queda conectada y el celular con la app de Belo a mano antes de empezar, y si la aprobación se traba se pasa a `BELO_MODE=mock` sin cortar el guion. Como Belo todavía no acepta el dominio de Vercel para OAuth, el tramo con dinero real se presenta desde localhost; la versión de Vercel queda en modo simulado.
 
 ## Los cuatro slices verticales
 
@@ -86,5 +94,6 @@ El producto funciona como una sola aplicación porque comparte el contrato de da
 - La aprobación humana se resuelve en dos capas: tarjeta interna de revisar para decisiones Preguntar y la aprobación en Belo (notificación en la app de Belo; vence a los 15 minutos) para toda operación monetaria. En modo mock, esa aprobación se simula en /aprobar.
 - No hay consejo financiero personalizado. El agente de ahorro e inversión **sí propone** poner el sobrante a rendir en USDC, pero solo si la persona autorizó ese producto (regla inversion_autorizada), con una **tasa de referencia del 3% anual** mostrada como variable y con riesgo explícito. Nunca dice "te recomiendo comprar".
 - Dos modelos de IA de OpenAI: GPT-4o mini (`gpt-4o-mini`) para casi todo y GPT-4o (`gpt-4o`) solo para dilemas → reglas. Costo estimado: unos USD 0,04 por usuario activo al mes ([docs/COSTOS.md](docs/COSTOS.md)).
-- Una sola pantalla de inicio con resumen, propuestas pendientes y chat. Diseño responsive, pensado primero para celular. Interfaz en español simple, sin jerga ("No pagué esto porque es un comercio nuevo", nunca "regla 3 activada").
-- El plan gratuito de Vercel alcanza para el hackathon: las llamadas de IA son cortas y siempre tienen una plantilla de respaldo.
+- Una sola pantalla de inicio con dos pestañas: **Inicio** (resumen y chat) y **Para vos** (propuestas pendientes). La tarjeta de costo de IA vive en `/operaciones`. Diseño responsive, pensado primero para celular. Interfaz en español simple, sin jerga ("No pagué esto porque es un comercio nuevo", nunca "regla 3 activada").
+- El plan gratuito de Vercel alcanza para el hackathon: las llamadas de IA son cortas y siempre tienen una plantilla de respaldo. Cada merge a `main` despliega solo (Root Directory `apps/web`, Node 22).
+- Al proponer reglas, la IA solo elige entre textos de explicación permitidos para cada regla. Si cambia una regla o falla, se usa el mapeo fijo; nada queda activo hasta que la persona toca **Activar reglas**.

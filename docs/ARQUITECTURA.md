@@ -19,7 +19,7 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
 | Belo | Cliente del SDK oficial MCP para TypeScript en packages/belo, contra `https://b2b.belo.app/mcp` con OAuth | Interfaz BeloAdapter con dos implementaciones: real (MCP de Belo) y mock (seed). Se elige con `BELO_MODE`. |
 | Datos | Supabase Postgres con RLS | Cinco tablas simples, persistencia de demo y panel de inspección. La service role vive solo en servidor. |
 | Pruebas | Vitest | Prioridad para el motor, riesgo, vencimiento de cotización y flujo de ejecución. |
-| Deploy | Vercel, plan gratuito | Un solo deploy para la app; variables de entorno configuradas en el proyecto, nunca en Git. Alcanza para el hackathon porque las llamadas de IA son cortas y tienen plantilla de respaldo. |
+| Deploy | Vercel, plan gratuito: https://belo-permisos.vercel.app | Un solo deploy para la app; variables de entorno configuradas en el proyecto, nunca en Git. Root Directory `apps/web` (con archivos fuera de la raíz habilitados para los paquetes), Node 22 y deploy automático en cada merge a `main`. Corre con `BELO_MODE=mock` porque Belo todavía no acepta ese dominio para OAuth. |
 | Paquetes | pnpm workspace sin Turborepo | Suficiente para importar paquetes locales sin añadir una capa de build/orquestación innecesaria. |
 
 ## 3. Flujo de punta a punta
@@ -157,9 +157,10 @@ El paquete motor no importa Next.js, Supabase, SDK de IA ni MCP. Recibe datos pl
 
 ## 8. Experiencia de uso
 
-- **Una sola pantalla de inicio** (`app/page.tsx`, Slice 4) con tres bloques: resumen (componentes de Slice 3), propuestas pendientes con la tarjeta Aprobar/Revisar (Slice 4) y chat del analista (Slice 3). Las demás pantallas (onboarding, simulador, recibos) se abren desde ahí.
+- **Una sola pantalla de inicio** (`app/page.tsx`, Slice 4) con dos pestañas abajo: **Inicio** (resumen de Slice 3, chat del analista y accesos) y **Para vos** (propuesta pendiente con la tarjeta de Slice 4). Las demás pantallas (onboarding, simulador, recibos, modo ataque) se abren desde ahí. Recorrido completo en [USER_FLOW.md](USER_FLOW.md).
 - **Responsive, pensado primero para celular.** Cada slice hace sus pantallas usables a 375 px; Slice 4 lo verifica en cada ronda de integración.
-- **Aprobar con un toque.** La tarjeta muestra monto, motivo y regla en lenguaje simple, con los botones Aprobar y Revisar.
+- **Aprobar con un toque.** La tarjeta muestra monto, motivo y regla en lenguaje simple, con **Aprobar**, **Revisar con mis reglas** y **Ver detalle** (que solo abre la explicación, no ejecuta nada).
+- **Las mismas palabras en toda la app:** Pago directo (permitir), Te pregunto (preguntar) y No pago (bloquear).
 - **Valores por defecto listos.** Las reglas propuestas tras los dilemas vienen precargadas; la persona solo ajusta lo que quiere.
 - **Español simple, sin jerga.** "No pagué esto porque es un comercio nuevo", nunca "regla 3 activada".
 
@@ -173,3 +174,11 @@ El paquete motor no importa Next.js, Supabase, SDK de IA ni MCP. Recibe datos pl
 - RLS queda activado aun para datos simulados. El identificador de usuario de demo se resuelve en servidor y no se confía sin validar desde el cliente.
 - Toda respuesta de IA se valida con Zod antes de usarse. Si falla, se muestra un fallback seed/mocked y la demo continúa.
 - En modo real, la aprobación ocurre en la app de Belo de la persona. En modo mock, approval_url usa un token aleatorio de un solo uso asociado a cotización, vencimiento y estado. Una cotización expirada, rechazada o ya ejecutada nunca se vuelve a ejecutar.
+
+## 10. Estado de la implementación
+
+Todo el flujo de la sección 3 está implementado y en `main`. Detalle de lo hecho, lo pendiente, la viabilidad y cómo escalar en [ESTADO_Y_ESCALA.md](ESTADO_Y_ESCALA.md).
+
+- **IA:** el helper `generarConIA` (`packages/agentes/ia.ts`) usa `generateText` con `Output.object` y Zod, reintenta una vez si la salida no valida, corta a los 8 segundos y siempre devuelve un respaldo determinista. Registra tokens y costo por sesión.
+- **Proponer reglas:** la IA devuelve el borrador completo, pero solo se acepta si las reglas son idénticas al mapeo fijo (`isDeepStrictEqual`) y cada explicación es una de las permitidas. La respuesta trae `X-Origen-Borrador: ia | determinista`.
+- **Simulador:** siempre llama a `/api/motor/simular` (el mismo `evaluar()` que en vivo). Solo si el endpoint falla muestra un resultado fijo.

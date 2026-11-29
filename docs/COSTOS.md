@@ -10,6 +10,8 @@ La mayor parte del producto **no usa IA**: el motor de reglas, el simulador de 9
 
 > **≈ USD 0,04 de IA por usuario activo al mes** (≈ USD 0,11 con un margen ×3 por reintentos y prompts más largos).
 
+> **Medido en la app (28 nov):** una llamada real de dilemas → reglas con GPT-4o usó **2.112 tokens de entrada y 917 de salida: USD 0,01445**, contra USD 0,01425 estimados. La estimación se sostiene.
+
 ## 2. Modelos y precios
 
 | Uso | Modelo | Entrada (USD / 1M tokens) | Salida (USD / 1M tokens) |
@@ -51,5 +53,5 @@ Lo que cuesta cero en IA: motor `evaluar()`, simulador, detecciones, reparto del
 
 - Toda llamada de IA pasa por un solo helper de `packages/agentes` (Slice 3), que registra modelo, tokens de entrada, tokens de salida y costo calculado con la tabla de la sección 2.
 - Para la demo, los registros viven en memoria del servidor y en logs. Persistirlos en Supabase es P1 y necesita acuerdo, porque sería una sexta tabla.
-- Una tarjeta "Costo de IA" en la pantalla de inicio muestra el costo de la sesión y la proyección "costo de IA por usuario al mes" (llamadas medidas × 30 por mes).
+- Una tarjeta "Costo de IA" en `/operaciones` (se sacó de Inicio para no recargarlo) muestra el costo de la sesión y la proyección "costo de IA por usuario al mes" (llamadas medidas × 30 por mes).
 - Antes de grabar, se reemplazan las cifras de la sección 3 por las medidas.
