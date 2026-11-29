@@ -106,10 +106,32 @@ export function VerPropuestaConsejo({
   );
 }
 
-/** Desplegable "Cómo lo decidieron tus agentes" dentro de la tarjeta de la propuesta. */
-export function ExplicacionConsejo({ propuestaId }: { propuestaId: string }) {
+/**
+ * Desplegable "Cómo lo decidieron tus agentes" dentro de la tarjeta de la propuesta.
+ * Usa el consejo guardado en este navegador; si no está, lo recalcula en el servidor (sin IA).
+ */
+export function ExplicacionConsejo({ propuesta }: { propuesta: Propuesta }) {
   const [consejo, setConsejo] = useState<Consejo | null>(null);
-  useEffect(() => setConsejo(leerConsejo(propuestaId)), [propuestaId]);
+  const ingresoId = propuesta.metadata?.movimientoOrigenId;
+  const delConsejo = propuesta.tipo === "conversion" && propuesta.motivo.includes("consejo de agentes");
+
+  useEffect(() => {
+    const guardado = leerConsejo(propuesta.id);
+    if (guardado) return setConsejo(guardado);
+    if (!delConsejo || !ingresoId) return;
+    let vigente = true;
+    fetch("/api/consejo?movimientoId=" + encodeURIComponent(ingresoId))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        const leido = consejoResponseSchema.safeParse(json);
+        // Solo si la cuenta de hoy da el mismo monto que la propuesta.
+        if (vigente && leido.success && leido.data.montoFinalUsd === propuesta.monto) setConsejo(leido.data);
+      })
+      .catch(() => {});
+    return () => {
+      vigente = false;
+    };
+  }, [propuesta.id, propuesta.monto, delConsejo, ingresoId]);
   if (!consejo) return null;
 
   const reservas = consejo.opiniones.filter((o) => o.reservaUsd > 0);
