@@ -163,7 +163,7 @@ export function opcionesRapidas(regla: Regla): number[] {
     case "tope_suscripciones_mes":
       return [50, 100, 150, 200];
     case "saldo_minimo":
-      return [200, 300, 500, 1000];
+      return [300, 500, 1000, 2000, 5000];
     case "subida_precio":
       return [5, 10, 15, 25];
     case "inversion_autorizada":
@@ -181,8 +181,10 @@ export function parametroEditable(regla: Regla): ParametroEditable | null {
     case "max_por_pago":
     case "max_diario_destinatario":
     case "tope_suscripciones_mes":
-    case "saldo_minimo":
       return { clave: "monto", etiqueta: "Monto", sufijo: "USD", min: 1, max: 100_000, paso: 10 };
+    case "saldo_minimo":
+      // El colchón se mueve en saltos grandes: de USD 300 a USD 2.000 no deberían ser cien toques.
+      return { clave: "monto", etiqueta: "Monto", sufijo: "USD", min: 100, max: 100_000, paso: 100 };
     case "subida_precio":
       return { clave: "porcentaje", etiqueta: "Subida máxima", sufijo: "%", min: 0, max: 100, paso: 5 };
     case "inversion_autorizada":

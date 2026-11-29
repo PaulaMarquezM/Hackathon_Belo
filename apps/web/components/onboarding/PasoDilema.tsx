@@ -60,6 +60,9 @@ export function PasoDilema({ dilema, opcionElegida, onElegir, deshabilitado }: P
           );
         })}
       </div>
+      {dilema.opciones.some((o) => /USD|%/.test(o.etiqueta)) && (
+        <p className="mt-4 text-center text-xs text-slate-400">Después podés ajustar el monto en tus reglas.</p>
+      )}
     </section>
   );
 }

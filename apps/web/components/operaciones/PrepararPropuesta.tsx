@@ -7,9 +7,12 @@ import type { Propuesta } from "@/lib/contrato/types";
 export function PrepararPropuesta({
   movimientoId,
   onPropuestaPreparada,
+  destacado = false,
 }: {
   movimientoId: string;
   onPropuestaPreparada?: (propuesta: Propuesta) => void;
+  /** Botón principal a lo ancho, para cuando es la acción de la tarjeta. */
+  destacado?: boolean;
 }) {
   const [propuesta, setPropuesta] = useState<Propuesta>();
   const [cargando, setCargando] = useState(false);
@@ -46,9 +49,13 @@ export function PrepararPropuesta({
           type="button"
           onClick={preparar}
           disabled={cargando}
-          className="min-h-11 rounded-full bg-white px-4 text-sm font-semibold text-[#5300DA] disabled:opacity-60"
+          className={
+            destacado
+              ? "min-h-12 w-full rounded-full bg-[#5300DA] px-4 text-[15px] font-semibold text-white active:opacity-80 disabled:opacity-60"
+              : "min-h-11 rounded-full bg-white px-4 text-sm font-semibold text-[#5300DA] disabled:opacity-60"
+          }
         >
-          {cargando ? "Preparando…" : "Preparar propuesta"}
+          {cargando ? "Preparando…" : destacado ? "Ver la propuesta" : "Preparar propuesta"}
         </button>
       )}
       {aviso && (

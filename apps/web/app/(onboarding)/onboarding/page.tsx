@@ -6,10 +6,11 @@ export const metadata: Metadata = {
   title: "Armá tus reglas · AgenticAIX4Belo",
 };
 
-export default function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+  const { ver } = await searchParams;
   return (
     <div className="min-h-dvh bg-fondo">
-      <FlujoOnboarding />
+      <FlujoOnboarding inicio={ver === "simulador" ? "simulador" : ver === "preguntas" ? undefined : "reglas"} />
     </div>
   );
 }

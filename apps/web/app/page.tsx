@@ -6,7 +6,8 @@ import { InicioControl } from "@/components/control/InicioControl";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+  const { ver } = await searchParams;
   const [datos, propuestaInicial] = await Promise.all([
     cargarDatosOperativos(),
     process.env.BELO_MODE === "real" ? null : cargarPropuestaDemo(mockPropuestaIngreso),
@@ -22,5 +23,5 @@ export default async function HomePage() {
     }
   }
 
-  return <InicioControl datos={datos} decisionInicial={decisionInicial} propuestaInicial={propuestaInicial} />;
+  return <InicioControl pestanaInicial={ver === "propuestas" ? "propuestas" : "inicio"} datos={datos} decisionInicial={decisionInicial} propuestaInicial={propuestaInicial} />;
 }

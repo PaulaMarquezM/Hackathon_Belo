@@ -87,7 +87,7 @@ La app actúa como **cliente MCP** con OAuth. Se usa el cliente del SDK oficial 
 Manejo de tokens:
 
 - Los tokens se guardan **solo en servidor**: en una cookie httpOnly cifrada o en memoria del proceso para la demo local. Nunca en `localStorage`, en el repo, en logs ni en Supabase sin acuerdo del equipo.
-- La URL de callback depende del entorno: `http://localhost:3000/api/belo/oauth/callback` en local. **Belo solo acepta direcciones locales o dominios autorizados:** con `https://belo-permisos.vercel.app` responde `400 invalid_redirect_uri`. Por eso Vercel corre en `BELO_MODE=mock` y el tramo con dinero real se hace desde localhost, hasta que Belo autorice el dominio.
+- La URL de callback depende del entorno: `http://localhost:3000/api/belo/oauth/callback` en local. **Belo solo acepta direcciones locales o dominios autorizados:** con los dominios de Vercel (`https://agenticaix4belo.vercel.app` y el anterior `https://belo-permisos.vercel.app`) responde `400 invalid_redirect_uri`. Por eso Vercel corre en `BELO_MODE=mock` y el tramo con dinero real se hace desde localhost, hasta que Belo autorice el dominio.
 - Desconectar es quitar los tokens. Belo invalida el acceso en 15 minutos. Para cortarlo al instante hay que avisarle al equipo de Belo.
 - Cada persona se conecta con **su propia** cuenta. Nadie comparte el login ni el código del mail.
 
