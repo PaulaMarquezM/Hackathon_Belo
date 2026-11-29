@@ -80,18 +80,20 @@ const reglaBaseSchema = {
   creadaEn: fechaIsoSchema,
 };
 
+/** Comercios que se ganaron tu confianza: se les paga directo hasta su monto. Solo los agrega tu OK. */
+const confianzaSchema = z.array(z.object({ destino: textoCortoSchema, monto: montoSchema }).strict()).max(20);
 const reglaMaxPorPagoSchema = z
   .object({
     ...reglaBaseSchema,
     tipo: z.literal("max_por_pago"),
-    parametros: z.object({ monto: montoSchema, moneda: monedaSchema }).strict(),
+    parametros: z.object({ monto: montoSchema, moneda: monedaSchema, confianza: confianzaSchema.optional() }).strict(),
   })
   .strict();
 const reglaMaxDiarioDestinatarioSchema = z
   .object({
     ...reglaBaseSchema,
     tipo: z.literal("max_diario_destinatario"),
-    parametros: z.object({ monto: montoSchema, moneda: monedaSchema, destino: textoCortoSchema }).strict(),
+    parametros: z.object({ monto: montoSchema, moneda: monedaSchema, destino: textoCortoSchema, confianza: confianzaSchema.optional() }).strict(),
   })
   .strict();
 const reglaDestinatarioNuevoSchema = z

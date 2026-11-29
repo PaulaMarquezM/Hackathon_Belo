@@ -182,3 +182,10 @@ Todo el flujo de la sección 3 está implementado y en `main`. Detalle de lo hec
 - **IA:** el helper `generarConIA` (`packages/agentes/ia.ts`) usa `generateText` con `Output.object` y Zod, reintenta una vez si la salida no valida, corta a los 8 segundos y siempre devuelve un respaldo determinista. Registra tokens y costo por sesión.
 - **Proponer reglas:** la IA devuelve el borrador completo, pero solo se acepta si las reglas son idénticas al mapeo fijo (`isDeepStrictEqual`) y cada explicación es una de las permitidas. La respuesta trae `X-Origen-Borrador: ia | determinista`.
 - **Simulador:** siempre llama a `/api/motor/simular` (el mismo `evaluar()` que en vivo). Solo si el endpoint falla muestra un resultado fijo.
+
+## 11. Botón de pánico y permisos que se ganan
+
+- **Botón de pánico** (`POST /api/agente/pausa`): `evaluarConMotor` en `app/api/propuestas/_control.ts` lo revisa antes que cualquier regla y, si está pausado, devuelve **No pago** con la regla `sistema-agente-pausado`. Todas las rutas (revisar, iniciar, confirmar, ejecutar) pasan por ahí.
+  - Se guarda como una **fila inactiva de `reglas`** con `origen_dilema_id = "pausa-agente"`, para no agregar una tabla en la demo. `leerReglas` solo lee filas activas, así que el motor nunca la toma como regla, y `guardarReglasActivas` no la borra. Sin Supabase queda en memoria.
+  - Con usuarios reales conviene moverlo a una tabla `ajustes` por usuario.
+- **Permisos que se ganan** (`lib/confianza`, `POST /api/reglas/confianza`): `sugerirConfianza` corre la simulación de 90 días y propone comercios a los que solo frenaron límites de monto, 2 veces o más. Con el OK de la persona se agrega `{ destino, monto }` al parámetro opcional `confianza` de `max_por_pago` y `max_diario_destinatario`. El motor compara el comercio normalizado exacto y el monto, así que una imitación no hereda la confianza y las barreras de sistema siguen antes.

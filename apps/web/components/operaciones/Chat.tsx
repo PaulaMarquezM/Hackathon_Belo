@@ -11,6 +11,7 @@ const preguntas = [
   "¿Cuál fue mi mayor gasto?",
   "¿Cuánto recibí este mes?",
   "¿Qué comercios son nuevos?",
+  "¿Dónde puedo gastar menos?",
 ];
 type Turno = { pregunta: string; respuesta: string; fuentes: string[] };
 

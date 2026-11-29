@@ -27,6 +27,9 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 | Diseño Belo, pensado para celular (safe areas, toques de 44 px, sin barras de scroll) | ✅ | [ESTETICA.md](ESTETICA.md) |
 | Menú principal (☰ en celular, barra lateral en compu) y layout ancho desde 1024 px | ✅ | `components/control/MenuPrincipal.tsx` |
 | "Lo que cuido con tus reglas" y "Tenés USD 180 para hacer rendir" en el resumen | ✅ | `components/operaciones/Resumen.tsx` |
+| Botón de pánico: pausar al agente y todo queda en No pago | ✅ | `/api/agente/pausa`, `BotonPanico.tsx` |
+| Permisos que se ganan: el agente propone pagar directo a comercios de confianza | ✅ | `lib/confianza`, `ConfianzaSugerencias.tsx` |
+| Chat: "¿Dónde puedo gastar menos?" | ✅ | `packages/agentes/calculos.ts` |
 
 **Tests:** 186 en verde (motor 20, belo 26, agentes 38, web 102) y TypeScript sin errores.
 

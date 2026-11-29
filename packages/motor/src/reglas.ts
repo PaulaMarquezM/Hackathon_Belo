@@ -117,6 +117,14 @@ export function barrerasDeSistema(ctx: ContextoEvaluacion): Hallazgo[] {
 
 // ── Las siete reglas del catálogo ─────────────────────────────────────────────
 
+/**
+ * Un comercio de confianza se paga directo hasta su monto. Se compara el comercio normalizado exacto,
+ * así una imitación ("Netf1ix") no hereda la confianza; las barreras de sistema la frenan antes.
+ */
+function deConfianza(lista: Array<{ destino: string; monto: number }> | undefined, ctx: ContextoEvaluacion, monto: number) {
+  return Boolean(lista?.some((c) => normalizarComercio(c.destino) === ctx.comercio && monto <= c.monto + EPSILON));
+}
+
 export function aplicarRegla(regla: Regla, ctx: ContextoEvaluacion): Hallazgo | null {
   const { propuesta } = ctx;
   if (!MUEVE_DINERO.has(propuesta.tipo)) return null;
@@ -125,6 +133,7 @@ export function aplicarRegla(regla: Regla, ctx: ContextoEvaluacion): Hallazgo | 
     case "max_por_pago": {
       const { monto, moneda } = regla.parametros;
       if (propuesta.moneda !== moneda || propuesta.monto <= monto + EPSILON) return null;
+      if (deConfianza(regla.parametros.confianza, ctx, propuesta.monto)) return null;
       return {
         reglaId: regla.id,
         tipo: regla.tipo,
@@ -144,6 +153,7 @@ export function aplicarRegla(regla: Regla, ctx: ContextoEvaluacion): Hallazgo | 
         .filter((m) => mismoDiaUtc(new Date(m.fecha), ctx.ahora))
         .reduce((total, m) => total + m.monto, 0);
       if (yaHoy + propuesta.monto <= monto + EPSILON) return null;
+      if (deConfianza(regla.parametros.confianza, ctx, yaHoy + propuesta.monto)) return null;
       const margen = Math.max(0, monto - yaHoy);
       const fraccionado = yaHoy > 0;
       return {

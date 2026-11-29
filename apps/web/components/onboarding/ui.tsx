@@ -45,6 +45,7 @@ export function Pantalla({
   pasos,
   derecha,
   menu,
+  angosto,
 }: {
   children: React.ReactNode;
   pie?: React.ReactNode;
@@ -55,6 +56,8 @@ export function Pantalla({
   derecha?: React.ReactNode;
   /** Botón del menú principal, a la izquierda del logo. Las pantallas de un flujo usan `onAtras`. */
   menu?: React.ReactNode;
+  /** Con barra lateral, mantiene la columna de celular centrada (flujos paso a paso). */
+  angosto?: boolean;
 }) {
   const lateral = isValidElement(menu) ? cloneElement(menu as React.ReactElement<{ variante?: string }>, { variante: "lateral" }) : null;
   return (
@@ -62,7 +65,7 @@ export function Pantalla({
       {lateral && (
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 border-r border-slate-200/70 bg-white lg:block">{lateral}</aside>
       )}
-      <div className={`mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo ${lateral ? "lg:max-w-6xl" : "sm:max-w-lg"}`}>
+      <div className={`mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo ${lateral && !angosto ? "lg:max-w-6xl" : "sm:max-w-lg"}`}>
         <header className={`sticky top-0 z-10 flex min-h-14 items-center gap-3 bg-fondo/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur ${lateral ? "lg:min-h-16 lg:px-10" : ""}`}>
           {onAtras ? (
             <button type="button" onClick={onAtras} aria-label={textoAtras ?? "Atrás"} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-slate-900 hover:bg-slate-100">
