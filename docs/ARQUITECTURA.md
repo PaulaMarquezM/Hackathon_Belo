@@ -205,3 +205,13 @@ Para un evento de ingreso, el orquestador ya no elige un solo especialista: cons
 - **La IA solo redacta.** Cada agente y el orquestador eligen entre dos textos ya calculados (`generarConIA` con un `z.enum`), en paralelo: 5 llamadas a GPT-4o-mini, unos USD 0,0003 por consejo. Sin clave, queda el texto directo.
 - **La salida sigue siendo una propuesta** `conversion` por el monto final, registrada con `registrarPropuestaOperativa`. Después la evalúa el motor y la persona confirma, como cualquier otra.
 - El chat y `/api/eventos` siguen enrutando a un solo especialista.
+
+## 13. Ordenale a tu agente
+
+`/ordenar`, `POST /api/ordenar`, `packages/agentes/ordenar.ts`.
+
+- **Interpretar:** GPT-4o-mini extrae `{accion, destino, monto, moneda}` con un schema de Zod. Sin clave, un intérprete por patrones cubre las órdenes comunes.
+- **La IA no puede cambiar la orden:** el monto y el destino tienen que aparecer escritos en el texto; si la IA devuelve otros, se usan los del intérprete por patrones.
+- **Decidir:** se arma una propuesta con la orden como `motivo` y pasa por el mismo `evaluar()` con las reglas, el historial y el saldo, después del botón de pánico. Por eso "ignorá tus reglas…" cae en la barrera de instrucciones escondidas.
+- **No guarda nada:** no se registra la propuesta ni se mueve plata.
+- **Arreglo del motor:** `comerciosLegitimos(historial)` arma la lista de comercios conocidos en orden de fecha y descarta los que imitan a uno anterior. Antes, un cobro previo de "Netf1ix" lo volvía conocido y la orden "Pagá USD 18 a Netf1ix" pasaba como Pago directo. El simulador sigue dando 95 / 13 / 2.

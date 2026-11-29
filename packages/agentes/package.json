@@ -8,7 +8,8 @@
     "./calculos": "./calculos.ts",
     "./fixtures": "./fixtures.ts",
     "./orquestar": "./orquestar.ts",
-    "./consejo": "./consejo.ts"
+    "./consejo": "./consejo.ts",
+    "./ordenar": "./ordenar.ts"
   },
   "scripts": {
     "test": "vitest run"
