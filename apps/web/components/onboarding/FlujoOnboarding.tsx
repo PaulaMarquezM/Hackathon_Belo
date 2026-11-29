@@ -12,7 +12,7 @@ import { type Simulacion, cargarDilemas, cargarReglasActivas, confirmarReglas, p
 import { HojaRegla } from "./HojaRegla";
 import { PasoDilema } from "./PasoDilema";
 import { Simulador } from "./Simulador";
-import { BotonPrincipal, ICONO_REGLA, IconoCirculo, Pantalla, Titulo } from "./ui";
+import { BotonPrincipal, ICONO_REGLA, IconoCirculo, InfoTip, Pantalla, Titulo } from "./ui";
 
 type Etapa = "dilemas" | "reglas" | "simulador" | "listo";
 const CLAVE_RESPUESTAS = "belo-onboarding-respuestas";
@@ -240,6 +240,16 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
         <Titulo
           titulo="Así habría actuado"
           bajada="Tus últimos 90 días, sin mover plata."
+          info={
+            <InfoTip etiqueta="Cómo funciona la simulación" titulo="Cómo funciona la simulación">
+              <span className="block space-y-1.5">
+                <span className="block">Tomamos tus pagos de los últimos 90 días y los pasamos por estas reglas como si ya estuvieran activas. No se mueve plata.</span>
+                <span className="block">Cada pago cae en uno de tres grupos: <b className="font-semibold text-white">Pago directo</b>, <b className="font-semibold text-white">Te pregunto</b> o <b className="font-semibold text-white">No pago</b>. Abrí un grupo para ver cada pago y su porqué.</span>
+                <span className="block">Si tocás una regla y cambiás su límite, los números se recalculan y ves tachado cómo estaban antes.</span>
+                <span className="block text-slate-300">Sirve para ajustar tus reglas antes de activarlas. No garantiza lo que pase después.</span>
+              </span>
+            </InfoTip>
+          }
         />
 
         {/* Tus reglas en dos columnas: el valor arriba y en negrita, el nombre abajo. Tocá una para cambiarla. */}

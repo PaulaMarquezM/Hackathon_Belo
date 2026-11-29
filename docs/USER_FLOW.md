@@ -41,7 +41,7 @@ Son las mismas palabras en toda la app: simulador, propuestas, recibos y modo at
 
 Es la portada. Se pasa entre **Inicio** y **Propuestas** (y el resto de las secciones) desde el menú.
 
-**Menú principal (☰ arriba a la izquierda):** Inicio, Propuestas, Recibos, Modo ataque, Configuración y Simular reglas. Está en Inicio, Recibos y Modo ataque; las pantallas de un flujo (onboarding, aprobación) usan la flecha de volver.
+**Menú principal (☰ arriba a la izquierda):** Inicio, Propuestas, Recibos, Modo ataque y Configuración. Está en Inicio, Recibos y Modo ataque; las pantallas de un flujo (onboarding, aprobación) usan la flecha de volver.
 
 **En compu (desde 1024 px de ancho)** el menú pasa a ser una barra lateral fija, el contenido se ensancha y en Inicio el chat queda a la derecha del resumen. En celular el menú es el ☰.
 
@@ -61,7 +61,11 @@ Es la portada. Se pasa entre **Inicio** y **Propuestas** (y el resto de las secc
 
 ## 2. Configurar permisos (`/onboarding`)
 
-Se llega desde **Configurar permisos**, que empieza por los dilemas. **Simular tus reglas** (`/onboarding?ver=simulador`) abre directo el simulador con las reglas activas; si todavía no hay ninguna, empieza por los dilemas. En cada paso hay una flecha para volver atrás, y la del primer dilema vuelve al Inicio.
+Se llega desde **Configuración** en el menú.
+- **La primera vez** (sin reglas activas): seis dilemas → tus reglas → **Probar con mis pagos** → "Así habría actuado" (90 días) → **Activar reglas**.
+- **Con reglas activas:** abre directo en tus reglas activas para cambiarlas. **Probar con mis pagos** lleva al mismo simulador de 90 días, y **Volver a responder las preguntas** reinicia los dilemas.
+
+El simulador ya no tiene una entrada propia en el menú: siempre se llega desde Configuración. En cada paso hay una flecha para volver atrás.
 
 ### 2.1 Seis dilemas
 Una pregunta por pantalla, con botones. La opción recomendada ya viene marcada.
