@@ -50,7 +50,7 @@ export function InicioControl({
 
   // La guía de primeros pasos sale una sola vez; después se repite desde "Ver la guía de nuevo".
   useEffect(() => {
-    if (pestanaInicial === "inicio" && !guiaYaVista()) setGuiaAbierta(true);
+    if (pestanaInicial === "inicio" && !window.location.hash && !guiaYaVista()) setGuiaAbierta(true);
   }, [pestanaInicial]);
   const movimientos = useMemo(
     () =>
@@ -135,7 +135,7 @@ export function InicioControl({
                 <IconoCirculo icono={MessageCircle} />
                 <div>
                   <h2
-                    className="text-[15px] font-semibold text-slate-900"
+                    className="scroll-mt-20 text-[15px] font-semibold text-slate-900"
                     id="chat-title"
                   >
                     Preguntale a tu analista

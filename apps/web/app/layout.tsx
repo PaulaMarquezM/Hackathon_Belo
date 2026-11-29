@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
   title: "AgenticAIX4Belo",
-  description: "Demo de aprobación humana para operaciones simuladas.",
+  description: "Un agente financiero para revisar tus gastos, probar tus reglas y confirmar tus operaciones en belo.",
 };
 
 // Como la app de Belo: fondo claro hasta los bordes del iPhone (notch y barra de inicio).

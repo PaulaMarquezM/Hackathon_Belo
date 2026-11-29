@@ -5,18 +5,23 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { BotonPanico } from "@/components/control/BotonPanico";
-import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { describirRegla, resumirPerfil, valorRegla } from "@/app/(onboarding)/_lib/reglas";
 import type { BorradorReglas, Dilema, Regla, RespuestaDilema } from "@/lib/contrato/types";
 
 import { type Simulacion, cargarDilemas, cargarReglasActivas, confirmarReglas, proponerReglas, simular } from "./api";
+import { BotonPanico } from "@/components/control/BotonPanico";
+import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { HojaRegla } from "./HojaRegla";
 import { PasoDilema } from "./PasoDilema";
 import { Simulador } from "./Simulador";
 import { BotonPrincipal, ICONO_REGLA, IconoCirculo, InfoTip, Pantalla, Titulo } from "./ui";
 
 type Etapa = "dilemas" | "reglas" | "simulador" | "listo";
+const RUTA_ETAPA = {
+  dilemas: "/onboarding?ver=preguntas",
+  reglas: "/onboarding",
+  simulador: "/onboarding?ver=simulador",
+} as const;
 const CLAVE_RESPUESTAS = "belo-onboarding-respuestas";
 
 /**
@@ -38,8 +43,6 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   const [error, setError] = useState<string | null>(null);
   const [preparando, setPreparando] = useState(inicio !== undefined);
   const [desdeActivas, setDesdeActivas] = useState(false);
-  // Abierto desde Configuración: la barra lateral (compu) sigue visible en todos los pasos.
-  const menu = inicio !== undefined ? <MenuPrincipal actual="configuracion" /> : undefined;
   const huellaSimulada = useRef("");
   const avanzando = useRef(false);
   const router = useRouter();
@@ -74,7 +77,23 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
     if (Object.keys(respuestas).length > 0) sessionStorage.setItem(CLAVE_RESPUESTAS, JSON.stringify(respuestas));
   }, [respuestas]);
 
-  if (!dilemas || preparando) return <Pantalla menu={menu} angosto><p className="pt-10 text-center text-slate-400">Cargando…</p></Pantalla>;
+  useEffect(() => {
+    if (window.scrollY) window.scrollTo({ top: 0 });
+  }, [etapa, paso]);
+
+  const salidaInicial = inicio ? "/panel" : "/";
+  const menu = (
+    <MenuPrincipal
+      actual="configuracion"
+      onSeccion={(destino) => {
+        if (destino !== "configuracion" || !borrador) return false;
+        if (!cargando) abrirEtapa("reglas");
+        return true;
+      }}
+    />
+  );
+
+  if (!dilemas || preparando) return <Pantalla flujo menu={menu}><p role="status" className="pt-10 text-center text-slate-500">Cargando…</p></Pantalla>;
 
   const huella = JSON.stringify(reglas.map((r) => [r.id, r.parametros]));
   const reglaEditada = reglas.find((r) => r.id === editando) ?? null;
@@ -85,6 +104,16 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
       ? borrador?.explicaciones.find((e) => e.reglaId === reglaEditada.id)?.texto
       : undefined;
 
+  // Cambiar de sección conserva los ajustes en curso. Un enlace abierto desde afuera
+  // sigue inicializándose con las reglas confirmadas a través de la página de Next.
+  function abrirEtapa(siguiente: keyof typeof RUTA_ETAPA) {
+    setEtapa(siguiente);
+    const ruta = RUTA_ETAPA[siguiente];
+    if (window.location.pathname + window.location.search !== ruta) {
+      window.history.replaceState(null, "", ruta);
+    }
+  }
+
   async function irAReglas(respuestasFinales: Record<string, string>) {
     setCargando("proponer");
     setError(null);
@@ -93,7 +122,7 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
       const resultado = await proponerReglas(lista, dilemas!);
       setBorrador(resultado);
       setReglas(resultado.reglas);
-      setEtapa("reglas");
+      abrirEtapa("reglas");
     } catch {
       setError("No se pudo preparar el borrador. Volvé a intentar.");
     } finally {
@@ -110,7 +139,7 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
       setAnterior(simulacion);
       setSimulacion(nueva);
       huellaSimulada.current = JSON.stringify(actuales.map((r) => [r.id, r.parametros]));
-      setEtapa("simulador");
+      abrirEtapa("simulador");
     } catch {
       setError("No pude simular. Probá de nuevo.");
     } finally {
@@ -122,7 +151,10 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
     setCargando("confirmar");
     setError(null);
     try {
-      await confirmarReglas(reglas);
+      const activas = await confirmarReglas(reglas);
+      setReglas(activas);
+      setBorrador({ reglas: activas, explicaciones: [] });
+      setDesdeActivas(true);
       sessionStorage.removeItem(CLAVE_RESPUESTAS);
       setEtapa("listo");
     } catch {
@@ -170,11 +202,13 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   if (etapa === "dilemas") {
     return (
       <Pantalla
-        menu={menu} angosto
+        flujo
+        menu={menu}
+        textoAtras={paso > 0 ? "Pregunta anterior" : inicio ? "Volver al panel" : "Volver a la presentación"}
         onAtras={cargando ? undefined : () => {
           if (avanzando.current) return;
           if (paso > 0) setPaso(paso - 1);
-          else router.push("/");
+          else router.push(salidaInicial);
         }}
         pasos={{ actual: paso + 1, total: dilemas.length }}
         pie={
@@ -184,6 +218,9 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
           </BotonPrincipal>
         }
       >
+        {inicio === "simulador" && paso === 0 && !borrador && (
+          <p className="mb-4 text-sm font-medium text-violeta">Primero elegí las reglas que querés probar.</p>
+        )}
         <PasoDilema dilema={dilemas[paso]} opcionElegida={respuestas[dilemas[paso].id]} onElegir={elegir} deshabilitado={cargando === "proponer"} />
         {error && <Aviso>{error}</Aviso>}
       </Pantalla>
@@ -193,33 +230,39 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   if (etapa === "reglas") {
     return (
       <Pantalla
-        menu={menu} angosto
-        // En Configuración las reglas son la pantalla principal: en el celular se ve el ☰, no una flecha.
-        onAtras={desdeActivas ? undefined : () => { setEtapa("dilemas"); setPaso(dilemas.length - 1); }}
+        flujo
+        menu={menu}
+        textoAtras="Volver a las preguntas"
+        onAtras={desdeActivas ? undefined : () => {
+          abrirEtapa("dilemas");
+          setPaso(dilemas.length - 1);
+        }}
         pie={
           <BotonPrincipal onClick={() => correrSimulacion()} disabled={cargando !== null}>
             {cargando === "simular" ? "Probando…" : "Probar con mis pagos"}
           </BotonPrincipal>
         }
       >
-        <Titulo titulo="Tus reglas" bajada={desdeActivas ? "Están activas. Tocá una para cambiarla." : "Tocá una para cambiarla."} />
-        <ul className="flex flex-col gap-2">
+        <div className="md:mb-6 md:rounded-3xl md:bg-violeta-50 md:px-7 md:py-6 md:[&_h1]:text-4xl md:[&>div]:mb-0">
+          <Titulo titulo="Tus reglas" bajada={desdeActivas && JSON.stringify(reglas) === JSON.stringify(borrador?.reglas) ? "Están activas. Tocá una para cambiarla." : "Probá tus cambios antes de activarlos."} />
+        </div>
+        <ul className="grid gap-2 md:grid-cols-2 md:gap-3">
           {reglas.map((regla) => (
             <li key={regla.id}>
               <FilaRegla regla={regla} onTocar={() => setEditando(regla.id)} />
             </li>
           ))}
         </ul>
-        {reglas.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-slate-500">Sin reglas: todo te lo voy a preguntar.</p>}
+        {reglas.length === 0 && <p className="rounded-2xl bg-white p-4 text-sm text-slate-500">Todavía no hay reglas en esta configuración.</p>}
         {borrador && reglas.length < borrador.reglas.length && (
-          <button type="button" onClick={() => setReglas(borrador.reglas)} className="mt-4 text-sm font-semibold text-violeta">
+          <button type="button" onClick={() => setReglas(borrador.reglas)} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta hover:underline">
             Recuperar las que quitaste
           </button>
         )}
         {desdeActivas && (
           <button
             type="button"
-            onClick={() => { setDesdeActivas(false); setPaso(0); setEtapa("dilemas"); }}
+            onClick={() => { setDesdeActivas(false); setPaso(0); abrirEtapa("dilemas"); }}
             className="mt-4 block min-h-11 text-sm font-semibold text-violeta"
           >
             Volver a responder las preguntas
@@ -240,54 +283,40 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   if (etapa === "simulador" && simulacion) {
     return (
       <Pantalla
-        menu={menu} angosto
-        onAtras={() => setEtapa("reglas")}
+        flujo
+        menu={menu}
+        textoAtras="Volver a mis reglas"
+        onAtras={() => abrirEtapa("reglas")}
         pie={
           <BotonPrincipal onClick={activar} disabled={cargando !== null}>
             {cargando === "confirmar" ? "Activando…" : cargando === "simular" ? "Probando…" : "Activar reglas"}
           </BotonPrincipal>
         }
       >
-        <Titulo
-          titulo="Así habría actuado"
-          bajada="Tus últimos 90 días, sin mover plata."
-          info={
-            <InfoTip etiqueta="Cómo funciona la simulación" titulo="Cómo funciona la simulación">
-              <span className="block space-y-1.5">
-                <span className="block">Tomamos tus pagos de los últimos 90 días y los pasamos por estas reglas como si ya estuvieran activas. No se mueve plata.</span>
-                <span className="block">Cada pago cae en uno de tres grupos: <b className="font-semibold text-white">Pago directo</b>, <b className="font-semibold text-white">Te pregunto</b> o <b className="font-semibold text-white">No pago</b>. Abrí un grupo para ver cada pago y su porqué.</span>
-                <span className="block">Si tocás una regla y cambiás su límite, los números se recalculan y ves tachado cómo estaban antes.</span>
-                <span className="block text-slate-300">Sirve para ajustar tus reglas antes de activarlas. No garantiza lo que pase después.</span>
-              </span>
-            </InfoTip>
-          }
-        />
-
-        {/* Tus reglas en dos columnas: el valor arriba y en negrita, el nombre abajo. Tocá una para cambiarla. */}
-        <div className="mb-5 grid grid-cols-2 gap-2">
-          {reglas.map((regla) => {
-            const Icono = ICONO_REGLA[regla.tipo];
-            return (
-              <button
-                key={regla.id}
-                type="button"
-                onClick={() => setEditando(regla.id)}
-                className="flex items-center gap-2.5 rounded-2xl bg-white p-3 text-left shadow-[0_1px_3px_rgba(15,23,42,0.06)] active:scale-[0.98]"
-              >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-violeta-50 text-violeta">
-                  <Icono className="h-4 w-4" />
+        <div className="md:[&_h1]:text-4xl">
+          <Titulo
+            titulo="Así habría actuado"
+            bajada="Tus reglas sobre 90 días de pagos simulados."
+            info={
+              <InfoTip etiqueta="Cómo funciona la simulación" titulo="Cómo funciona la simulación">
+                <span className="block space-y-1.5">
+                  <span className="block">Aplicamos estas reglas a 90 días de pagos simulados para mostrarte qué habría pasado con cada pago.</span>
+                  <span className="block">Los pagos quedan agrupados en <b className="font-semibold text-white">Pago directo</b>, <b className="font-semibold text-white">Te pregunto</b> o <b className="font-semibold text-white">No pago</b>. Ahí ves qué regla explica el resultado.</span>
+                  <span className="block">Si tocás una regla y cambiás su límite, los números se recalculan y ves tachado cómo estaban antes.</span>
+                  <span className="block text-slate-300">Sirve para ajustar tus reglas antes de activarlas. No garantiza lo que pase después.</span>
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold leading-tight text-slate-900">{valorRegla(regla)}</span>
-                  <span className="mt-0.5 block text-xs leading-snug text-slate-500">{describirRegla(regla).titulo}</span>
-                </span>
-              </button>
-            );
-          })}
+              </InfoTip>
+            }
+          />
         </div>
-
-        <div className={cargando === "simular" ? "opacity-50 transition-opacity" : "transition-opacity"}>
-          <Simulador resultado={simulacion.resultado} anterior={anterior?.resultado} reglas={reglas} />
+        <div aria-busy={cargando === "simular"} className={cargando === "simular" ? "opacity-60" : undefined}>
+          <Simulador
+            resultado={simulacion.resultado}
+            anterior={anterior?.resultado}
+            reglas={reglas}
+            onEditar={setEditando}
+            ocupado={cargando !== null}
+          />
         </div>
         {error && <Aviso>{error}</Aviso>}
         {hoja}
@@ -296,22 +325,22 @@ export function FlujoOnboarding({ inicio }: { inicio?: "reglas" | "simulador" } 
   }
 
   return (
-    <Pantalla menu={menu} angosto pie={<Link href="/" className="grid h-14 w-full place-items-center rounded-full bg-violeta font-semibold text-white">Ir al inicio</Link>}>
-      <div className="flex flex-col items-center pt-10 text-center">
-        <span className="grid h-20 w-20 place-items-center rounded-full bg-violeta text-white shadow-lg shadow-violeta/30">
-          <Check className="h-10 w-10" strokeWidth={3} />
-        </span>
-        <h1 className="mt-6 text-[26px] font-bold text-slate-900">¡Listo!</h1>
-        <p className="mt-3 max-w-xs text-lg font-semibold leading-snug text-violeta">{resumirPerfil(reglas)}</p>
-        <p className="mt-2 text-[15px] text-slate-500">{reglas.length} {reglas.length === 1 ? "regla activa" : "reglas activas"}. Los movimientos reales igual los confirmás en Belo.</p>
+    <Pantalla flujo menu={menu} pie={<Link href="/panel" className="grid h-14 w-full place-items-center rounded-full bg-violeta font-semibold text-white hover:bg-violeta-700">Ir al inicio</Link>}>
+      <div className="md:grid md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-start md:gap-8">
+        <div className="flex flex-col items-center pt-10 text-center md:rounded-3xl md:bg-menta-50 md:p-8">
+          <span className="grid h-20 w-20 place-items-center rounded-full bg-violeta text-white shadow-lg shadow-violeta/20">
+            <Check aria-hidden="true" className="h-10 w-10" strokeWidth={3} />
+          </span>
+          <h1 className="mt-6 text-[26px] font-bold text-slate-900 md:text-4xl">¡Listo!</h1>
+          <p className="mt-3 max-w-xs text-lg font-semibold leading-snug text-violeta">{resumirPerfil(reglas)}</p>
+          <p className="mt-2 text-[15px] text-slate-600">{reglas.length} {reglas.length === 1 ? "regla activa" : "reglas activas"}. Los movimientos reales igual los confirmás en Belo.</p>
+        </div>
+        <ul aria-label="Reglas activadas" className="mt-8 grid gap-2 md:mt-0">
+          {reglas.map((regla) => (
+            <li key={regla.id}><FilaRegla regla={regla} /></li>
+          ))}
+        </ul>
       </div>
-      <ul className="mt-8 flex flex-col gap-2">
-        {reglas.map((regla) => (
-          <li key={regla.id}>
-            <FilaRegla regla={regla} />
-          </li>
-        ))}
-      </ul>
     </Pantalla>
   );
 }
@@ -337,7 +366,7 @@ function FilaRegla({ regla, onTocar }: { regla: Regla; onTocar?: () => void }) {
   );
   const clase = "flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-[0_1px_3px_rgba(15,23,42,0.06)]";
   return onTocar ? (
-    <button type="button" onClick={onTocar} className={`${clase} active:scale-[0.99]`}>
+    <button type="button" onClick={onTocar} className={`${clase} transition hover:bg-violeta-50 active:scale-[0.99]`}>
       {contenido}
     </button>
   ) : (

@@ -18,7 +18,7 @@ type Props = {
 
 /** Ajuste de una regla con toques: valores rápidos y botones de más y menos. */
 export function HojaRegla({ regla, onCambiar, onQuitar, onCerrar, porque }: Props) {
-  if (!regla) return <Hoja abierta={false} onCerrar={onCerrar}>{null}</Hoja>;
+  if (!regla) return null;
 
   const { titulo, detalle } = describirRegla(regla);
   const editable = parametroEditable(regla);
@@ -28,8 +28,8 @@ export function HojaRegla({ regla, onCambiar, onQuitar, onCerrar, porque }: Prop
   const formato = (n: number) => (editable?.sufijo === "%" ? `${n}%` : `USD ${n.toLocaleString("es-AR")}`);
 
   return (
-    <Hoja abierta onCerrar={onCerrar}>
-      <div className="flex items-center gap-3">
+    <Hoja titulo={titulo} onCerrar={onCerrar}>
+      <div className="flex items-center gap-3 md:pr-7">
         <IconoCirculo icono={ICONO_REGLA[regla.tipo]} />
         <div>
           <h2 className="text-lg font-bold text-slate-900">{titulo}</h2>
@@ -65,7 +65,8 @@ export function HojaRegla({ regla, onCambiar, onQuitar, onCerrar, porque }: Prop
                 key={n}
                 type="button"
                 onClick={() => fijar(n)}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                aria-pressed={n === valor}
+                className={`min-h-11 rounded-full px-4 py-2 text-sm font-semibold transition ${
                   n === valor ? "bg-violeta text-white" : "bg-violeta-50 text-violeta hover:bg-violeta-100"
                 }`}
               >

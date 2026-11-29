@@ -1,0 +1,118 @@
+.escena {
+  width: 100%;
+  border-radius: 1.5rem;
+  background: white;
+  box-shadow: 0 5px 20px rgb(34 0 96 / 7%);
+}
+
+.lienzo {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: clamp(13rem, 24vw, 20.5rem);
+  place-items: center;
+  overflow: hidden;
+  padding: clamp(1.25rem, 2.5vw, 2.75rem) 1.25rem;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: theme("colors.violeta.DEFAULT");
+}
+
+/* Arcos del fondo y una tarjeta detrás del comprobante. */
+.lienzo::before,
+.lienzo::after {
+  position: absolute;
+  z-index: -1;
+  top: -67%;
+  right: -12%;
+  width: 75%;
+  height: 225%;
+  transform: rotate(40deg);
+  border: 1px solid rgb(231 219 255 / 32%);
+  border-radius: 50%;
+  content: "";
+}
+
+.lienzo::after {
+  right: -23%;
+}
+
+.tarjeta {
+  position: absolute;
+  z-index: -1;
+  top: 47%;
+  left: 54%;
+  width: min(62%, 18.5rem);
+  aspect-ratio: 1.52;
+  transform: translate(-38%, -50%) rotate(12deg);
+  border-radius: 0.9rem;
+  background: theme("colors.menta.DEFAULT");
+  color: theme("colors.menta.800");
+}
+
+.tarjeta svg {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.papel {
+  position: relative;
+  width: min(76%, 17.75rem);
+  padding: clamp(1rem, 1.8vw, 1.5rem);
+  transform: translateX(-7%) rotate(-3deg);
+  border-radius: 0.8rem 0.8rem 0 0;
+  background: white;
+  filter: drop-shadow(0 9px 9px rgb(34 0 96 / 17%));
+}
+
+.papel::after {
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 6px;
+  background: white;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 95% 30%, 90% 100%, 85% 30%, 80% 100%, 75% 30%, 70% 100%, 65% 30%, 60% 100%, 55% 30%, 50% 100%, 45% 30%, 40% 100%, 35% 30%, 30% 100%, 25% 30%, 20% 100%, 15% 30%, 10% 100%, 5% 30%, 0 100%);
+  content: "";
+}
+
+.importe {
+  color: theme("colors.violeta.900");
+  font-size: clamp(2.75rem, 4.2vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.importe span {
+  font-size: 0.48em;
+  letter-spacing: -0.02em;
+}
+
+.sello {
+  display: inline-flex;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sello {
+    animation: sellar 200ms ease-out;
+  }
+  @keyframes sellar {
+    from { transform: translateY(-2px) scale(1.06); }
+    to { transform: none; }
+  }
+}
+
+.controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem clamp(0.875rem, 2vw, 1.75rem);
+}

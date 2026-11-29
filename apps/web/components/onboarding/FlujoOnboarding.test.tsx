@@ -26,7 +26,7 @@ it("envía una sola solicitud aunque se vuelva a tocar la última opción mientr
   expect(await screen.findByText("Tus reglas")).toBeTruthy();
 });
 
-it("Simular tus reglas abre directo el simulador con las reglas activas", async () => {
+it("el enlace a la prueba de pagos usa las reglas activas", async () => {
   const activas = mockBorradorReglas.reglas.map((r) => ({ ...r, activa: true }) as Regla);
   vi.mocked(cargarDilemas).mockResolvedValue(mockDilemas);
   vi.mocked(cargarReglasActivas).mockResolvedValue(activas);
@@ -37,7 +37,7 @@ it("Simular tus reglas abre directo el simulador con las reglas activas", async 
   expect(proponerReglas).not.toHaveBeenCalled();
 });
 
-it("sin reglas activas, Simular tus reglas empieza por los dilemas", async () => {
+it("sin reglas activas, el enlace a la prueba de pagos empieza por los dilemas", async () => {
   vi.mocked(cargarDilemas).mockResolvedValue(mockDilemas);
   vi.mocked(cargarReglasActivas).mockResolvedValue([]);
   render(<FlujoOnboarding inicio="simulador" />);
@@ -57,4 +57,34 @@ it("Configurar permisos abre tus reglas activas con sus valores, sin volver a lo
   expect(proponerReglas).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Volver a responder las preguntas" }));
   expect(await screen.findAllByRole("radio")).not.toHaveLength(0);
+});
+
+it("Configuración prueba el borrador y conserva los cambios al volver desde los resultados", async () => {
+  const dilema = mockDilemas[0];
+  const regla = mockBorradorReglas.reglas.find((r) => r.tipo === "max_por_pago")!;
+  const reglas: Regla[] = [{ ...regla, parametros: { moneda: "USD", monto: 300 } }];
+  vi.mocked(cargarDilemas).mockResolvedValue([dilema]);
+  vi.mocked(proponerReglas).mockResolvedValue({ reglas, explicaciones: [] });
+  vi.mocked(simular).mockResolvedValue({ resultado: ejecutarSimulacion(reglas, mockMovimientos90Dias), deEjemplo: false });
+
+  render(<FlujoOnboarding />);
+  fireEvent.click(await screen.findByRole("radio", { name: /Hasta USD 300/ }));
+  expect(await screen.findByRole("heading", { name: "Tus reglas" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /simula/i })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Probar con mis pagos" }));
+
+  expect(await screen.findByRole("heading", { name: "Así habría actuado" })).toBeTruthy();
+  expect(simular).toHaveBeenCalledWith(reglas);
+  expect(screen.getByRole("link", { name: /Configuración/ }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("heading", { name: "Pago por pago" })).toBeTruthy();
+  const grupos = ["No pago", "Te pregunto", "Pago directo"].map((nombre) =>
+    screen.getByRole("button", { name: new RegExp(nombre + " [0-9]+$") }),
+  );
+  expect(grupos.map((grupo) => grupo.getAttribute("aria-expanded"))).toEqual(["false", "false", "false"]);
+  fireEvent.click(grupos[2]);
+  expect(grupos[2].getAttribute("aria-expanded")).toBe("true");
+  expect(window.location.search).toBe("?ver=simulador");
+  fireEvent.click(screen.getByRole("link", { name: /Configuración/ }));
+  expect(await screen.findByRole("button", { name: /Pagos grandes.*USD 300/ })).toBeTruthy();
+  expect(cargarReglasActivas).not.toHaveBeenCalled();
 });

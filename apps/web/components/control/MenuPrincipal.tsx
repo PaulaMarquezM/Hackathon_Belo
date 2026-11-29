@@ -27,14 +27,14 @@ const SECCIONES: Array<{
     id: "inicio",
     texto: "Inicio",
     bajada: "Tu resumen y el chat",
-    href: "/",
+    href: "/panel",
     icono: House,
   },
   {
     id: "propuestas",
     texto: "Propuestas",
     bajada: "Lo que te propongo hacer con tu plata",
-    href: "/?ver=propuestas",
+    href: "/panel?ver=propuestas",
     icono: Inbox,
   },
   {
@@ -81,9 +81,9 @@ export function MenuPrincipal({
   if (variante === "lateral") {
     return (
       <div className="flex h-full flex-col py-5">
-        <span className="px-7 pb-4 text-2xl font-extrabold tracking-tight text-violeta">
+        <Link href="/" aria-label="Ver presentación de AgenticAIX4Belo" className="self-start px-7 pb-4 text-2xl font-extrabold tracking-tight text-violeta">
           belo
-        </span>
+        </Link>
         <ListaSecciones actual={actual} onSeccion={onSeccion} />
         <p className="px-7 text-xs text-slate-400">{PIE}</p>
       </div>
@@ -99,7 +99,7 @@ function MenuBoton({ actual, onSeccion }: PropsMenu) {
 
   useEffect(() => {
     if (!abierto) return;
-    panel.current?.querySelector<HTMLElement>("a")?.focus();
+    panel.current?.querySelector<HTMLElement>("nav a")?.focus();
     const cerrarConEscape = (evento: KeyboardEvent) => {
       if (evento.key === "Escape") setAbierto(false);
     };
@@ -145,9 +145,9 @@ function MenuBoton({ actual, onSeccion }: PropsMenu) {
               className="absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col bg-white pb-[max(1rem,env(safe-area-inset-bottom))] pt-[env(safe-area-inset-top)] shadow-xl"
             >
               <div className="flex min-h-14 items-center justify-between px-4">
-                <span className="text-xl font-extrabold tracking-tight text-violeta">
+                <Link href="/" aria-label="Ver presentación de AgenticAIX4Belo" onClick={() => setAbierto(false)} className="inline-flex min-h-11 items-center text-xl font-extrabold tracking-tight text-violeta">
                   belo
-                </span>
+                </Link>
                 <button
                   type="button"
                   aria-label="Cerrar menú"
