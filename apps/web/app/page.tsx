@@ -1,44 +1,230 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import {
+  ArrowRight, ArrowUpRight, BadgeCheck, ChevronDown, CirclePause, MessageCircle,
+  Repeat2, ShieldQuestionMark, Wallet,
+} from "lucide-react";
 import { evaluar } from "@belo/motor";
-import { mockPropuestaIngreso } from "@/lib/contrato/mocks";
-import { cargarDatosOperativos } from "@/app/(operaciones)/_lib/datos";
-import { cargarDecision, cargarPropuestaDemo } from "@/app/api/propuestas/_control";
-import { leerPausa } from "@/app/(onboarding)/_lib/almacen-reglas";
-import { InicioControl } from "@/components/control/InicioControl";
-import { comerciosDeConfianza, sugerirConfianza } from "@/lib/confianza";
 
-export const dynamic = "force-dynamic";
+import { MuestraPermiso } from "@/components/landing/MuestraPermiso";
+import type { Propuesta, Regla } from "@/lib/contrato/types";
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
-  const { ver } = await searchParams;
-  const [datos, propuestaInicial, pausa] = await Promise.all([
-    cargarDatosOperativos(),
-    process.env.BELO_MODE === "real" ? null : cargarPropuestaDemo(mockPropuestaIngreso),
-    leerPausa(),
-  ]);
-  let decisionInicial = propuestaInicial ? await cargarDecision(propuestaInicial.id) : null;
-  if (propuestaInicial && decisionInicial && ["borrador", "pendiente_evaluacion", "requiere_revision", "apta_para_cotizar"].includes(propuestaInicial.estado)) {
-    const vigente = evaluar(propuestaInicial, datos.reglas, datos.movimientos, { saldos: datos.saldos, ahora: new Date(datos.al) });
-    // Una decisión anterior solo se muestra si sigue describiendo las reglas actuales.
-    const anteriores = decisionInicial.reglasAplicadas;
-    if (vigente.decision !== decisionInicial.decision || vigente.explicacion !== decisionInicial.explicacion
-      || vigente.reglasAplicadas.length !== anteriores.length || vigente.reglasAplicadas.some(id => !anteriores.includes(id))) {
-      decisionInicial = null;
-    }
-  }
+export const metadata: Metadata = {
+  title: "AgenticAIX4Belo · Tu plata, tus reglas",
+  description: "Consultá tus gastos en pesos y dólares, revisá suscripciones y evaluá propuestas de ahorro con las reglas que vos elegís.",
+};
 
-  // Una propuesta ya decidida vive en Recibos: Propuestas solo muestra lo que espera tu OK.
-  const terminada = propuestaInicial && ["ejecutada", "rechazada", "bloqueada", "cancelada"].includes(propuestaInicial.estado);
+const configuracion = "/onboarding";
+const tituloSeccion = "text-balance text-[1.75rem] font-bold leading-tight tracking-[-0.035em] text-slate-900 sm:text-4xl";
 
+const usos = [
+  {
+    titulo: "¿En qué gasté esta semana?",
+    detalle: "Consultá tus gastos en pesos o dólares. El chat te muestra qué categorías pesaron más en 30 días y qué movimientos usó.",
+    accion: "Abrir el chat",
+    href: "/panel#chat-title",
+    icono: MessageCircle,
+  },
+  {
+    titulo: "¿Qué suscripción subió de precio?",
+    detalle: "Si un servicio pasa de USD 15 a USD 18, ves el aumento del 20% y cuánto consumiste de tu tope mensual.",
+    accion: "Ver suscripciones",
+    href: "/panel#suscripciones",
+    icono: Repeat2,
+  },
+  {
+    titulo: "¿Cuánto puedo ahorrar al cobrar?",
+    detalle: "Ves cuánto reservar para impuestos, gastos fijos y tu colchón. Si autorizaste USDC, el agente propone convertir el excedente.",
+    accion: "Ver el reparto de un ingreso",
+    href: "/panel#detalle-ingreso",
+    icono: Wallet,
+  },
+  {
+    titulo: "¿Qué cobros merecen una revisión?",
+    detalle: "El agente señala posibles duplicados y comercios nuevos. En Modo ataque podés ver qué pasa si un comercio imita a otro.",
+    accion: "Probar el Modo ataque",
+    href: "/nucleo",
+    icono: ShieldQuestionMark,
+  },
+  {
+    titulo: "¿Puedo dar permiso a un comercio?",
+    detalle: "Si el agente te consulta varias veces por el monto de un mismo comercio, te sugiere un límite propio. Podés aceptarlo o quitarlo después.",
+    accion: "Revisar permisos sugeridos",
+    href: "/panel?ver=propuestas",
+    icono: BadgeCheck,
+  },
+  {
+    titulo: "¿Cómo freno al agente?",
+    detalle: "Con reglas activas, podés pausarlo desde Configuración. Las operaciones quedan bloqueadas hasta que confirmes la reactivación.",
+    accion: "Ir a Configuración",
+    href: configuracion,
+    icono: CirclePause,
+  },
+];
+
+const pasos = [
+  {
+    titulo: "Configurá tus reglas",
+    detalle: "Elegí tus límites. En Configuración, «Probar con mis pagos» te muestra qué habría pasado en 90 días de pagos simulados.",
+    href: configuracion,
+  },
+  {
+    titulo: "Revisá la propuesta",
+    detalle: "Mirá qué propone tu agente y qué regla se aplicó. Si decidís seguir, revisás la cotización y confirmás en belo.",
+    href: "/panel?ver=propuestas",
+  },
+  {
+    titulo: "Consultá el recibo",
+    detalle: "Volvé a cada operación para ver el monto, cómo terminó y por qué se permitió o se frenó.",
+    href: "/control",
+  },
+];
+
+const arquitectura = [
+  {
+    titulo: "Agentes de IA",
+    detalle: "El AI SDK de Vercel usa por defecto GPT-4o mini para interpretar consultas y GPT-4o para proponer reglas. Zod valida las respuestas y el código en TypeScript calcula los importes.",
+    tecnologia: "OpenAI · Zod",
+  },
+  {
+    titulo: "Motor de reglas",
+    detalle: "El servidor comprueba primero si pausaste al agente. El motor evalúa siete tipos de reglas y da prioridad al bloqueo. También permite probar tus límites sobre 90 días de pagos simulados.",
+    tecnologia: "TypeScript",
+  },
+  {
+    titulo: "Conexión con belo",
+    detalle: "El servidor se conecta al MCP de belo mediante OAuth con PKCE. Pide la cotización y consulta el resultado de tu aprobación en la app de belo. La demo pública usa un adaptador con datos simulados.",
+    tecnologia: "MCP · OAuth con PKCE",
+  },
+  {
+    titulo: "Historial de decisiones",
+    detalle: "En Supabase, PostgreSQL guarda las reglas confirmadas, las propuestas, las decisiones y los recibos. Así podés rastrear qué reglas se aplicaron a una operación y cómo terminó.",
+    tecnologia: "Supabase · PostgreSQL",
+  },
+];
+
+// El ejemplo público solo evalúa un pago ficticio con dos límites. No lee datos de una cuenta.
+const pago: Propuesta = {
+  id: "pago-de-muestra", tipo: "pago", destino: "Proveedor", monto: 250, moneda: "USD",
+  motivo: "Pago a proveedor", agente: "sistema", estado: "pendiente_evaluacion", creadaEn: "2026-11-01T12:00:00Z",
+};
+const limites = [100, 300].map((monto) => {
+  const regla: Regla = {
+    id: "limite-de-muestra", tipo: "max_por_pago", parametros: { monto, moneda: "USD" },
+    activa: true, origenDilemaId: "dilema-pago-grande", creadaEn: pago.creadaEn,
+  };
+  return { monto, decision: evaluar(pago, [regla], [], { ahora: new Date(pago.creadaEn) }).decision };
+});
+
+export default function PresentacionPage() {
   return (
-    <InicioControl
-      pestanaInicial={ver === "propuestas" ? "propuestas" : "inicio"}
-      datos={datos}
-      decisionInicial={terminada ? null : decisionInicial}
-      propuestaInicial={terminada ? null : propuestaInicial}
-      modoDemo={process.env.BELO_MODE !== "real"}
-      pausa={pausa}
-      sugerenciasConfianza={datos.problemaHistorial ? [] : sugerirConfianza(datos.reglas, datos.movimientos)}
-      confiables={comerciosDeConfianza(datos.reglas)}
-    />
+    <div className="mx-auto max-w-[78rem] px-5 pb-5 selection:bg-violeta-100 selection:text-violeta-900 sm:px-8 lg:px-12">
+      <header className="mt-3 flex min-h-14 items-center justify-between gap-2 rounded-full bg-white px-4 shadow-[0_2px_8px_rgba(34,0,96,0.06)] sm:mt-6 sm:min-h-16 sm:px-6">
+        <Link href="/" aria-label="AgenticAIX4Belo, presentación" className="inline-flex min-h-11 items-center gap-3">
+          <span className="text-[28px] font-extrabold leading-none tracking-[-0.04em] text-violeta">belo</span>
+          <span className="border-l border-violeta-100 pl-3 text-sm font-semibold text-slate-700">AgenticAI</span>
+        </Link>
+        <nav aria-label="Presentación" className="flex items-center gap-7 text-sm font-semibold">
+          <a href="#funciones" className="hidden min-h-11 items-center text-slate-600 hover:text-violeta md:inline-flex">Qué podés hacer</a>
+          <a href="#como-funciona" className="hidden min-h-11 items-center text-slate-600 hover:text-violeta sm:inline-flex">Cómo funciona</a>
+          <Link href="/panel" className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-violeta-50 px-4 text-violeta transition-colors hover:bg-violeta-100">
+            Abrir panel <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </nav>
+      </header>
+
+      <main>
+        <section aria-labelledby="presentacion" className="grid items-center gap-6 py-8 sm:gap-8 sm:py-12 md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16 lg:py-16">
+          <div>
+            <h1 id="presentacion" className="text-[clamp(3.125rem,6.25vw,5.5rem)] font-bold leading-[0.99] tracking-[-0.04em] text-slate-900">
+              Tu plata,<br /><span className="text-violeta">tus reglas.</span>
+            </h1>
+            <p className="mt-4 max-w-[43ch] text-base leading-relaxed text-slate-600 sm:mt-5 sm:text-lg">
+              Tu agente de IA te muestra en qué gastás, qué suscripciones subieron y cuánto podrías ahorrar en USDC. Vos elegís los límites y confirmás en belo.
+            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 sm:mt-7 sm:gap-x-5">
+              <Link href={configuracion} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-violeta px-4 text-sm font-semibold text-white transition-colors hover:bg-violeta-700 sm:min-h-14 sm:px-6 sm:text-base">
+                Configurar mis reglas <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+              <a href="#detalles-tecnicos" className="inline-flex min-h-11 items-center text-sm font-semibold text-violeta underline-offset-4 hover:underline">
+                Ver detalles técnicos
+              </a>
+            </div>
+          </div>
+          <MuestraPermiso monto={pago.monto} limites={limites} />
+        </section>
+
+        <section id="funciones" aria-labelledby="titulo-funciones" className="scroll-mt-5 rounded-3xl bg-violeta-50/70 px-5 py-6 sm:px-8 sm:py-8 lg:px-10">
+          <h2 id="titulo-funciones" className={tituloSeccion}>Qué podés hacer con tu agente</h2>
+          <ul className="mt-5 grid gap-x-10 sm:mt-7 md:grid-cols-2 lg:gap-x-14">
+            {usos.map(({ titulo, detalle, accion, href, icono: Icono }) => (
+              <li key={href} className="grid content-start grid-cols-[2.25rem_1fr] items-center gap-x-3 border-t border-violeta-100 py-4 sm:grid-cols-[2.5rem_1fr]">
+                <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-violeta sm:h-10 sm:w-10">
+                  <Icono aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <h3 className="text-balance text-[17px] font-semibold leading-snug tracking-tight text-slate-900 sm:text-lg">{titulo}</h3>
+                <p className="col-span-2 mt-2 text-[15px] leading-6 text-slate-600 sm:col-span-1 sm:col-start-2 sm:mt-0">{detalle}</p>
+                <Link href={href} className="col-span-2 mt-0.5 inline-flex min-h-11 w-fit items-center gap-1.5 text-sm font-semibold text-violeta underline-offset-4 hover:underline sm:col-span-1 sm:col-start-2">
+                  {accion} <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="como-funciona" aria-labelledby="titulo-pasos" className="scroll-mt-5 py-10 sm:py-14 lg:py-16">
+          <h2 id="titulo-pasos" className={tituloSeccion}>Cómo funciona</h2>
+          <ol className="mt-5 md:mt-7 md:grid md:grid-cols-3">
+            {pasos.map(({ titulo, detalle, href }, indice) => (
+              <li key={href} className="group/paso relative">
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-[21px] top-11 w-px bg-violeta-200 group-last/paso:hidden md:bottom-auto md:left-11 md:right-0 md:top-[21px] md:h-px md:w-auto" />
+                <Link href={href} className="group relative grid grid-cols-[2.75rem_1fr] items-start gap-x-3 rounded-xl pb-5 group-last/paso:pb-0 md:block md:pb-0 md:pr-6 lg:pr-10">
+                  <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-violeta-50 text-lg font-bold tabular-nums text-violeta transition-colors group-hover:bg-violeta-100">{indice + 1}</span>
+                  <div className="pt-1.5 md:pt-4">
+                    <h3 className="text-xl font-semibold tracking-tight text-slate-900 group-hover:text-violeta">
+                      {titulo} <ArrowRight aria-hidden="true" className="inline h-4 w-4 align-baseline text-violeta" />
+                    </h3>
+                    <p className="mt-1.5 max-w-[42ch] text-[15px] leading-6 text-slate-600">{detalle}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="detalles-tecnicos" aria-labelledby="titulo-tecnico" className="mb-8 scroll-mt-5 rounded-3xl bg-white p-5 shadow-[0_3px_15px_rgba(34,0,96,0.05)] sm:p-8 md:grid md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:items-start md:gap-8 lg:gap-14 lg:p-10">
+          <div>
+            <h2 id="titulo-tecnico" className={tituloSeccion}>Detalles técnicos</h2>
+            <p className="mt-3 max-w-[40ch] text-[15px] leading-6 text-slate-600 sm:text-base sm:leading-relaxed">
+              La web usa Next.js, React y Tailwind CSS. Los agentes, las reglas y la conexión con belo tienen sus propios paquetes de TypeScript en un monorepo de pnpm.
+            </p>
+            <a href="https://github.com/PaulaMarquezM/Hackathon_Belo/blob/main/docs/ARQUITECTURA.md" className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-violeta underline-offset-4 hover:underline">
+              Ver arquitectura en GitHub <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+            </a>
+          </div>
+          <div className="mt-3 divide-y divide-violeta-100 border-y border-violeta-100 md:mt-0">
+            {arquitectura.map(({ titulo, tecnologia, detalle }, indice) => (
+              <details key={titulo} open={indice === 0} className="group">
+                <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-3 rounded-lg py-3 text-slate-900 outline-offset-2 hover:text-violeta [&::-webkit-details-marker]:hidden">
+                  <span>
+                    <span className="block text-base font-semibold">{titulo}</span>
+                    <span className="mt-0.5 block text-[13px] text-slate-600">{tecnologia}</span>
+                  </span>
+                  <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-violeta transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="max-w-prose pb-4 pr-2 text-[15px] leading-6 text-slate-600">{detalle}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <footer className="flex items-center justify-between gap-4 border-t border-violeta-100 py-2 text-sm">
+        <span className="font-semibold tracking-tight text-slate-600">AgenticAIX4Belo</span>
+        <Link href="/panel" className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-violeta underline-offset-4 hover:underline">
+          Ir al panel <ArrowRight aria-hidden="true" className="h-4 w-4" />
+        </Link>
+      </footer>
+    </div>
   );
 }

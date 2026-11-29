@@ -8,9 +8,6 @@ export const metadata: Metadata = {
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   const { ver } = await searchParams;
-  return (
-    <div className="min-h-dvh bg-fondo">
-      <FlujoOnboarding inicio={ver === "simulador" ? "simulador" : ver === "preguntas" ? undefined : "reglas"} />
-    </div>
-  );
+  const inicio = ver === "simulador" ? "simulador" : ver === "preguntas" ? undefined : "reglas";
+  return <FlujoOnboarding key={inicio ?? "preguntas"} inicio={inicio} />;
 }

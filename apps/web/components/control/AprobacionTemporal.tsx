@@ -163,7 +163,7 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
       <Pantalla>
         <Titulo bajada="Esto puede tardar unos segundos." titulo="Estamos preparando tu operación" />
         <div className="rounded-2xl bg-white p-4 text-[15px] text-slate-500 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">{mensaje}</div>
-        <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta" href="/">Volver al inicio</Link>
+        <Link className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-violeta" href="/panel">Volver al inicio</Link>
       </Pantalla>
     );
   }
@@ -199,12 +199,12 @@ export function AprobacionTemporal({ cotizacionId }: { cotizacionId: string }) {
   ) : terminada ? (
     <div className="space-y-2">
       <Link className="grid h-14 w-full place-items-center rounded-full bg-violeta font-semibold text-white" href="/control">Ver tu recibo</Link>
-      <Link className="grid h-12 w-full place-items-center rounded-full text-[15px] font-semibold text-violeta" href="/">Volver al inicio</Link>
+      <Link className="grid h-12 w-full place-items-center rounded-full text-[15px] font-semibold text-violeta" href="/panel">Volver al inicio</Link>
     </div>
   ) : undefined;
 
   return (
-    <Pantalla onAtras={() => router.push("/")} pie={pie}>
+    <Pantalla onAtras={() => router.push("/panel")} pie={pie}>
       <Titulo bajada="Confirmá los datos antes de que se ejecute." titulo="Revisá tu operación" />
       <section className="rounded-2xl bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <div className="flex items-start gap-3">

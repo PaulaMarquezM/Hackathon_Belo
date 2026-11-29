@@ -161,7 +161,7 @@ export function Resumen({
         </div>
       </section>
 
-      {!datos.problemaHistorial && <section aria-label="Suscripciones" className={tarjeta}>
+      {!datos.problemaHistorial && <section id="suscripciones" aria-label="Suscripciones" className={tarjeta + " scroll-mt-20"}>
         <div className="flex items-center gap-3">
           <span className={circulo + " bg-[#F4EEFF] text-[#5300DA]"}>
             <Repeat2 className="h-5 w-5" aria-hidden="true" />
@@ -202,7 +202,7 @@ export function Resumen({
       {cuidados.length > 0 && <CuidadosDelMes cuidados={cuidados} />}
 
       {ingreso && reparto && (
-        <section id="detalle-ingreso" aria-labelledby="ingreso-titulo" className={tarjeta + " scroll-mt-3 !p-5"}>
+        <section id="detalle-ingreso" aria-labelledby="ingreso-titulo" className={tarjeta + " scroll-mt-20 !p-5"}>
           <div className="flex items-center gap-3">
             <span className={circulo + " bg-[#E5FFF7] text-[#007A55]"}>
               <ArrowDownLeft className="h-5 w-5" aria-hidden="true" />

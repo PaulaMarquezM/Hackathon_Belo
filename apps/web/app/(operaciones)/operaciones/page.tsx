@@ -24,7 +24,7 @@ export default async function OperacionesPage({
     <main className="mx-auto min-h-dvh max-w-md bg-[#FAFAFA] px-5 pb-8 text-slate-900">
       <header className="flex h-14 items-center justify-between">
         <Link
-          href={chat ? "/operaciones" : "/"}
+          href={chat ? "/operaciones" : "/panel"}
           className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-medium text-slate-600"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />

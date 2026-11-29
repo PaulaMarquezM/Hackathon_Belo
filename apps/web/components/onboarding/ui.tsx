@@ -3,13 +3,14 @@
 import {
   ArrowUpRight,
   ChevronLeft,
-  Info,
   Coins,
+  Info,
   PiggyBank,
   Repeat,
   Store,
   TrendingUp,
   UserRound,
+  X,
   type LucideIcon,
 } from "lucide-react";
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
@@ -45,7 +46,7 @@ export function Pantalla({
   pasos,
   derecha,
   menu,
-  angosto,
+  flujo = false,
 }: {
   children: React.ReactNode;
   pie?: React.ReactNode;
@@ -56,21 +57,22 @@ export function Pantalla({
   derecha?: React.ReactNode;
   /** Botón del menú principal, a la izquierda del logo. Las pantallas de un flujo usan `onAtras`. */
   menu?: React.ReactNode;
-  /** Con barra lateral, mantiene la columna de celular centrada (flujos paso a paso). */
-  angosto?: boolean;
+  /** Las pantallas de configuración usan dos columnas también en tablet y acercan la acción al contenido. */
+  flujo?: boolean;
 }) {
   const lateral = isValidElement(menu) ? cloneElement(menu as React.ReactElement<{ variante?: string }>, { variante: "lateral" }) : null;
+  const ancho = flujo ? "md:max-w-5xl lg:max-w-6xl" : lateral ? "lg:max-w-6xl" : "sm:max-w-lg";
   return (
     <div className={lateral ? "lg:pl-72" : undefined}>
       {lateral && (
         <aside className="fixed inset-y-0 left-0 z-20 hidden w-72 border-r border-slate-200/70 bg-white lg:block">{lateral}</aside>
       )}
-      <div className={`mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo ${lateral && !angosto ? "lg:max-w-6xl" : "sm:max-w-lg"}`}>
+      <div className={`mx-auto flex min-h-dvh w-full max-w-md flex-col bg-fondo ${ancho}`}>
         <header className={`sticky top-0 z-10 flex min-h-14 items-center gap-3 bg-fondo/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur ${lateral ? "lg:min-h-16 lg:px-10" : ""}`}>
           {onAtras ? (
-            <button type="button" onClick={onAtras} aria-label={textoAtras ?? "Atrás"} className="-ml-2 inline-flex h-10 items-center gap-1 rounded-full px-2 text-slate-900 hover:bg-slate-100">
+            <button type="button" onClick={onAtras} aria-label={textoAtras ?? "Atrás"} className="-ml-2 inline-flex min-h-11 min-w-11 items-center gap-1 rounded-full px-2 text-slate-900 hover:bg-slate-100">
               <ChevronLeft className="h-6 w-6" />
-              {textoAtras && <span className="text-sm font-semibold text-violeta">{textoAtras}</span>}
+              {textoAtras && <span className="hidden text-sm font-semibold text-violeta md:inline">{textoAtras}</span>}
             </button>
           ) : (
             <>
@@ -79,18 +81,21 @@ export function Pantalla({
             </>
           )}
           {pasos && (
-            <div className="flex flex-1 gap-1" aria-label={`Paso ${pasos.actual} de ${pasos.total}`}>
-              {Array.from({ length: pasos.total }, (_, i) => (
-                <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < pasos.actual ? "bg-violeta" : "bg-slate-200"}`} />
-              ))}
+            <div className="flex flex-1 items-center gap-3 md:ml-auto md:max-w-xs">
+              <span className="hidden shrink-0 text-sm font-medium text-slate-600 md:inline">Pregunta {pasos.actual} de {pasos.total}</span>
+              <div role="progressbar" aria-label="Preguntas" aria-valuenow={pasos.actual} aria-valuemin={0} aria-valuemax={pasos.total} className="flex flex-1 gap-1">
+                {Array.from({ length: pasos.total }, (_, i) => (
+                  <span key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < pasos.actual ? "bg-violeta" : "bg-slate-200"}`} />
+                ))}
+              </div>
             </div>
           )}
           {derecha && <div className="ml-auto">{derecha}</div>}
         </header>
-        <main className={`flex-1 px-5 pb-6 pt-2 ${lateral ? "lg:px-10 lg:pb-10" : ""}`}>{children}</main>
+        <main className={`flex-1 px-5 pb-6 pt-2 ${flujo ? "md:flex-none md:px-8 md:pb-2 lg:px-10" : lateral ? "lg:px-10 lg:pb-10" : ""}`}>{children}</main>
         {pie && (
-          <footer className={`sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4`}>
-            <div className={lateral ? "lg:mx-auto lg:max-w-md" : undefined}>{pie}</div>
+          <footer className={`sticky bottom-0 z-10 bg-gradient-to-t from-fondo via-fondo to-fondo/0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 ${flujo ? "md:bg-fondo md:bg-none md:px-8 md:py-4 lg:px-10" : ""}`}>
+            <div className={flujo ? "md:ml-auto md:max-w-xs" : lateral ? "lg:mx-auto lg:max-w-md" : undefined}>{pie}</div>
           </footer>
         )}
       </div>
@@ -198,23 +203,41 @@ export function BotonPrincipal({ children, onClick, disabled }: { children: Reac
   );
 }
 
-/** Hoja que sube desde abajo, como en la app. */
-export function Hoja({ abierta, onCerrar, children }: { abierta: boolean; onCerrar: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    if (!abierta) return;
-    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
-    window.addEventListener("keydown", alTeclear);
-    return () => window.removeEventListener("keydown", alTeclear);
-  }, [abierta, onCerrar]);
+/** Hoja inferior en celular y diálogo centrado con foco contenido en escritorio. */
+export function Hoja({ titulo, onCerrar, children }: { titulo: string; onCerrar: () => void; children: React.ReactNode }) {
+  const referencia = useRef<HTMLDialogElement>(null);
 
-  if (!abierta) return null;
+  useEffect(() => {
+    const dialogo = referencia.current;
+    if (!dialogo) return;
+    const disparador = document.activeElement;
+    dialogo.showModal();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      dialogo.close();
+      document.body.style.overflow = overflow;
+      if (disparador instanceof HTMLElement && disparador.isConnected) {
+        disparador.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center" role="dialog" aria-modal="true">
-      <button type="button" aria-label="Cerrar" onClick={onCerrar} className="absolute inset-0 bg-slate-900/40 animate-[aparecer_150ms_ease-out]" />
-      <div className="relative w-full max-w-md rounded-t-[28px] bg-white px-5 pb-8 pt-3 shadow-2xl animate-[subir_200ms_ease-out]">
-        <span className="mx-auto mb-4 block h-1 w-10 rounded-full bg-slate-200" />
+    <dialog
+      ref={referencia}
+      aria-label={titulo}
+      onCancel={(evento) => { evento.preventDefault(); onCerrar(); }}
+      onClick={(evento) => { if (evento.target === evento.currentTarget) onCerrar(); }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none items-end justify-center bg-transparent p-0 open:flex backdrop:bg-slate-900/40 md:items-center md:p-6"
+    >
+      <div className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white px-5 pb-[max(2rem,env(safe-area-inset-bottom))] pt-3 shadow-2xl animate-[subir_200ms_ease-out] md:rounded-[28px] md:p-7 md:animate-[aparecer_150ms_ease-out]">
+        <span aria-hidden="true" className="mx-auto mb-4 block h-1 w-10 rounded-full bg-slate-200 md:hidden" />
+        <button type="button" aria-label="Cerrar ajuste" onClick={onCerrar} className="absolute right-3 top-3 hidden h-11 w-11 place-items-center rounded-full text-slate-500 hover:bg-fondo md:grid">
+          <X aria-hidden="true" className="h-5 w-5" />
+        </button>
         {children}
       </div>
-    </div>
+    </dialog>
   );
 }
