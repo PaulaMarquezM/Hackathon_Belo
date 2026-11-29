@@ -9,7 +9,7 @@ import type {
 } from "../../apps/web/lib/contrato/types";
 import { propuestaSchema } from "../../apps/web/lib/contrato/schemas";
 import { normalizarComercio } from "@belo/motor";
-import { textoConsulta, type FiltrosPregunta } from "./filtros";
+import { comparadores, retomaPagos, seleccionDeSuscripciones, textoConsulta, type FiltrosPregunta } from "./filtros";
 
 export interface ProblemaHistorial {
   estado: 401 | 403 | 503;
@@ -32,18 +32,27 @@ export interface DatosOperativos {
 }
 
 const numero = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 2 });
+const diaMes = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "long", timeZone: "UTC" });
+const enumerar = new Intl.ListFormat("es-AR");
 export const importe = (valor: number, moneda: Moneda = "USD") => moneda + " " + numero.format(valor);
 const centavos = (valor: number) => Math.round((valor + Number.EPSILON) * 100);
 const redondear = (valor: number) => centavos(valor) / 100;
 const total = (movimientos: Movimiento[]) => movimientos.reduce((s, m) => s + centavos(m.monto), 0) / 100;
 
-function totalesPorMoneda(movimientos: Movimiento[]) {
-  const porMoneda = new Map<Moneda, number>();
+function agruparMovimientos<K>(movimientos: Movimiento[], claveDe: (m: Movimiento) => K) {
+  const grupos = new Map<K, Movimiento[]>();
   for (const m of movimientos) {
-    porMoneda.set(m.moneda, (porMoneda.get(m.moneda) ?? 0) + centavos(m.monto));
+    const clave = claveDe(m);
+    const grupo = grupos.get(clave);
+    if (grupo) grupo.push(m);
+    else grupos.set(clave, [m]);
   }
-  return new Intl.ListFormat("es-AR").format(
-    [...porMoneda].map(([moneda, suma]) => importe(suma / 100, moneda)),
+  return grupos;
+}
+
+function totalesPorMoneda(movimientos: Movimiento[]) {
+  return enumerar.format(
+    [...agruparMovimientos(movimientos, m => m.moneda)].map(([moneda, grupo]) => importe(total(grupo), moneda)),
   );
 }
 
@@ -204,10 +213,20 @@ export function propuestaDeIngreso(ingreso: Movimiento, datos: DatosOperativos):
   });
 }
 
-export const intenciones = [
+export const intencionesDePagos = [
   "gasto_semanal",
-  "suscripciones",
+  "cantidad_pagos",
+  "promedio_pagos",
   "mayor_gasto",
+  "menor_gasto",
+  "primer_pago",
+  "ultimo_pago",
+  "comercio_mayor_gasto",
+] as const;
+
+export const intenciones = [
+  ...intencionesDePagos,
+  "suscripciones",
   "ingresos",
   "comercios_nuevos",
   "duplicado",
@@ -220,8 +239,22 @@ export type Intencion = (typeof intenciones)[number];
 export function reconocerPregunta(mensaje: string): Intencion {
   const texto = textoConsulta(mensaje);
   if (/duplicad|dos veces|doble cobro/.test(texto)) return "duplicado";
-  if (/comercio|negocio|destinatario/.test(texto) && /nuev|primer/.test(texto)) return "comercios_nuevos";
-  if (/mayor|mas (caro|alto|grande)|gaste mas/.test(texto)) return "mayor_gasto";
+  const pagos = /\b(?:pagos?|pague|gaste|gastos?|compras?|cargos?|cobros?|suscripcion(?:es)?)\b/.test(texto);
+  const seguimiento = retomaPagos(texto);
+  if ((pagos || seguimiento) && !/\b(?:recibi|ingresos?|cobre)\b/.test(texto)) {
+    if (/\b(?:promedio|la media|(?:importe|gasto|pago) medio)\b/.test(texto)) return "promedio_pagos";
+    const pideCantidad = /\b(?:cuant[oa]s|(?:cantidad|numero|conteo) de) (?:pagos|gastos|compras|cargos|cobros|suscripciones|veces)\b/.test(texto);
+    if (pideCantidad || /\bcuant[oa]s (?:super|pasaron|exced|fueron|quedaron|costaron)/.test(texto)
+        || (seguimiento && /\bcuant[oa]s\b/.test(texto))) return "cantidad_pagos";
+    if (/\b(?:primer[ao]? (?:pago|gasto|compra|cargo|cobro)|mas antigu[oa])\b/.test(texto)) return "primer_pago";
+    if (/\b(?:ultim[oa] (?:pago|gasto|compra|cargo|cobro)|mas reciente)\b/.test(texto)) return "ultimo_pago";
+    if (/\b(?:menor (?:pago|gasto|importe)|mas (?:chic[oa]|pequen[oa]|barat[oa]|baj[oa])|(?:importe|pago|gasto) minimo)\b/.test(texto)) return "menor_gasto";
+  }
+  const comercio = /\b(?:comercio|negocio|tienda|proveedor|destinatario)s?\b/.test(texto);
+  if (comercio && /\b(?:mas|mayor)\b/.test(texto)
+      && /\b(?:sumando|acumul\w*|en total|se llevo mas dinero|gaste mas)\b/.test(texto)) return "comercio_mayor_gasto";
+  if (comercio && /nuev|primer/.test(texto)) return "comercios_nuevos";
+  if (/\bmayor\b(?! (?:a|que)\b)|mas (caro|alto|grande)|gaste mas(?! de\b)/.test(texto)) return "mayor_gasto";
   // "¿En qué debería ahorrar o invertir?" pide el reparto del ingreso, salvo que también hable de gastar menos.
   const recortar = /dejar de gastar|gastar menos|pagar menos|gasto de mas|recort|reduc|achic/.test(texto);
   if (!recortar && /invert|inversi|usdc|colchon|excedente/.test(texto)) return "ahorro";
@@ -229,7 +262,10 @@ export function reconocerPregunta(mensaje: string): Intencion {
   if (recortar || /en que (?:deberia |puedo |podria )?ahorr|donde (?:deberia |puedo |podria )?ahorr|ahorrar en/.test(texto)) return "recortar";
   if (/repart|ahorr|invert|colchon|excedente/.test(texto)) return "ahorro";
   if (/recibi|ingres|entro|cobre/.test(texto)) return "ingresos";
+  const suscripciones = seleccionDeSuscripciones(texto);
+  if (suscripciones === "excluir" || suscripciones === "todas") return "gasto_semanal";
   if (/suscrip|netflix|spotify|recurrent/.test(texto)) return "suscripciones";
+  if ((pagos || seguimiento) && /\b(?:total|sumaron|suman)\b/.test(texto)) return "gasto_semanal";
   if (/\b(?:gaste|pague)\b|cuanto gast/.test(texto) || (/gast|pagos/.test(texto) && /semana|siete dias|7 dias/.test(texto))) return "gasto_semanal";
   if (/usdc/.test(texto)) return "ahorro";
   return "desconocida";
@@ -245,6 +281,29 @@ export function ultimoIngreso(datos: DatosOperativos) {
         Date.parse(m.fecha) <= Date.parse(datos.al),
     )
     .sort((a, b) => Date.parse(b.fecha) - Date.parse(a.fecha))[0];
+}
+
+function mayorGastoPorComercio(pagos: Movimiento[], cuando: string) {
+  const detalle: string[] = [];
+  const fuentes: string[] = [];
+  for (const [moneda, grupo] of agruparMovimientos(pagos, m => m.moneda)) {
+    const comercios = agruparMovimientos(grupo, m => normalizarComercio(m.destino));
+    const ranking = [...comercios.values()]
+      .map(movs => ({ movs, suma: total(movs) }))
+      .sort((a, b) => b.suma - a.suma);
+    const primero = ranking[0];
+    const lideres = ranking.filter(c => c.suma === primero.suma);
+    const nombre = primero.movs[0].destino.slice(0, 65);
+    if (lideres.length === 1) {
+      detalle.push(nombre + " con " + importe(primero.suma, moneda) + " en " + primero.movs.length + (primero.movs.length === 1 ? " pago" : " pagos"));
+    } else {
+      detalle.push(nombre + " y " + (lideres.length - 1) + " más, con " + importe(primero.suma, moneda) + " cada uno");
+    }
+    for (const lider of lideres) {
+      for (const m of lider.movs) fuentes.push(m.id);
+    }
+  }
+  return { respuesta: "El mayor gasto acumulado " + cuando + " fue en " + enumerar.format(detalle) + ".", fuentes };
 }
 
 export function responderPregunta(
@@ -263,29 +322,75 @@ export function responderPregunta(
   };
   const donde = comercio ? " en " + comercio.nombre : "";
   const cuando = periodo?.etiqueta ?? "en los últimos 7 días";
-  const pagos = periodo
+  const pagosDelPeriodo = periodo
     ? pagosAlCorte(datos, moneda).filter(m => Date.parse(m.fecha) >= periodo.desde)
     : pagosSemanales(datos, moneda);
+  const { suscripciones, umbral } = filtros;
+  if (umbral && !moneda) return { respuesta: "¿En qué moneda querés comparar los importes (USD, ARS o USDC)?", fuentes: [] };
+  const pagos = pagosDelPeriodo.filter(m => {
+    if (suscripciones === "excluir" && esSuscripcion(m)) return false;
+    if (suscripciones === "solo" && !esSuscripcion(m)) return false;
+    return !umbral || comparadores[umbral.operador].acepta(centavos(m.monto), centavos(umbral.monto));
+  });
+  const categoria = suscripciones === "excluir" ? ", sin contar suscripciones"
+    : suscripciones === "solo" ? ", solo suscripciones" : "";
+  const porImporte = umbral ? " " + comparadores[umbral.operador].texto + " " + importe(umbral.monto, moneda) : "";
+  const enMoneda = moneda && !umbral ? " en " + moneda : "";
+  const alcance = porImporte + enMoneda + donde + " " + cuando + categoria;
+  const sinPagos = { respuesta: "No registraste pagos" + alcance + ".", fuentes: [] };
   switch (intencion) {
-    case "gasto_semanal":
+    case "cantidad_pagos":
       return {
-        respuesta: pagos.length
-          ? "Gastaste " + totalesPorMoneda(pagos) + " en pagos" + donde + " " + cuando + "."
-          : "No registraste pagos" + donde + " " + cuando + ".",
-        fuentes: pagos.map((m) => m.id),
+        respuesta: "Hiciste " + pagos.length + (pagos.length === 1 ? " pago" : " pagos") + alcance + ".",
+        fuentes: pagos.map(m => m.id),
       };
-    case "mayor_gasto": {
-      const mayores = new Map<Moneda, Movimiento>();
-      for (const pago of pagos) {
-        if (pago.monto > (mayores.get(pago.moneda)?.monto ?? 0)) mayores.set(pago.moneda, pago);
-      }
-      const maximos = [...mayores.values()];
-      const detalle = maximos.map((m) => importe(m.monto, m.moneda) + " en " + m.destino.slice(0, 80));
+    case "promedio_pagos": {
+      if (!pagos.length) return { respuesta: "No hay pagos para calcular el promedio" + alcance + ".", fuentes: [] };
+      const promedios = [...agruparMovimientos(pagos, m => m.moneda)].map(([divisa, grupo]) => {
+        const suma = total(grupo);
+        const media = importe(Math.round(centavos(suma) / grupo.length) / 100, divisa);
+        return media + " (" + importe(suma, divisa) + " en " + grupo.length + (grupo.length === 1 ? " pago)" : " pagos)");
+      });
       return {
-        respuesta: maximos.length
-          ? "Mayor pago por moneda " + cuando + " · " + detalle.join(" y ") + "."
-          : "No registraste pagos" + donde + " " + cuando + ".",
-        fuentes: maximos.map((m) => m.id),
+        respuesta: "El promedio fue de " + enumerar.format(promedios) + (umbral ? " para los pagos" + porImporte : "") + donde + " " + cuando + categoria + ".",
+        fuentes: pagos.map(m => m.id),
+      };
+    }
+    case "gasto_semanal":
+      return pagos.length ? {
+        respuesta: "Gastaste " + totalesPorMoneda(pagos) + " en pagos" + porImporte + donde + " " + cuando + categoria + ".",
+        fuentes: pagos.map((m) => m.id),
+      } : sinPagos;
+    case "primer_pago":
+    case "ultimo_pago": {
+      if (!pagos.length) return sinPagos;
+      const primero = intencion === "primer_pago";
+      const elegido = pagos.reduce((vigente, m) => {
+        const diferencia = Date.parse(m.fecha) - Date.parse(vigente.fecha);
+        return (primero ? diferencia < 0 : diferencia > 0) ? m : vigente;
+      });
+      return {
+        respuesta: "Tu " + (primero ? "primer" : "último") + " pago" + porImporte + " en " + elegido.destino.slice(0, 80)
+          + " " + cuando + " fue de " + importe(elegido.monto, elegido.moneda) + " el " + diaMes.format(new Date(elegido.fecha)) + ".",
+        fuentes: [elegido.id],
+      };
+    }
+    case "comercio_mayor_gasto":
+      return pagos.length ? mayorGastoPorComercio(pagos, cuando) : sinPagos;
+    case "menor_gasto":
+    case "mayor_gasto": {
+      if (!pagos.length) return sinPagos;
+      const menor = intencion === "menor_gasto";
+      const porMoneda = new Map<Moneda, Movimiento>();
+      for (const pago of pagos) {
+        const previo = porMoneda.get(pago.moneda);
+        if (!previo || (menor ? pago.monto < previo.monto : pago.monto > previo.monto)) porMoneda.set(pago.moneda, pago);
+      }
+      const extremos = [...porMoneda.values()];
+      const detalle = extremos.map(m => importe(m.monto, m.moneda) + " en " + m.destino.slice(0, 65) + " el " + diaMes.format(new Date(m.fecha)));
+      return {
+        respuesta: (menor ? "Menor" : "Mayor") + " pago por moneda " + cuando + " · " + enumerar.format(detalle) + ".",
+        fuentes: extremos.map(m => m.id),
       };
     }
     case "suscripciones": {

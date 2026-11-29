@@ -26,7 +26,66 @@ export interface FiltrosPregunta {
   moneda?: Moneda;
   comercio?: { nombre: string; clave: string };
   periodo?: Periodo;
+  suscripciones?: "solo" | "excluir" | "todas";
+  umbral?: { operador: keyof typeof comparadores; monto: number };
   aviso?: string;
+}
+
+export const comparadores = {
+  mayor: {
+    texto: "de más de",
+    patron: /\b(?:mas de|por encima de|mayor(?:es)? (?:a|que)|superior(?:es)? a|supera(?:n|ron)?|supero|pas(?:a(?:n|ron)?|o) de)\b/g,
+    acepta: (pago: number, limite: number) => pago > limite,
+  },
+  menor: {
+    texto: "de menos de",
+    patron: /\b(?:menos de|por debajo de|menor(?:es)? (?:a|que)|inferior(?:es)? a)\b/g,
+    acepta: (pago: number, limite: number) => pago < limite,
+  },
+  minimo: {
+    texto: "de al menos",
+    patron: /\b(?:al menos|como minimo)\b/g,
+    acepta: (pago: number, limite: number) => pago >= limite,
+  },
+  maximo: {
+    texto: "de hasta",
+    patron: /\b(?:a lo sumo|como maximo)\b/g,
+    acepta: (pago: number, limite: number) => pago <= limite,
+  },
+} as const;
+
+function umbralDeConsulta(texto: string): FiltrosPregunta["umbral"] | string {
+  let umbral: FiltrosPregunta["umbral"];
+  for (const operador of Object.keys(comparadores) as (keyof typeof comparadores)[]) {
+    for (const coincidencia of texto.matchAll(comparadores[operador].patron)) {
+      const resto = texto.slice(coincidencia.index! + coincidencia[0].length);
+      const importe = resto.match(/^\s+(?:(?:los|las)\s+)?(?:(?:usdc?|ars|ar\$|us\$|u\$s|\$)\s*)?(\d+(?:[.,]\d+)*)/i);
+      if (!importe || /^\s*(?:%|veces|dias?|semanas?|meses|anos?|horas?)\b/.test(resto.slice(importe[0].length))) continue;
+      const literal = importe[1];
+      if (umbral) return "¿Qué único importe querés usar para filtrar los pagos?";
+      const agrupado = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(literal);
+      if (!agrupado && !/^\d+(?:[.,]\d{1,2})?$/.test(literal)) return "Escribí el importe con hasta dos decimales.";
+      const monto = Number((agrupado ? literal.replaceAll(".", "") : literal).replace(",", "."));
+      if (!Number.isSafeInteger(Math.round(monto * 100))) return "El importe queda fuera del rango de la consulta.";
+      umbral = { operador, monto };
+    }
+  }
+  return umbral;
+}
+
+export function seleccionDeSuscripciones(texto: string): FiltrosPregunta["suscripciones"] {
+  if (/\b(?:pagos?|cargos?|cobros?) no recurrentes?\b/.test(texto)) return "excluir";
+  const categoria = /\b(?:suscripcion(?:es)?|(?:pagos?|cargos?|cobros?) recurrentes?)\b/.exec(texto);
+  if (!categoria) return;
+  const antes = texto.slice(0, categoria.index).trimEnd();
+  if (/\b(?:sin(?: (?:contar|incluir|considerar))?|excepto|salvo|excluyendo|exclui(?:r)?|descontando)(?: (?:las?|los?|mis))?$/.test(antes)) return "excluir";
+  if (/\b(?:incluyendo|inclui(?:r)?|contando)(?: (?:las?|los?|mis))?$/.test(antes)) return "todas";
+  return "solo";
+}
+
+export function retomaPagos(texto: string): boolean {
+  return /\b(?:esos|estos|aquellos|dichos|los mismos) (?:pagos|gastos|cargos|cobros)\b|\b(?:esas|estas|las mismas) compras\b|\b(?:de|entre) (?:ellos|ellas)\b/.test(texto)
+    || /^\s*¿?y (?:el promedio|la media|el total|cuantos fueron|cuantas fueron)\s*[?!.]*$/.test(texto);
 }
 
 function mesDeConsulta(al: string, anio: number, mes: number): Periodo {
@@ -91,7 +150,10 @@ export function filtrosDePregunta(mensaje: string, al: string, movimientos: Movi
   if ([...monedas].some(m => !monedaSchema.safeParse(m).success)) return { aviso: monedasDisponibles };
   if (monedas.size > 1) return { aviso: "Para esta consulta elegí una sola moneda: USD, ARS o USDC." };
   const moneda = monedaSchema.optional().parse([...monedas][0]);
-  const periodo = periodoDeConsulta(texto, al);
+  const umbral = umbralDeConsulta(texto);
+  if (typeof umbral === "string") return { aviso: umbral };
+  const textoPeriodo = texto.replace(/\bentre (?:ellos|ellas|(?:esos|estos|aquellos) pagos|(?:esas|estas) compras)\b/g, "");
+  const periodo = periodoDeConsulta(textoPeriodo, al);
   if (typeof periodo === "string") return { aviso: periodo };
   if (periodo && (periodo.desde > periodo.hasta || (historialDesde && periodo.desde < Date.parse(historialDesde)))) {
     return { aviso: "Ese período queda fuera del historial disponible." };
@@ -104,10 +166,17 @@ export function filtrosDePregunta(mensaje: string, al: string, movimientos: Movi
   }
   if (comercios.size > 1) return { aviso: "Podés consultar un comercio por vez. ¿Cuál querés revisar?" };
   const [clave] = comercios.keys();
-  const pedido = texto.match(/\b(?:(?:solo|solamente|unicamente|pague|gaste|recibi)\s+(?:en|a|de)|(?:suscripciones|pagos|cobros)\s+(?:en|a|de))\s+([a-z]+)/)?.[1];
+  const textoComercio = texto.replace(/\ben (?:promedio|total)\b\s*/g, "");
+  const pedido = textoComercio.match(/\b(?:(?:solo|solamente|unicamente|pague|gaste|recibi)\s+(?:en|a|de)|(?:suscripciones|pagos|cobros)\s+(?:en|a|de))\s+([a-z]+)/)?.[1];
   if (!clave && pedido && !meses.includes(pedido) && !monedasISO.has(pedido.toUpperCase())
-      && !(pedido in nombresMoneda) && !/^(?:el|la|los|las|mi|mis|este|esta|suscripciones|pagos|total|todo)$/.test(pedido)) {
+      && !(pedido in nombresMoneda) && !/^(?:el|la|los|las|mi|mis|este|esta|estos|estas|esos|esas|ellos|ellas|suscripciones|pagos|total|todo)$/.test(pedido)) {
     return { aviso: "No encontré ese comercio en el historial. Usá el nombre que figura en el movimiento." };
   }
-  return { moneda, periodo, comercio: clave ? { clave, nombre: comercios.get(clave)! } : undefined };
+  return {
+    moneda,
+    periodo,
+    comercio: clave ? { clave, nombre: comercios.get(clave)! } : undefined,
+    suscripciones: seleccionDeSuscripciones(texto),
+    umbral,
+  };
 }

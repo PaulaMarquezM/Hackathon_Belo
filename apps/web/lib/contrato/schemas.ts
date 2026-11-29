@@ -319,7 +319,11 @@ export const ordenarResponseSchema = z.object({
 export const orquestarRequestSchema = z.object({ mensaje: textoLargoSchema.optional(), evento: z.object({ tipo: textoCortoSchema, movimientoId: idSchema }).strict().optional() }).strict();
 export const orquestarResponseSchema = z.object({ agente: agenteIdSchema, propuesta: propuestaSchema.optional(), respuesta: textoLargoSchema.optional() }).strict();
 export const resumenResponseSchema = z.object({ saldos: z.array(saldoSchema), gastoSemanal: montoNoNegativoSchema, suscripciones: montoNoNegativoSchema, alertas: z.array(alertaSeguridadSchema) }).strict();
-export const chatRequestSchema = z.object({ mensaje: textoLargoSchema }).strict();
+export const MAX_PREGUNTAS_ANTERIORES = 6;
+export const chatRequestSchema = z.object({
+  mensaje: textoLargoSchema,
+  preguntasAnteriores: z.array(textoLargoSchema).max(MAX_PREGUNTAS_ANTERIORES).optional(),
+}).strict();
 export const chatResponseSchema = z.object({ respuesta: textoLargoSchema, fuentes: z.array(textoCortoSchema) }).strict();
 export const propuestaEvaluarResponseSchema = z.object({ propuesta: propuestaSchema, resultado: resultadoEvaluacionSchema, decision: decisionSchema }).strict();
 export const aprobacionIniciarRequestSchema = z.object({ aprobadoPor: textoCortoSchema }).strict();
