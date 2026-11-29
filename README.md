@@ -1,6 +1,6 @@
 # AgenticAIX4Belo — Plan de Hackathon
 
-> **Estado (28 nov 2026):** la app está completa de punta a punta y en producción en **https://agenticaix4belo.vercel.app** (modo simulado). 183 tests en verde. Qué se hizo, qué falta, por qué es viable y cómo escalarlo: [docs/ESTADO_Y_ESCALA.md](docs/ESTADO_Y_ESCALA.md). Recorrido pantalla por pantalla: [docs/USER_FLOW.md](docs/USER_FLOW.md).
+> **Estado (29 nov 2026):** la app está completa de punta a punta y en producción en **https://agenticaix4belo.vercel.app** (modo simulado). 216 tests en verde. Qué se hizo, qué falta, por qué es viable y cómo escalarlo: [docs/ESTADO_Y_ESCALA.md](docs/ESTADO_Y_ESCALA.md). Recorrido pantalla por pantalla: [docs/USER_FLOW.md](docs/USER_FLOW.md).
 
 > Nombre de trabajo. Puede cambiarse en el pitch o en la interfaz sin cambiar el contrato, el modelo de datos ni los nombres de paquetes.
 

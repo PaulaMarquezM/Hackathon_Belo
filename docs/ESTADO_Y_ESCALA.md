@@ -2,13 +2,13 @@
 
 Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · [ARQUITECTURA.md](ARQUITECTURA.md) · [COSTOS.md](COSTOS.md) · [MCP_BELO.md](MCP_BELO.md).
 
-> Corte: sábado 28 de noviembre de 2026, antes de la entrega del martes 1 de diciembre.
+> Corte: domingo 29 de noviembre de 2026, antes de la entrega del martes 1 de diciembre.
 
 ## 1. Qué está hecho
 
 **En producción:** https://agenticaix4belo.vercel.app, en modo simulado. La dirección anterior, `belo-permisos.vercel.app`, sigue funcionando y muestra la misma app.
 - Vercel despliega solo cada vez que algo entra a `main`, con Root Directory `apps/web` y Node 22.
-- Todo el código está en `main`, mergeado por los PRs #1 a #5.
+- Todo el código está en `main`, mergeado por PRs.
 
 | Parte | Estado | Dónde |
 | --- | --- | --- |
@@ -19,8 +19,8 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 | Helper único de IA, con modelo por uso, registro de tokens y costo, y respaldo sin IA | ✅ | `packages/agentes/ia.ts` |
 | Onboarding: 6 dilemas → reglas → simulador editable → activar | ✅ | `/onboarding` |
 | Proponer reglas con IA: elige entre textos permitidos y no puede tocar una regla | ✅ | `/api/onboarding/reglas/proponer` |
-| Inicio con pestañas Inicio y Propuestas, resumen, chat y estado de Belo | ✅ | `/` |
-| Propuesta → revisión del motor → cotización → aprobación → recibo | ✅ | `/`, `/aprobar/:id` |
+| Inicio con pestañas Inicio y Propuestas, resumen, chat y estado de Belo | ✅ | `/panel` |
+| Propuesta → revisión del motor → cotización → aprobación → recibo | ✅ | `/panel`, `/aprobar/:id` |
 | Historial de recibos con filtros | ✅ | `/control` |
 | Modo ataque: 6 ataques y 2.000 intentos al azar, todos frenados | ✅ | `/nucleo` |
 | Resumen y chat en pantalla completa, con costo de IA | ✅ | `/operaciones` |
@@ -33,8 +33,9 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 | Consejo de agentes: los cuatro opinan sobre el ingreso y el orquestador ajusta el monto (USD 180 → USD 103,70) | ✅ | `packages/agentes/consejo.ts`, `/api/consejo` |
 | Ordenale a tu agente: una orden escrita pasa por tus reglas, sin mover plata | ✅ | `/ordenar`, `packages/agentes/ordenar.ts` |
 | Landing en `/` e Inicio en `/panel` | ✅ | `app/page.tsx`, `app/(control)/panel` |
+| Cobro repetido → **Proponer congelar la tarjeta** → Propuestas | ✅ | `PrepararCongelar.tsx`, `/api/eventos` |
 
-**Tests:** 213 en verde (motor 20, belo 26, agentes 58, web 109) y TypeScript sin errores.
+**Tests:** 216 en verde (motor 20, belo 26, agentes 61, web 109) y TypeScript sin errores.
 
 **Recorrido verificado en producción** (navegador, celular de 430 px):
 - 6 dilemas → 7 reglas → simulador 95 / 13 / 2 → activar → ¡Listo!
@@ -47,7 +48,6 @@ Ver también: [USER_FLOW.md](USER_FLOW.md) (recorrido pantalla por pantalla) · 
 
 | Pendiente | Impacto | Dueño |
 | --- | --- | --- |
-| **Congelar la tarjeta no tiene botón.** El agente arma la propuesta `congelar_tarjeta`, pero la alerta "Posible cobro duplicado" solo explica. | Tramo 2:15–2:40 del guion | Slice 3 |
 | **Belo real en Vercel.** Belo rechaza el dominio de Vercel como dirección de regreso de OAuth (`invalid_redirect_uri`). | El tramo con dinero real se hace desde localhost | Pedir a Belo que autorice el dominio |
 | **Recibos de prueba acumulados.** Hay varios recibos "No pago" de ensayos en producción. | Se ve desprolijo en la demo | Limpiar la tabla antes de grabar |
 | **Propuesta vieja en Propuestas.** Al recargar puede volver una propuesta ya bloqueada; con **Probar otra propuesta** se crea una nueva. | Confunde en el ensayo | Slice 4 |
