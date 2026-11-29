@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import {
-  BarChart3,
   House,
   Inbox,
   Menu,
@@ -15,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export type SeccionMenu =
-  "inicio" | "propuestas" | "recibos" | "ataque" | "configuracion" | "simular";
+  "inicio" | "propuestas" | "recibos" | "ataque" | "configuracion";
 
 const SECCIONES: Array<{
   id: SeccionMenu;
@@ -58,13 +57,6 @@ const SECCIONES: Array<{
     bajada: "Mirá y cambiá tus reglas",
     href: "/onboarding",
     icono: SlidersHorizontal,
-  },
-  {
-    id: "simular",
-    texto: "Simular reglas",
-    bajada: "Qué habría pasado en 90 días",
-    href: "/onboarding?ver=simulador",
-    icono: BarChart3,
   },
 ];
 

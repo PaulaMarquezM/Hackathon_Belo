@@ -21,7 +21,7 @@ const dinero = (monto: number, moneda: string) => `${moneda} ${monto.toLocaleStr
 type Props = { resultado: ResultadoSimulacion; anterior?: ResultadoSimulacion; reglas: Regla[] };
 
 export function Simulador({ resultado, anterior, reglas }: Props) {
-  const [verTodos, setVerTodos] = useState(false);
+  const [gruposAbiertos, setGruposAbiertos] = useState<Set<DecisionMotor>>(new Set());
   const [abierto, setAbierto] = useState<string | null>(null);
   const tituloPorId = useMemo(() => new Map(reglas.map((r) => [r.id, describirRegla(r).titulo])), [reglas]);
 
@@ -29,9 +29,13 @@ export function Simulador({ resultado, anterior, reglas }: Props) {
   const previos = anterior && { permitir: anterior.permitidas, preguntar: anterior.preguntadas, bloquear: anterior.bloqueadas };
   const total = ORDEN.reduce((suma, d) => suma + valores[d], 0);
 
-  const casos = resultado.casos
-    .filter((c) => verTodos || c.resultado.decision !== "permitir")
-    .sort((a, b) => ORDEN.indexOf(b.resultado.decision) - ORDEN.indexOf(a.resultado.decision));
+  const alternarGrupo = (d: DecisionMotor) =>
+    setGruposAbiertos((actuales) => {
+      const nuevos = new Set(actuales);
+      if (nuevos.has(d)) nuevos.delete(d);
+      else nuevos.add(d);
+      return nuevos;
+    });
 
   return (
     <div className="flex flex-col gap-6">
@@ -53,53 +57,72 @@ export function Simulador({ resultado, anterior, reglas }: Props) {
       <p className="-mt-3 text-center text-xs text-slate-400">Con datos simulados. No garantiza lo que pase después.</p>
 
       <div>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">{verTodos ? "Todos los pagos" : "Para revisar"}</h2>
-          <button type="button" onClick={() => setVerTodos((v) => !v)} className="text-sm font-semibold text-violeta">
-            {verTodos ? "Solo para revisar" : "Ver todos"}
-          </button>
-        </div>
-        <ul className="flex flex-col gap-2">
-          {casos.map((caso) => {
-            const { decision, explicacion, reglasAplicadas } = caso.resultado;
-            const estilo = DECISION[decision];
-            const expandido = abierto === caso.movimientoId;
+        <h2 className="mb-3 text-lg font-bold text-slate-900">Pago por pago</h2>
+        <div className="flex flex-col gap-2">
+          {[...ORDEN].reverse().map((d) => {
+            const estilo = DECISION[d];
+            const casos = resultado.casos.filter((c) => c.resultado.decision === d);
+            const grupoAbierto = gruposAbiertos.has(d);
+            const idLista = `grupo-${d}`;
             return (
-              <li key={caso.movimientoId}>
+              <section key={d} className="rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
                 <button
                   type="button"
-                  aria-expanded={expandido}
-                  onClick={() => setAbierto(expandido ? null : caso.movimientoId)}
-                  className="w-full rounded-2xl bg-white p-4 text-left shadow-[0_1px_3px_rgba(15,23,42,0.06)]"
+                  aria-expanded={grupoAbierto}
+                  aria-controls={idLista}
+                  disabled={casos.length === 0}
+                  onClick={() => alternarGrupo(d)}
+                  className="flex min-h-16 w-full items-center gap-3 rounded-2xl p-4 text-left disabled:cursor-default"
                 >
-                  <span className="flex items-center gap-3">
-                    <IconoCirculo icono={estilo.icono} tono={estilo.tono} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15px] font-semibold text-slate-900">{caso.propuesta?.destino ?? "Pago"}</span>
-                      {caso.propuesta && (
-                        <span className="block text-[13px] text-slate-500">
-                          {dinero(caso.propuesta.monto, caso.propuesta.moneda)} · {fecha.format(new Date(caso.propuesta.creadaEn))}
-                        </span>
-                      )}
-                      <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${estilo.chip}`}>{estilo.texto}</span>
-                    </span>
-                    <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${expandido ? "rotate-180" : ""}`} />
-                  </span>
-                  {expandido && (
-                    <span className="mt-3 block rounded-xl bg-fondo p-3 text-sm text-slate-700">
-                      {explicacion}
-                      {reglasAplicadas.length > 0 && (
-                        <span className="mt-1 block text-xs font-semibold text-violeta">
-                          {reglasAplicadas.map((id) => tituloPorId.get(id) ?? "Regla quitada").join(" · ")}
-                        </span>
-                      )}
-                    </span>
-                  )}
+                  <IconoCirculo icono={estilo.icono} tono={estilo.tono} />
+                  <span className="flex-1 text-[15px] font-semibold text-slate-900">{estilo.texto}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums ${estilo.chip}`}>{casos.length}</span>
+                  {casos.length > 0 && <ChevronDown className={`h-5 w-5 shrink-0 text-slate-400 transition ${grupoAbierto ? "rotate-180" : ""}`} aria-hidden="true" />}
                 </button>
-              </li>
+                {grupoAbierto && (
+                  <ul id={idLista} className="divide-y divide-slate-100 border-t border-slate-100">
+                    {casos.map((caso) => {
+                      const { explicacion, reglasAplicadas } = caso.resultado;
+                      const expandido = abierto === caso.movimientoId;
+                      return (
+                        <li key={caso.movimientoId}>
+                          <button
+                            type="button"
+                            aria-expanded={expandido}
+                            onClick={() => setAbierto(expandido ? null : caso.movimientoId)}
+                            className="w-full px-4 py-3 text-left"
+                          >
+                            <span className="flex items-center gap-3">
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[15px] font-medium text-slate-900">{caso.propuesta?.destino ?? "Pago"}</span>
+                                {caso.propuesta && (
+                                  <span className="block text-[13px] text-slate-500">
+                                    {dinero(caso.propuesta.monto, caso.propuesta.moneda)} · {fecha.format(new Date(caso.propuesta.creadaEn))}
+                                  </span>
+                                )}
+                              </span>
+                              <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${expandido ? "rotate-180" : ""}`} aria-hidden="true" />
+                            </span>
+                            {expandido && (
+                              <span className="mt-2 block rounded-xl bg-fondo p-3 text-sm text-slate-700">
+                                {explicacion}
+                                {reglasAplicadas.length > 0 && (
+                                  <span className="mt-1 block text-xs font-semibold text-violeta">
+                                    {reglasAplicadas.map((id) => tituloPorId.get(id) ?? "Regla quitada").join(" · ")}
+                                  </span>
+                                )}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
             );
           })}
-        </ul>
+        </div>
       </div>
     </div>
   );

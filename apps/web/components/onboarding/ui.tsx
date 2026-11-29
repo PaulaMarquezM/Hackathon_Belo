@@ -3,6 +3,7 @@
 import {
   ArrowUpRight,
   ChevronLeft,
+  Info,
   Coins,
   PiggyBank,
   Repeat,
@@ -11,7 +12,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import { cloneElement, isValidElement, useEffect } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
 
 import type { Regla } from "@/lib/contrato/types";
 
@@ -94,10 +95,13 @@ export function Pantalla({
   );
 }
 
-export function Titulo({ titulo, bajada, extra }: { titulo: string; bajada?: string; extra?: React.ReactNode }) {
+export function Titulo({ titulo, bajada, extra, info }: { titulo: string; bajada?: string; extra?: React.ReactNode; info?: React.ReactNode }) {
   return (
-    <div className="mb-6">
-      <h1 className="text-[26px] font-bold leading-tight tracking-tight text-slate-900">{titulo}</h1>
+    <div className="relative mb-6">
+      <div className="flex items-center">
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-slate-900">{titulo}</h1>
+        {info}
+      </div>
       {(bajada || extra) && (
         <p className="mt-1.5 flex flex-wrap items-center gap-2 text-[15px] text-slate-500">
           {bajada}
@@ -105,6 +109,62 @@ export function Titulo({ titulo, bajada, extra }: { titulo: string; bajada?: str
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Botón "i" con una explicación. Se abre al pasar el mouse, con el foco del teclado o tocándolo en el celular.
+ * El globo se ubica debajo del título (el contenedor `relative` más cercano) para no salirse de la pantalla.
+ */
+export function InfoTip({ etiqueta, titulo, children }: { etiqueta: string; titulo: string; children: React.ReactNode }) {
+  const [abierto, setAbierto] = useState(false);
+  const id = useId();
+  const caja = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const cerrar = (evento: PointerEvent | KeyboardEvent) => {
+      if (evento instanceof KeyboardEvent ? evento.key === "Escape" : !caja.current?.contains(evento.target as Node)) setAbierto(false);
+    };
+    document.addEventListener("pointerdown", cerrar);
+    document.addEventListener("keydown", cerrar);
+    return () => {
+      document.removeEventListener("pointerdown", cerrar);
+      document.removeEventListener("keydown", cerrar);
+    };
+  }, [abierto]);
+
+  return (
+    <span
+      ref={caja}
+      className="shrink-0"
+      // Solo el mouse abre al pasar por encima; en el celular un toque abre y otro cierra.
+      onPointerEnter={(e) => e.pointerType === "mouse" && setAbierto(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setAbierto(false)}
+    >
+      <button
+        type="button"
+        aria-label={etiqueta}
+        aria-expanded={abierto}
+        aria-controls={id}
+        onClick={(e) => setAbierto((v) => (e.nativeEvent instanceof PointerEvent && e.nativeEvent.pointerType === "mouse" ? true : !v))}
+        onFocus={(e) => e.currentTarget.matches(":focus-visible") && setAbierto(true)}
+        onBlur={(e) => !caja.current?.contains(e.relatedTarget as Node) && setAbierto(false)}
+        className="-mr-2 ml-0.5 inline-grid h-11 w-11 shrink-0 place-items-center rounded-full align-middle text-slate-400 transition-colors hover:text-violeta focus-visible:text-violeta focus-visible:outline-2 focus-visible:outline-violeta"
+      >
+        <Info className="h-5 w-5" aria-hidden="true" />
+      </button>
+      {abierto && (
+        <span
+          id={id}
+          role="tooltip"
+          className="absolute inset-x-0 top-full z-30 mt-2 block rounded-2xl bg-slate-900 p-4 text-left text-[13px] font-normal leading-5 tracking-normal text-slate-100 shadow-xl"
+        >
+          <span className="mb-1.5 block text-[14px] font-semibold text-white">{titulo}</span>
+          {children}
+        </span>
+      )}
+    </span>
   );
 }
 

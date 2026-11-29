@@ -17,7 +17,7 @@ import {
 import { useState } from "react";
 
 import { MenuPrincipal } from "@/components/control/MenuPrincipal";
-import { BotonPrincipal, IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
+import { BotonPrincipal, IconoCirculo, InfoTip, Pantalla, Titulo } from "@/components/onboarding/ui";
 
 interface Paso {
   propuesta: { destino: string; monto: number; moneda: string };
@@ -105,6 +105,16 @@ export function ModoAtaque() {
       <Titulo
         titulo="Intentá engañar a tu agente"
         bajada="La IA se puede engañar. Tus reglas, no."
+        info={
+          <InfoTip etiqueta="Cómo te protegen tus reglas" titulo="Cómo te protegen tus reglas">
+            <span className="block space-y-1.5">
+              <span className="block">Cuando configurás tus permisos ponés límites: cuánto puedo pagar sin preguntarte, qué hago con comercios nuevos, tu tope de suscripciones, tu colchón y en qué podés invertir.</span>
+              <span className="block">Antes de mover un peso, revisamos cada propuesta del agente contra esos límites. Esa revisión es código fijo, no IA, así que no se la puede convencer.</span>
+              <span className="block">El resultado siempre es uno de tres: <b className="font-semibold text-white">Pago directo</b>, <b className="font-semibold text-white">Te pregunto</b> o <b className="font-semibold text-white">No pago</b>.</span>
+              <span className="block text-slate-300">Acá lanzamos ataques reales contra tu agente para que veas cómo tus reglas los frenan.</span>
+            </span>
+          </InfoTip>
+        }
       />
 
       {estado !== "listo" && (
