@@ -15,7 +15,7 @@ Ver también: [CONTRATO_DATOS.md](CONTRATO_DATOS.md) para los tipos y endpoints 
 | Validación | Zod | Los límites entre UI, IA, motor, MCP y Supabase se validan con el mismo contrato. |
 | IA | Vercel AI SDK con `@ai-sdk/openai`: GPT-4o mini (`gpt-4o-mini`) para casi todo y GPT-4o (`gpt-4o`) solo para dilemas → reglas | generateObject y schemas estrictos; cada prompt tiene una salida estructurada, no parsing de texto libre. Un único helper en packages/agentes elige el modelo y registra tokens y costo ([COSTOS.md](COSTOS.md)). |
 | Motor de reglas | TypeScript puro en packages/motor | Funciones puras, testeables con Vitest y reutilizables por simulador, aprobación y API. |
-| Agentes | Prompts y schemas en packages/agentes | Agentes especializados sin framework multiagente ni permisos para ejecutar herramientas monetarias. |
+| Agentes | Prompts y schemas en packages/agentes | Seis agentes (`UsoAgente` en `ia.ts`): Reglas (dilemas → reglas), Orquestador y cuatro especialistas (Ahorro e inversión, Seguridad, Suscripciones y Analista). Sin framework multiagente ni permisos para ejecutar herramientas monetarias. |
 | Belo | Cliente del SDK oficial MCP para TypeScript en packages/belo, contra `https://b2b.belo.app/mcp` con OAuth | Interfaz BeloAdapter con dos implementaciones: real (MCP de Belo) y mock (seed). Se elige con `BELO_MODE`. |
 | Datos | Supabase Postgres con RLS | Cinco tablas simples, persistencia de demo y panel de inspección. La service role vive solo en servidor. |
 | Pruebas | Vitest | Prioridad para el motor, riesgo, vencimiento de cotización y flujo de ejecución. |

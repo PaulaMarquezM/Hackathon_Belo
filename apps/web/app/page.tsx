@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, ChartColumn, ChevronDown, CirclePause, MessageCircle,
-  PiggyBank, Repeat2, Scale, Send, ShieldCheck, Workflow, UserCheck, Wallet,
+  Cpu, ListChecks, PiggyBank, Repeat2, Scale, Send, ShieldCheck, Workflow, UserCheck, Wallet,
 } from "lucide-react";
 import { evaluar } from "@belo/motor";
 
@@ -80,6 +80,16 @@ const pasos = [
   },
 ];
 
+// Los seis agentes de IA (UsoAgente en packages/agentes/ia.ts). Ninguno puede mover plata.
+const equipo = [
+  { nombre: "Orquestador", icono: Workflow, rol: "Coordina al equipo", hace: "Recibe cada ingreso, pregunta u orden y decide qué agente responde. Cuando entra plata, convoca a los cuatro especialistas y arma una sola propuesta.", donde: "Propuestas, chat y Ordenale a tu agente" },
+  { nombre: "Reglas", icono: ListChecks, rol: "Aprende tus límites", hace: "Convierte tus respuestas a seis situaciones cotidianas en reglas que podés leer, simular y cambiar.", donde: "Configurar permisos" },
+  { nombre: "Ahorro e inversión", icono: PiggyBank, rol: "Hace rendir lo que sobra", hace: "Separa impuestos, gastos fijos y colchón, y propone pasar el resto a USDC solo si lo autorizaste.", donde: "Te entraron USD 800" },
+  { nombre: "Seguridad", icono: ShieldCheck, rol: "Cuida tu cuenta", hace: "Detecta cobros repetidos, comercios que imitan a otros y textos con trampa. Propone congelar la tarjeta.", donde: "Lo que cuido con tus reglas" },
+  { nombre: "Suscripciones", icono: Repeat2, rol: "Vigila los cobros fijos", hace: "Controla tu tope del mes y avisa cuando un servicio sube de precio, como Netflix de USD 15 a USD 18.", donde: "Suscripciones del mes" },
+  { nombre: "Analista", icono: ChartColumn, rol: "Responde tus preguntas", hace: "Calcula con tus movimientos cuánto gastaste, en qué y dónde podés gastar menos.", donde: "Preguntale a tu analista" },
+];
+
 // Ejemplo fijo con los datos de la demo: un ingreso de USD 800 y el consejo que lo revisa.
 const consejo = [
   { nombre: "Ahorro", icono: PiggyBank, mira: "Cuánto queda libre del ingreso", dice: "Propone pasar USD 180 a USDC", reserva: false },
@@ -97,7 +107,7 @@ const decision = [
 const arquitectura = [
   {
     titulo: "Agentes de IA",
-    detalle: "Un orquestador y cuatro especialistas: Ahorro, Seguridad, Suscripciones y Analista. En el chat el orquestador elige a uno; cuando entra un ingreso consulta a los cuatro y arma un plan. El AI SDK de Vercel usa GPT-4o mini para redactar y GPT-4o para proponer reglas. Zod valida las respuestas y el código en TypeScript calcula los importes.",
+    detalle: "Seis agentes: Reglas, que convierte tus respuestas en reglas; un orquestador; y cuatro especialistas: Ahorro, Seguridad, Suscripciones y Analista. En el chat el orquestador elige a uno; cuando entra un ingreso consulta a los cuatro y arma un plan. El AI SDK de Vercel usa GPT-4o mini para redactar y GPT-4o para proponer reglas. Zod valida las respuestas y el código en TypeScript calcula los importes.",
     tecnologia: "OpenAI · Zod",
   },
   {
@@ -207,7 +217,49 @@ export default function PresentacionPage() {
           </ol>
         </section>
 
-        <section id="agentes" aria-labelledby="titulo-agentes" className="mb-10 scroll-mt-5 sm:mb-14 lg:mb-16">
+        <section id="agentes" aria-labelledby="titulo-equipo" className="mb-10 scroll-mt-5 sm:mb-14 lg:mb-16">
+          <h2 id="titulo-equipo" className={tituloSeccion}>Un equipo de seis agentes</h2>
+          <p className="mt-3 max-w-[60ch] text-[15px] leading-6 text-slate-600 sm:text-base sm:leading-relaxed">
+            No es un solo chatbot: es un sistema multiagente. Cada agente de IA se ocupa de una parte de tu plata y el orquestador los coordina.
+            Ninguno puede mover dinero: proponen, y lo que pasa lo deciden tus reglas y vos.
+          </p>
+
+          <ul aria-label="Los seis agentes" className="mt-6 grid gap-3 sm:grid-cols-2 md:mt-8 lg:grid-cols-3">
+            {equipo.map(({ nombre, icono: Icono, rol, hace, donde }, indice) => (
+              <li
+                key={nombre}
+                className={`flex flex-col rounded-2xl bg-white p-4 shadow-[0_3px_15px_rgba(34,0,96,0.05)] sm:p-5 ${indice === 0 ? "ring-1 ring-violeta/30" : ""}`}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-violeta-50 text-violeta">
+                    <Icono aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <span>
+                    <span className="block text-base font-semibold text-slate-900">{nombre}</span>
+                    <span className="block text-[13px] text-slate-500">{rol}</span>
+                  </span>
+                </div>
+                <p className="mt-3 flex-1 text-sm leading-6 text-slate-600">{hace}</p>
+                <p className="mt-3 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                  Lo ves en <span className="font-medium text-slate-700">{donde}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-3 flex items-start gap-3 rounded-2xl border border-dashed border-violeta/30 bg-white/60 p-4 sm:p-5">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-700">
+              <Cpu aria-hidden="true" className="h-5 w-5" />
+            </span>
+            <p className="text-sm leading-6 text-slate-600">
+              <span className="block text-base font-semibold text-slate-900">Y quien decide no es IA: el motor de reglas</span>
+              Código determinista y testeado que revisa cada propuesta con tus límites y responde Pago directo, Te pregunto o No pago.
+              Un mensaje no lo puede convencer: lo atacamos con 2.000 intentos al azar y no pasó ninguno.
+            </p>
+          </div>
+        </section>
+
+        <section id="consejo" aria-labelledby="titulo-agentes" className="mb-10 scroll-mt-5 sm:mb-14 lg:mb-16">
           <h2 id="titulo-agentes" className={tituloSeccion}>Cómo deciden tus agentes</h2>
           <p className="mt-3 max-w-[60ch] text-[15px] leading-6 text-slate-600 sm:text-base sm:leading-relaxed">
             Cuando entra plata, no decide un solo agente. El orquestador consulta a cuatro especialistas, cada uno mira algo distinto, y con eso arma una propuesta.
