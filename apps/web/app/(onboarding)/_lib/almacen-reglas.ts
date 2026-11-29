@@ -67,7 +67,8 @@ export async function guardarReglasActivas(reglas: Regla[]): Promise<Regla[]> {
   if (!supabaseDisponible()) return activas;
   try {
     const supabase = createSupabaseServerClient();
-    const borrado = await supabase.from("reglas").delete().not("id", "is", null);
+    // La fila del botón de pánico no es una regla del usuario: guardar reglas no debe reactivar al agente.
+    const borrado = await supabase.from("reglas").delete().neq("origen_dilema_id", ORIGEN_PAUSA);
     if (borrado.error) throw borrado.error;
     if (activas.length > 0) {
       const insercion = await supabase.from("reglas").insert(
@@ -86,4 +87,63 @@ export async function guardarReglasActivas(reglas: Regla[]): Promise<Regla[]> {
     console.warn("[reglas] No se pudo guardar en Supabase, quedan en memoria:", error instanceof Error ? error.message : error);
   }
   return activas;
+}
+
+/**
+ * Botón de pánico. Mientras el agente está pausado, el motor responde "No pago" a todo.
+ *
+ * Se guarda como una fila inactiva de `reglas` con `origen_dilema_id = "pausa-agente"`, para no
+ * crear una tabla nueva en la demo: `leerReglas` solo lee filas activas, así que el motor nunca la
+ * ve como regla, y guardar reglas no la borra. Si no hay Supabase, queda en memoria del proceso.
+ */
+export const ORIGEN_PAUSA = "pausa-agente";
+const ID_PAUSA = "00000000-0000-4000-8000-0000000000ff";
+
+export interface EstadoPausa {
+  pausado: boolean;
+  desde: string | null;
+}
+
+declare global {
+  var __beloPausa: EstadoPausa | undefined;
+}
+
+export async function leerPausa(): Promise<EstadoPausa> {
+  const memoria = globalThis.__beloPausa ?? { pausado: false, desde: null };
+  if (!supabaseDisponible()) return memoria;
+  try {
+    const { data, error } = await createSupabaseServerClient()
+      .from("reglas")
+      .select("creada_en")
+      .eq("origen_dilema_id", ORIGEN_PAUSA)
+      .maybeSingle();
+    if (error) throw error;
+    const estado = { pausado: Boolean(data), desde: data ? new Date(data.creada_en as string).toISOString() : null };
+    globalThis.__beloPausa = estado;
+    return estado;
+  } catch (error) {
+    console.warn("[pausa] Supabase no disponible, uso memoria:", error instanceof Error ? error.message : error);
+    return memoria;
+  }
+}
+
+export async function guardarPausa(pausado: boolean): Promise<EstadoPausa> {
+  const estado = { pausado, desde: pausado ? new Date().toISOString() : null };
+  globalThis.__beloPausa = estado;
+  if (!supabaseDisponible()) return estado;
+  const supabase = createSupabaseServerClient();
+  const borrado = await supabase.from("reglas").delete().eq("origen_dilema_id", ORIGEN_PAUSA);
+  if (borrado.error) throw new Error(`No se pudo cambiar la pausa: ${borrado.error.message}`);
+  if (pausado) {
+    const insercion = await supabase.from("reglas").insert({
+      id: ID_PAUSA,
+      tipo: "saldo_minimo",
+      parametros: { pausa: true },
+      activa: false,
+      origen_dilema_id: ORIGEN_PAUSA,
+      creada_en: estado.desde,
+    });
+    if (insercion.error) throw new Error(`No se pudo pausar: ${insercion.error.message}`);
+  }
+  return estado;
 }

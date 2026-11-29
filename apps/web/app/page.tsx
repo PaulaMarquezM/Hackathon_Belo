@@ -2,15 +2,18 @@ import { evaluar } from "@belo/motor";
 import { mockPropuestaIngreso } from "@belo/agentes/fixtures";
 import { cargarDatosOperativos } from "@/app/(operaciones)/_lib/datos";
 import { cargarDecision, cargarPropuestaDemo } from "@/app/api/propuestas/_control";
+import { leerPausa } from "@/app/(onboarding)/_lib/almacen-reglas";
 import { InicioControl } from "@/components/control/InicioControl";
+import { comerciosDeConfianza, sugerirConfianza } from "@/lib/confianza";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   const { ver } = await searchParams;
-  const [datos, propuestaInicial] = await Promise.all([
+  const [datos, propuestaInicial, pausa] = await Promise.all([
     cargarDatosOperativos(),
     process.env.BELO_MODE === "real" ? null : cargarPropuestaDemo(mockPropuestaIngreso),
+    leerPausa(),
   ]);
   let decisionInicial = propuestaInicial ? await cargarDecision(propuestaInicial.id) : null;
   if (propuestaInicial && decisionInicial && ["borrador", "pendiente_evaluacion", "requiere_revision", "apta_para_cotizar"].includes(propuestaInicial.estado)) {
@@ -33,6 +36,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       decisionInicial={terminada ? null : decisionInicial}
       propuestaInicial={terminada ? null : propuestaInicial}
       modoDemo={process.env.BELO_MODE !== "real"}
+      pausa={pausa}
+      sugerenciasConfianza={datos.problemaHistorial ? [] : sugerirConfianza(datos.reglas, datos.movimientos)}
+      confiables={comerciosDeConfianza(datos.reglas)}
     />
   );
 }

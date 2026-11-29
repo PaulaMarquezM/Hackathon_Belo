@@ -7,7 +7,7 @@ import { BeloError, modoBelo } from "@belo/belo";
 
 import { adapterBelo } from "@/app/api/aprobaciones/_flow";
 import { estadoControlDemo } from "@/app/api/aprobaciones/_state";
-import { leerReglasOperativas } from "@/app/(onboarding)/_lib/almacen-reglas";
+import { leerPausa, leerReglasOperativas } from "@/app/(onboarding)/_lib/almacen-reglas";
 import { mockMovimientos90Dias } from "@/lib/contrato/mocks";
 import {
   apiErrorSchema,
@@ -320,7 +320,19 @@ async function cargarContextoEvaluacion(request: Request) {
   }
 }
 
+export const EXPLICACION_PAUSA = "No lo hice: pausaste a tu agente con el botón de pánico. No muevo plata hasta que lo reactives.";
+
 async function evaluarConMotor(request: Request, propuesta: Propuesta, reglas: Regla[]) {
+  // El botón de pánico va antes que cualquier regla: con el agente pausado, todo es "No pago".
+  const pausa = await leerPausa();
+  if (pausa.pausado) {
+    return resultadoEvaluacionSchema.parse({
+      decision: "bloquear",
+      reglasAplicadas: ["sistema-agente-pausado"],
+      explicacion: EXPLICACION_PAUSA,
+      evaluadoEn: new Date().toISOString(),
+    });
+  }
   try {
     const { saldos, historial } = await cargarContextoEvaluacion(request);
     return resultadoEvaluacionSchema.parse(evaluar(propuesta, reglas, historial, { ahora: new Date(), saldos }));

@@ -24,6 +24,7 @@ const especialista = {
   duplicado: "seguridad",
   comercios_nuevos: "seguridad",
   ahorro: "ahorro_inversion",
+  recortar: "analista",
 } as const satisfies Record<Intencion, string>;
 type Especialista = (typeof especialista)[Intencion];
 
