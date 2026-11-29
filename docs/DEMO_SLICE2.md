@@ -40,7 +40,7 @@ Frase que aparece al final: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo 
 
 ## Antes de ensayar
 
-- El simulador usa el motor real de Slice 1 (`/api/motor/simular`) aunque `NEXT_PUBLIC_USE_MOCKS=true`. Si el endpoint falla, muestra un resultado fijo y el ajuste no cambia los números.
+- El simulador usa el motor real de Slice 1 (`/api/motor/simular`) aunque `NEXT_PUBLIC_USE_MOCKS=true`. Si el endpoint falla, el navegador recalcula con las mismas reglas y movimientos.
 - **Orden:** se **simula primero y se activa al final**, para que nada quede activo sin haberlo probado. El README ya lo dice así.
 - Abrir la demo en una pestaña limpia: las respuestas se guardan en la pestaña y una prueba anterior puede dejar otras opciones marcadas.
 - Comprobar en `GET /api/reglas` que quedaron exactamente estas 7 reglas antes del tramo de 1:45.

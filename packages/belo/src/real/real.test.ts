@@ -60,6 +60,13 @@ describe("traducción de Belo → contrato", () => {
     expect(tasas.find((t) => t.moneda === "ARS")).toBeUndefined();
   });
 
+  it("lee los saldos y tasas devueltos dentro de data", async () => {
+    const { llamador } = llamadorFalso({ belo_get_balances: { data: BALANCES } });
+    const adapter = await crearAdapterReal({ llamador, ahora: () => AHORA });
+    expect(await adapter.saldos()).toEqual(saldosDesdeBalances(BALANCES));
+    expect(await adapter.tasas()).toEqual(tasasDesdeBalances(BALANCES, AHORA));
+  });
+
   it("rechaza montos que no son decimales válidos", () => {
     expect(() => saldosDesdeBalances([{ currencyCode: "USDT", available: "1,5e3" }])).toThrow();
   });

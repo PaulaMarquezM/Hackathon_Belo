@@ -62,6 +62,7 @@ export function PropuestaCard({
   const [mensaje, setMensaje] = useState<string | null>(null);
   const [accion, setAccion] = useState<null | "revisar" | "aprobar">(null);
   const cargando = accion !== null;
+  const conCotizacion = propuesta.estado === "cotizada" || propuesta.estado === "aprobada_externamente";
   const [abierto, setAbierto] = useState(false);
 
   async function revisar() {
@@ -87,14 +88,14 @@ export function PropuestaCard({
     setMensaje(null);
     try {
       let datos = evaluacion;
-      if (!datos) {
+      if (!datos && !conCotizacion) {
         datos = (await cuerpoJson(
           await fetch(`/api/propuestas/${propuesta.id}/evaluar`, { method: "POST" }),
         )) as EvaluacionRespuesta;
         setPropuesta(datos.propuesta);
         setEvaluacion(datos);
       }
-      if (datos.decision.decision === "bloquear") {
+      if (datos?.decision.decision === "bloquear") {
         setMensaje("Esta propuesta quedó bloqueada. Ya podés ver el recibo en el historial.");
         return;
       }
@@ -227,7 +228,7 @@ export function PropuestaCard({
       <div className="mt-5 flex flex-col gap-3">
         {!terminal && (
           <BotonPrincipal disabled={accion === "aprobar"} onClick={() => void (expirada ? pedirNuevaCotizacion() : aprobar())}>
-            {accion === "aprobar" ? "Preparando…" : expirada ? "Pedir nueva cotización" : "Aprobar"}
+            {accion === "aprobar" ? "Preparando…" : expirada ? "Pedir nueva cotización" : conCotizacion ? "Continuar aprobación" : "Aprobar"}
           </BotonPrincipal>
         )}
         {decision || expirada || terminal ? (

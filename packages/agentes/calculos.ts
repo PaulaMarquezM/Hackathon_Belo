@@ -8,15 +8,26 @@ import type {
   TasaRendimiento,
 } from "../../apps/web/lib/contrato/types";
 import { propuestaSchema } from "../../apps/web/lib/contrato/schemas";
+import { normalizarComercio } from "@belo/motor";
+import { textoConsulta, type FiltrosPregunta } from "./filtros";
+
+export interface ProblemaHistorial {
+  estado: 401 | 403 | 503;
+  codigo: string;
+  mensaje: string;
+}
 
 export interface DatosOperativos {
+  historialDesde?: string;
+  problemaHistorial?: ProblemaHistorial;
+  saldosNoDisponibles?: boolean;
   al: string;
   movimientos: Movimiento[];
   saldos: Saldo[];
   reglas: Regla[];
   alertas: AlertaSeguridad[];
   tasas: TasaRendimiento[];
-  presupuesto: { porcentajeImpuestos: number; gastosFijosUsd: number };
+  presupuesto: { porcentajeImpuestos: number; gastosFijosUsd: number } | null;
   precioUsdc: { compraUsd: number; referenciaUsd: number } | null;
 }
 
@@ -55,6 +66,8 @@ export function pagosSemanales(datos: DatosOperativos, moneda?: Moneda) {
   return pagosAlCorte(datos, moneda).filter((m) => Date.parse(m.fecha) >= inicio.getTime());
 }
 
+const esSuscripcion = (m: Movimiento) => m.esSuscripcion ?? /^suscripci[oó]n(es)?$/i.test(m.categoria);
+
 export function detectarSuscripciones(datos: DatosOperativos, moneda: Moneda = "USD") {
   const mes = new Date(datos.al);
   mes.setUTCDate(1);
@@ -63,7 +76,7 @@ export function detectarSuscripciones(datos: DatosOperativos, moneda: Moneda = "
   mes.setUTCMonth(mes.getUTCMonth() - 1);
   const inicioAnterior = mes.getTime();
   const recurrentes = pagosAlCorte(datos, moneda)
-    .filter((m) => m.esSuscripcion ?? /^suscripci[oó]n(es)?$/i.test(m.categoria))
+    .filter(esSuscripcion)
     .sort((a, b) => Date.parse(a.fecha) - Date.parse(b.fecha));
   const actuales = recurrentes.filter((m) => Date.parse(m.fecha) >= inicio);
   const anteriores = new Map(
@@ -105,10 +118,16 @@ export function calcularResumen(datos: DatosOperativos) {
   };
 }
 
+export function avisoRepartoIncompleto(datos: DatosOperativos) {
+  if (!datos.presupuesto || datos.saldosNoDisponibles) {
+    return "Para calcular el reparto necesito el saldo y un presupuesto de impuestos y gastos fijos.";
+  }
+}
+
 export function calcularRepartoIngreso(ingreso: Movimiento, datos: DatosOperativos) {
   if (ingreso.tipo !== "ingreso" || ingreso.direccion !== "entrada" || ingreso.moneda !== "USD") return null;
   const saldoUsd = datos.saldos.find((s) => s.moneda === "USD");
-  if (!saldoUsd) return null;
+  if (!saldoUsd || !datos.presupuesto) return null;
   const monto = centavos(ingreso.monto);
   const saldo = Math.max(0, centavos(saldoUsd.disponible));
   const disponible = Math.min(monto, saldo);
@@ -159,7 +178,7 @@ export function calcularRepartoIngreso(ingreso: Movimiento, datos: DatosOperativ
 
 export function propuestaDeIngreso(ingreso: Movimiento, datos: DatosOperativos): Propuesta | undefined {
   const reparto = calcularRepartoIngreso(ingreso, datos);
-  if (!reparto?.autorizada || reparto.excedente <= 0) return;
+  if (!reparto?.autorizada || reparto.excedente <= 0 || !datos.presupuesto) return;
   return propuestaSchema.parse({
     id: ingreso.id.length < 128 ? ingreso.id.replace(/^mov-/, "prop-") : ingreso.id,
     tipo: "conversion",
@@ -198,17 +217,14 @@ export const intenciones = [
 export type Intencion = (typeof intenciones)[number];
 
 export function reconocerPregunta(mensaje: string): Intencion {
-  const texto = mensaje
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
+  const texto = textoConsulta(mensaje);
   if (/duplicad|dos veces|doble cobro/.test(texto)) return "duplicado";
   if (/comercio|negocio|destinatario/.test(texto) && /nuev|primer/.test(texto)) return "comercios_nuevos";
-  if (/suscrip|netflix|spotify|recurrent/.test(texto)) return "suscripciones";
   if (/mayor|mas (caro|alto|grande)|gaste mas/.test(texto)) return "mayor_gasto";
   if (/repart|ahorr|invert|colchon|excedente/.test(texto)) return "ahorro";
   if (/recibi|ingres|entro|cobre/.test(texto)) return "ingresos";
-  if (/gast|pague|pagos/.test(texto) && /semana|siete dias|7 dias/.test(texto)) return "gasto_semanal";
+  if (/suscrip|netflix|spotify|recurrent/.test(texto)) return "suscripciones";
+  if (/\b(?:gaste|pague)\b|cuanto gast/.test(texto) || (/gast|pagos/.test(texto) && /semana|siete dias|7 dias/.test(texto))) return "gasto_semanal";
   if (/usdc/.test(texto)) return "ahorro";
   return "desconocida";
 }
@@ -227,36 +243,53 @@ export function ultimoIngreso(datos: DatosOperativos) {
 
 export function responderPregunta(
   intencion: Intencion,
-  datos: DatosOperativos,
+  origen: DatosOperativos,
   moneda?: Moneda,
+  filtros: FiltrosPregunta = {},
 ): { respuesta: string; fuentes: string[] } {
-  const semana = pagosSemanales(datos, moneda);
+  const { comercio, periodo } = filtros;
+  const datos = {
+    ...origen,
+    al: periodo ? new Date(periodo.hasta).toISOString() : origen.al,
+    movimientos: comercio
+      ? origen.movimientos.filter(m => normalizarComercio(m.destino) === comercio.clave)
+      : origen.movimientos,
+  };
+  const donde = comercio ? " en " + comercio.nombre : "";
+  const cuando = periodo?.etiqueta ?? "en los últimos 7 días";
+  const pagos = periodo
+    ? pagosAlCorte(datos, moneda).filter(m => Date.parse(m.fecha) >= periodo.desde)
+    : pagosSemanales(datos, moneda);
   switch (intencion) {
     case "gasto_semanal":
       return {
-        respuesta: semana.length
-          ? "Gastaste " + totalesPorMoneda(semana) + " en pagos en los últimos 7 días."
-          : "No registraste pagos en los últimos 7 días.",
-        fuentes: semana.map((m) => m.id),
+        respuesta: pagos.length
+          ? "Gastaste " + totalesPorMoneda(pagos) + " en pagos" + donde + " " + cuando + "."
+          : "No registraste pagos" + donde + " " + cuando + ".",
+        fuentes: pagos.map((m) => m.id),
       };
     case "mayor_gasto": {
       const mayores = new Map<Moneda, Movimiento>();
-      for (const pago of semana) {
+      for (const pago of pagos) {
         if (pago.monto > (mayores.get(pago.moneda)?.monto ?? 0)) mayores.set(pago.moneda, pago);
       }
-      const pagos = [...mayores.values()];
-      const detalle = pagos.map((m) => importe(m.monto, m.moneda) + " en " + m.destino.slice(0, 80));
+      const maximos = [...mayores.values()];
+      const detalle = maximos.map((m) => importe(m.monto, m.moneda) + " en " + m.destino.slice(0, 80));
       return {
-        respuesta: pagos.length
-          ? "Mayor pago por moneda en los últimos 7 días · " + detalle.join(" y ") + "."
-          : "No registraste pagos en los últimos 7 días.",
-        fuentes: pagos.map((m) => m.id),
+        respuesta: maximos.length
+          ? "Mayor pago por moneda " + cuando + " · " + detalle.join(" y ") + "."
+          : "No registraste pagos" + donde + " " + cuando + ".",
+        fuentes: maximos.map((m) => m.id),
       };
     }
     case "suscripciones": {
+      if (periodo && !periodo.mes) {
+        const enMoneda = pagos.filter(m => esSuscripcion(m) && m.moneda === (moneda ?? "USD"));
+        return { respuesta: "Pagaste " + importe(total(enMoneda), moneda) + " en suscripciones" + donde + " " + cuando + ".", fuentes: enMoneda.map(m => m.id) };
+      }
       const s = detectarSuscripciones(datos, moneda);
-      const limite = s.tope === null ? "" : " Tu tope es " + importe(s.tope, moneda) + ".";
-      const aumento = s.aumentos[0];
+      const limite = s.tope === null || comercio || periodo ? "" : " Tu tope es " + importe(s.tope, moneda) + ".";
+      const aumento = comercio ? undefined : s.aumentos[0];
       const detalle = aumento
         ? " " +
           aumento.actual.destino +
@@ -265,7 +298,9 @@ export function responderPregunta(
           "% frente al mes anterior."
         : "";
       return {
-        respuesta: "Este mes llevás " + importe(s.monto, moneda) + " en suscripciones." + limite + detalle,
+        respuesta: (periodo || comercio
+          ? "Pagaste " + importe(s.monto, moneda) + (comercio ? " a " + comercio.nombre : " en suscripciones") + " " + (periodo?.etiqueta ?? "este mes")
+          : "Este mes llevás " + importe(s.monto, moneda) + " en suscripciones") + "." + limite + detalle,
         fuentes: [...s.movimientos.map((m) => m.id), ...(aumento ? [aumento.previo.id] : [])],
       };
     }
@@ -277,19 +312,22 @@ export function responderPregunta(
           (!moneda || m.moneda === moneda) &&
           m.direccion === "entrada" &&
           Date.parse(m.fecha) <= Date.parse(datos.al) &&
-          new Date(m.fecha).toISOString().startsWith(mes),
+          (periodo ? Date.parse(m.fecha) >= periodo.desde : new Date(m.fecha).toISOString().startsWith(mes)),
       );
+      const alcance = (comercio ? " de " + comercio.nombre : "") + " " + (periodo?.etiqueta ?? "este mes");
       return {
         respuesta: ingresos.length
-          ? "Recibiste " + totalesPorMoneda(ingresos) + " en ingresos este mes."
-          : "No registraste ingresos este mes.",
+          ? "Recibiste " + totalesPorMoneda(ingresos) + alcance + "."
+          : "No registraste ingresos" + alcance + ".",
         fuentes: ingresos.map((m) => m.id),
       };
     }
     case "comercios_nuevos":
     case "duplicado": {
       const tipo = intencion === "duplicado" ? "duplicado" : "comercio_nuevo";
-      const alertas = datos.alertas.filter((a) => a.tipo === tipo);
+      const ids = new Set(datos.movimientos.filter(m => (!moneda || m.moneda === moneda)
+        && (!periodo || (Date.parse(m.fecha) >= periodo.desde && Date.parse(m.fecha) <= periodo.hasta))).map(m => m.id));
+      const alertas = datos.alertas.filter(a => a.tipo === tipo && ids.has(a.movimientoId));
       const fuentes = alertas.map((a) => a.movimientoId);
       if (tipo === "duplicado")
         return {
@@ -308,6 +346,11 @@ export function responderPregunta(
       };
     }
     case "ahorro": {
+      if (periodo || comercio || moneda === "ARS") {
+        return { respuesta: "El reparto disponible corresponde al último ingreso en USD. Podés consultarlo sin filtros.", fuentes: [] };
+      }
+      const aviso = avisoRepartoIncompleto(datos);
+      if (aviso) return { respuesta: aviso, fuentes: [] };
       const ingreso = ultimoIngreso(datos);
       const propuesta = ingreso && propuestaDeIngreso(ingreso, datos);
       return {

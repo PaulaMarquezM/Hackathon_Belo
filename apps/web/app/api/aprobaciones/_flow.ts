@@ -17,7 +17,9 @@ import type { CotizacionOperacion, Movimiento, Propuesta, TransactionApproveRequ
 export const modoBelo = modoBeloSlice1;
 
 export function cotizacionExpirada(cotizacion: CotizacionOperacion, ahora = new Date()) {
-  return new Date(cotizacion.expiraEn).getTime() <= ahora.getTime();
+  if (cotizacion.estado === "expirada") return true;
+  const vigente = cotizacion.estado === "pendiente" || cotizacion.estado === "confirmada";
+  return vigente && new Date(cotizacion.expiraEn).getTime() <= ahora.getTime();
 }
 
 function baseUrl(request: Request) {
@@ -73,6 +75,26 @@ export async function cargarCotizacion(request: Request, id: string) {
   } catch (error) {
     const respaldo = estadoControlDemo().cotizaciones.get(id);
     if (respaldo && modoBelo() === "mock") return respaldo;
+    throw error;
+  }
+}
+
+/** Las propuestas anteriores a cotizacionId conservan su enlace en el registro del proceso. */
+export async function recuperarCotizacion(request: Request, propuesta: Propuesta) {
+  const origen = modoBelo() === "mock" ? "mock" : "belo";
+  const id = propuesta.metadata?.cotizacionId ?? [...estadoControlDemo().cotizaciones.values()]
+    .reverse()
+    .find(cotizacion => cotizacion.propuestaId === propuesta.id && cotizacion.origen === origen)?.id;
+  if (!id) return null;
+  try {
+    const cotizacion = await cargarCotizacion(request, id);
+    if (cotizacion.propuestaId !== propuesta.id || cotizacion.origen !== origen) {
+      throw new BeloError("COTIZACION_NO_ENCONTRADA", "Esta cotización no corresponde a la propuesta.", 409);
+    }
+    return cotizacion;
+  } catch (error) {
+    // El mock pierde sus tokens si se reinicia el proceso; la propuesta puede seguir en Supabase.
+    if (origen === "mock" && id.startsWith("cot-") && error instanceof BeloError && error.status === 404) return null;
     throw error;
   }
 }

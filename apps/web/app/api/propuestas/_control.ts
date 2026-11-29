@@ -3,24 +3,23 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { evaluar } from "@belo/motor";
+import { BeloError, modoBelo } from "@belo/belo";
 
 import { adapterBelo } from "@/app/api/aprobaciones/_flow";
 import { estadoControlDemo } from "@/app/api/aprobaciones/_state";
-import {
-  mockMovimientos90Dias,
-  mockReglas,
-} from "@/lib/contrato/mocks";
+import { leerReglasOperativas } from "@/app/(onboarding)/_lib/almacen-reglas";
+import { mockMovimientos90Dias } from "@/lib/contrato/mocks";
 import {
   apiErrorSchema,
   decisionSchema,
   movimientoSchema,
   propuestaSchema,
   reciboSchema,
-  reglaSchema,
   resultadoEvaluacionSchema,
 } from "@/lib/contrato/schemas";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
+  CotizacionOperacion,
   Decision,
   EstadoPropuesta,
   Movimiento,
@@ -41,10 +40,10 @@ const transiciones: Record<EstadoPropuesta, EstadoPropuesta[]> = {
   borrador: ["pendiente_evaluacion"],
   pendiente_evaluacion: ["bloqueada", "requiere_revision", "apta_para_cotizar"],
   bloqueada: [],
-  requiere_revision: ["apta_para_cotizar", "cancelada"],
-  apta_para_cotizar: ["cotizada"],
+  requiere_revision: ["apta_para_cotizar", "bloqueada", "cancelada"],
+  apta_para_cotizar: ["cotizada", "requiere_revision", "bloqueada"],
   cotizada: ["aprobada_externamente", "rechazada", "expirada", "ejecutada"],
-  aprobada_externamente: ["ejecutada", "bloqueada"],
+  aprobada_externamente: ["ejecutada", "bloqueada", "expirada"],
   rechazada: [],
   // Renovar una cotización no reutiliza el token vencido: vuelve a evaluar la
   // misma propuesta y crea una cotización completamente nueva.
@@ -139,6 +138,8 @@ export function respuestaError(error: string, status: number, code?: string) {
  */
 export async function registrarPropuestaOperativa(propuesta: Propuesta) {
   const supabase = clienteSupabase();
+  const previa = estadoControlDemo().propuestas.get(propuesta.id);
+  if (!supabase && previa && previa.estado !== "borrador" && previa.estado !== "pendiente_evaluacion") return previa;
   // La migración usa UUID. Los fixtures históricos tienen ids legibles, por lo
   // que asignamos un id opaco sólo al cruzar la frontera de persistencia.
   const candidata = supabase && !esUuid(propuesta.id) ? { ...propuesta, id: randomUUID() } : propuesta;
@@ -223,6 +224,15 @@ export async function cargarPropuesta(id: string): Promise<RegistroControl<Propu
   return data ? { dato: propuestaDesdeFila(data), fuente: "supabase" } : null;
 }
 
+export async function cargarPropuestaCotizada(cotizacion: CotizacionOperacion) {
+  const propuesta = await cargarPropuesta(cotizacion.propuestaId);
+  const actual = propuesta?.dato.metadata?.cotizacionId;
+  if (actual && actual !== cotizacion.id) {
+    throw new BeloError("COTIZACION_EXPIRADA", "Esta cotización fue reemplazada. Abrí la actual desde el inicio.", 409);
+  }
+  return propuesta;
+}
+
 export async function guardarPropuesta(registro: RegistroControl<Propuesta>) {
   if (registro.fuente === "memoria") {
     estadoControlDemo().propuestas.set(registro.dato.id, registro.dato);
@@ -244,35 +254,24 @@ export async function guardarPropuesta(registro: RegistroControl<Propuesta>) {
 export async function transicionarPropuesta(
   registro: RegistroControl<Propuesta>,
   siguiente: EstadoPropuesta,
+  cotizacionId?: string,
 ) {
   if (registro.dato.estado === siguiente) return registro;
   if (!transiciones[registro.dato.estado].includes(siguiente)) {
     throw new Error(`Transición inválida: ${registro.dato.estado} → ${siguiente}.`);
   }
-  const propuesta = await guardarPropuesta({ ...registro, dato: { ...registro.dato, estado: siguiente } });
+  const dato = { ...registro.dato, estado: siguiente };
+  if (cotizacionId) dato.metadata = { ...dato.metadata, cotizacionId };
+  const propuesta = await guardarPropuesta({ ...registro, dato });
+  if (siguiente === "cotizada" && modoBelo() === "mock") {
+    estadoControlDemo().propuestas.set(CLAVE_PROPUESTA_DEMO_ACTIVA, propuesta);
+  }
   return { ...registro, dato: propuesta };
 }
 
 export async function reabrirPropuestaExpirada(registro: RegistroControl<Propuesta>) {
   if (registro.dato.estado !== "expirada") return registro;
   return transicionarPropuesta(registro, "pendiente_evaluacion");
-}
-
-export async function cargarReglas(): Promise<Regla[]> {
-  const supabase = clienteSupabase();
-  if (!supabase) return mockReglas;
-  const { data, error } = await supabase.from("reglas").select("*").eq("activa", true);
-  if (error || !data?.length) return mockReglas;
-  return data.map((fila) =>
-    reglaSchema.parse({
-      id: fila.id,
-      activa: fila.activa,
-      origenDilemaId: fila.origen_dilema_id,
-      creadaEn: fila.creada_en,
-      tipo: fila.tipo,
-      parametros: fila.parametros,
-    }),
-  );
 }
 
 export async function cargarHistorial(): Promise<Movimiento[]> {
@@ -335,7 +334,8 @@ export async function evaluarYGuardar(
   }
 
   const decisionExistente = await cargarDecision(propuesta.dato.id);
-  const soloLectura = !reevaluacion && decisionExistente && propuesta.dato.estado !== "pendiente_evaluacion";
+  const revisable = ["pendiente_evaluacion", "requiere_revision", "apta_para_cotizar"].includes(propuesta.dato.estado);
+  const soloLectura = !reevaluacion && decisionExistente && !revisable;
   if (soloLectura) {
     return {
       propuesta,
@@ -349,7 +349,7 @@ export async function evaluarYGuardar(
     };
   }
 
-  const reglas = await cargarReglas();
+  const reglas = await leerReglasOperativas();
   const resultado = await evaluarConMotor(request, propuesta.dato, reglas);
   const decision: Decision = {
     id: randomUUID(),

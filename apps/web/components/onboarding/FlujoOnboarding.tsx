@@ -60,12 +60,19 @@ export function FlujoOnboarding() {
 
   async function irAReglas(respuestasFinales: Record<string, string>) {
     setCargando("proponer");
-    const lista: RespuestaDilema[] = dilemas!.map((d) => ({ dilemaId: d.id, opcionId: respuestasFinales[d.id] }));
-    const resultado = await proponerReglas(lista, dilemas!);
-    setBorrador(resultado);
-    setReglas(resultado.reglas);
-    setCargando(null);
-    setEtapa("reglas");
+    setError(null);
+    try {
+      const lista: RespuestaDilema[] = dilemas!.map((d) => ({ dilemaId: d.id, opcionId: respuestasFinales[d.id] }));
+      const resultado = await proponerReglas(lista, dilemas!);
+      setBorrador(resultado);
+      setReglas(resultado.reglas);
+      setEtapa("reglas");
+    } catch {
+      setError("No se pudo preparar el borrador. Volvé a intentar.");
+    } finally {
+      avanzando.current = false;
+      setCargando(null);
+    }
   }
 
   async function correrSimulacion(actuales: Regla[] = reglas) {
@@ -99,16 +106,17 @@ export function FlujoOnboarding() {
   }
 
   function elegir(opcionId: string) {
-    const dilema = dilemas![paso];
-    const nuevas = { ...respuestas, [dilema.id]: opcionId };
-    setRespuestas(nuevas);
-    // Un toque elige y avanza, como en la app. El candado evita saltar dos pasos con doble toque.
     if (avanzando.current) return;
     avanzando.current = true;
+    const nuevas = { ...respuestas, [dilemas![paso].id]: opcionId };
+    setRespuestas(nuevas);
+    if (paso === dilemas!.length - 1) {
+      void irAReglas(nuevas);
+      return;
+    }
     setTimeout(() => {
       avanzando.current = false;
-      if (paso < dilemas!.length - 1) setPaso(paso + 1);
-      else irAReglas(nuevas);
+      setPaso(paso + 1);
     }, 220);
   }
 
@@ -135,8 +143,11 @@ export function FlujoOnboarding() {
   if (etapa === "dilemas") {
     return (
       <Pantalla
-        // En la primera pregunta, volver te lleva al inicio.
-        onAtras={paso > 0 ? () => setPaso(paso - 1) : () => router.push("/")}
+        onAtras={cargando ? undefined : () => {
+          if (avanzando.current) return;
+          if (paso > 0) setPaso(paso - 1);
+          else router.push("/");
+        }}
         pasos={{ actual: paso + 1, total: dilemas.length }}
         pie={
           // Tocar una opción ya avanza; el botón sirve para seguir con la que está marcada.
@@ -145,7 +156,8 @@ export function FlujoOnboarding() {
           </BotonPrincipal>
         }
       >
-        <PasoDilema dilema={dilemas[paso]} opcionElegida={respuestas[dilemas[paso].id]} onElegir={elegir} />
+        <PasoDilema dilema={dilemas[paso]} opcionElegida={respuestas[dilemas[paso].id]} onElegir={elegir} deshabilitado={cargando === "proponer"} />
+        {error && <Aviso>{error}</Aviso>}
       </Pantalla>
     );
   }

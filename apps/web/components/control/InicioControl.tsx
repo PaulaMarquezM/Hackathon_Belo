@@ -45,7 +45,7 @@ export function InicioControl({
   decisionInicial,
   datos,
 }: {
-  propuestaInicial: Propuesta;
+  propuestaInicial: Propuesta | null;
   decisionInicial: Decision | null;
   datos: DatosOperativos;
 }) {
@@ -122,12 +122,18 @@ export function InicioControl({
       ) : (
         <section aria-label="Para vos">
           <Titulo titulo="Para vos" bajada="Se revisa antes de mover dinero." />
-          <PropuestaCard
-            decisionInicial={decision?.propuestaId === propuesta.id ? decision : null}
-            key={`${propuesta.id}-${versionPropuesta}`}
-            onNuevaPropuestaDemo={() => void generarNuevaPropuestaDemo()}
-            propuestaInicial={propuesta}
-          />
+          {propuesta && !datos.problemaHistorial ? (
+            <PropuestaCard
+              decisionInicial={decision?.propuestaId === propuesta.id ? decision : null}
+              key={`${propuesta.id}-${versionPropuesta}`}
+              onNuevaPropuestaDemo={propuestaInicial ? () => void generarNuevaPropuestaDemo() : undefined}
+              propuestaInicial={propuesta}
+            />
+          ) : (
+            <p className="rounded-2xl bg-white p-4 text-sm text-slate-600">
+              {datos.problemaHistorial?.mensaje ?? "Todavía no tenés propuestas para revisar."}
+            </p>
+          )}
           {errorPropuesta && <p className="mt-2 rounded-xl bg-rose-50 p-3 text-[13px] leading-5 text-rose-600">{errorPropuesta}</p>}
         </section>
       )}

@@ -16,6 +16,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { estadoMock, reiniciarMock } from "@belo/belo";
+import { GET as consultarCotizacion } from "@/app/api/aprobaciones/[id]/route";
 import { POST as confirmarAprobacion } from "@/app/api/aprobaciones/[id]/confirmar/route";
 import { POST as ejecutarAprobacion } from "@/app/api/aprobaciones/[id]/ejecutar/route";
 import { POST as iniciarAprobacion } from "@/app/api/aprobaciones/[id]/iniciar/route";
@@ -192,6 +193,39 @@ describe("flujo de cotización mock", () => {
     expect(estado.decisiones.get(propuesta.id)?.reevaluacion).toBe(true);
   });
 
+  it("retoma la misma cotización en dos inicios simultáneos y después de confirmarla", async () => {
+    const propuesta = propuestaDePrueba("propuesta-retomada");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("permitir");
+    const [primera, segunda] = await Promise.all([iniciar(propuesta), iniciar(propuesta)]);
+    expect(segunda.cotizacion.id).toBe(primera.cotizacion.id);
+    expect(estadoMock().cotizaciones.size).toBe(1);
+    expect((await confirmar(primera.cotizacion.id, "confirmar")).status).toBe(200);
+    expect((await iniciar(propuesta)).cotizacion).toMatchObject({ id: primera.cotizacion.id, estado: "confirmada" });
+  });
+
+  it("retoma una propuesta anterior que únicamente tiene el enlace en el registro del mock", async () => {
+    const propuesta = propuestaDePrueba("propuesta-anterior");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("permitir");
+    const { cotizacion } = await iniciar(propuesta);
+    estado.propuestas.set(propuesta.id, { ...propuesta, estado: "cotizada" });
+    expect((await iniciar(propuesta)).cotizacion.id).toBe(cotizacion.id);
+  });
+
+  it("una cotización perdida al reiniciar el mock requiere una confirmación nueva", async () => {
+    const propuesta = propuestaDePrueba("propuesta-reinicio");
+    estado.propuestas.set(propuesta.id, propuesta);
+    usarMotor("permitir");
+    const anterior = await iniciar(propuesta);
+    reiniciarMock();
+    estado.cotizaciones.clear();
+    const nueva = await iniciar(propuesta);
+    expect(nueva.cotizacion.id).not.toBe(anterior.cotizacion.id);
+    expect(nueva.cotizacion.estado).toBe("pendiente");
+    expect((await ejecutar(nueva.cotizacion.id)).status).toBe(409);
+  });
+
   it("bloquea una segunda confirmación y una segunda ejecución del mismo token", async () => {
     const propuesta = propuestaDePrueba("propuesta-token-unico");
     estado.propuestas.set(propuesta.id, propuesta);
@@ -254,5 +288,8 @@ describe("flujo de cotización mock", () => {
     expect(estado.cotizaciones.get(anterior.id)?.estado).toBe("expirada");
     expect(estado.propuestas.get(propuesta.id)?.estado).toBe("cotizada");
     expect(estado.decisiones.get(propuesta.id)?.reevaluacion).toBe(true);
+    const tokenAnterior = await consultarCotizacion(new Request(request.url), contexto(anterior.id));
+    expect(tokenAnterior.status).toBe(409);
+    expect(estado.propuestas.get(propuesta.id)?.estado).toBe("cotizada");
   });
 });

@@ -62,6 +62,7 @@ const balanceSchema = z
 
 export const balancesSchema = z.union([
   z.array(balanceSchema),
+  z.object({ data: z.array(balanceSchema) }).transform((o) => o.data),
   z.object({ balances: z.array(balanceSchema) }).passthrough().transform((o) => o.balances),
 ]);
 
