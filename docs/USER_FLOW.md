@@ -39,11 +39,11 @@ Son las mismas palabras en toda la app: simulador, propuestas, recibos y modo at
 
 ## 1. Inicio (`/`)
 
-Es la portada, con dos pestañas abajo: **Inicio** y **Propuestas**.
+Es la portada. Se pasa entre **Inicio** y **Propuestas** (y el resto de las secciones) desde el menú.
 
 **Menú principal (☰ arriba a la izquierda):** Inicio, Propuestas, Recibos, Modo ataque, Configuración y Simular reglas. Está en Inicio, Recibos y Modo ataque; las pantallas de un flujo (onboarding, aprobación) usan la flecha de volver.
 
-**En compu (desde 1024 px de ancho)** el menú pasa a ser una barra lateral fija, el contenido se ensancha y en Inicio el chat queda a la derecha del resumen. Las pestañas de abajo se ocultan porque la barra lateral ya las tiene. En celular todo queda igual.
+**En compu (desde 1024 px de ancho)** el menú pasa a ser una barra lateral fija, el contenido se ensancha y en Inicio el chat queda a la derecha del resumen. En celular el menú es el ☰.
 
 **Arriba a la derecha**, el estado de Belo:
 - En modo real sin sesión aparece **Conectar Belo**. Lleva al inicio de sesión de Belo y vuelve a la app.
@@ -56,7 +56,6 @@ Es la portada, con dos pestañas abajo: **Inicio** y **Propuestas**.
    - **Lo que cuido con tus reglas:** cada cobro que el motor frenó ("No le pago a Netf1ix", etiqueta **No pago**) o que deja para revisar (**Te pregunto**: cobro repetido, primer cobro), con el porqué en una línea.
    - **Último ingreso:** "Te entraron USD 800" y "Tenés USD 180 para hacer rendir", con impuestos, gastos fijos y colchón. El botón **Ver la propuesta** prepara la conversión a USDC; los números finos están en "Ver los números".
 3. **Preguntale a tu analista:** un chat con preguntas sugeridas ("¿Cuánto gasté esta semana?"). Responde con los movimientos reales y no mueve dinero.
-4. **Accesos (solo en celular):** Configurar permisos, Simular tus reglas, Modo ataque y Ver recibos. Son los mismos del menú.
 
 **Pestaña Propuestas** (`/?ver=propuestas`): lo que el agente propone hacer con tu plata, pendiente de tu OK (ver paso 3). Se llama así y no "Recomendaciones" o "Inversiones" porque la app no da consejo financiero y también propone cosas de seguridad, como congelar la tarjeta.
 

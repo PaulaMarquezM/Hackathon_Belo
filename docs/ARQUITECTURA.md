@@ -157,7 +157,7 @@ El paquete motor no importa Next.js, Supabase, SDK de IA ni MCP. Recibe datos pl
 
 ## 8. Experiencia de uso
 
-- **Una sola pantalla de inicio** (`app/page.tsx`, Slice 4) con dos pestañas abajo: **Inicio** (resumen de Slice 3, chat del analista y accesos) y **Propuestas** (propuesta pendiente con la tarjeta de Slice 4). Las demás pantallas (onboarding, simulador, recibos, modo ataque) se abren desde el menú principal (`MenuPrincipal`): ☰ con panel en celular y barra lateral fija en compu (`lg`, 1024 px). `Pantalla` arma las dos variantes desde el mismo elemento. Recorrido completo en [USER_FLOW.md](USER_FLOW.md).
+- **Una sola pantalla de inicio** (`app/page.tsx`, Slice 4) con dos vistas: **Inicio** (resumen de Slice 3 y chat del analista) y **Propuestas** (`/?ver=propuestas`, propuesta pendiente con la tarjeta de Slice 4). Esas dos y las demás pantallas (onboarding, simulador, recibos, modo ataque) se abren desde el menú principal (`MenuPrincipal`): ☰ con panel en celular y barra lateral fija en compu (`lg`, 1024 px). `Pantalla` arma las dos variantes desde el mismo elemento. Recorrido completo en [USER_FLOW.md](USER_FLOW.md).
 - **Responsive, pensado primero para celular.** Cada slice hace sus pantallas usables a 375 px; Slice 4 lo verifica en cada ronda de integración.
 - **Aprobar con un toque.** La tarjeta muestra monto, motivo y regla en lenguaje simple, con **Aprobar**, **Revisar con mis reglas** y **Ver detalle** (que solo abre la explicación, no ejecuta nada).
 - **Las mismas palabras en toda la app:** Pago directo (permitir), Te pregunto (preguntar) y No pago (bloquear).
