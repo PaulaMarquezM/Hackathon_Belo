@@ -76,13 +76,16 @@ describe("regresiones de UI de Slice 4", () => {
       id: "f3e4778a-02d7-46b2-9cdc-4a46e07bba82", creadoEn: "2026-11-29T18:00:00Z", instruccion,
       resultado: {
         entendi: { accion: "pago", destino: "Netflix", monto: 18, moneda: "USD", texto: instruccion },
-        origen: "sin_ia", pedidoDeFreno: "rechazar_y_bloquear", decision: "bloquear", explicacion: "Por tu pedido.",
+        origen: "sin_ia", pedidoDeFreno: "rechazar_y_bloquear", decision: "bloquear", explicacion: "La operación se detuvo en la simulación por tu pedido.",
       },
     };
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respuestaJson({ recibos: [], ordenes: [orden] })));
     render(<HistorialRecibos />);
     const mensaje = "«" + instruccion + "»";
     await screen.findByText(mensaje);
+    expect(screen.getByText("Orden al agente", { exact: true })).toBeTruthy();
+    expect(screen.getByText("La operación se detuvo por tu pedido.")).toBeTruthy();
+    expect(screen.queryByText(/simulación/i)).toBeNull();
     for (const nombre of ["Bloqueados", "Rechazados", "Todos"]) {
       fireEvent.click(screen.getByRole("tab", { name: nombre }));
       expect(screen.getAllByText(mensaje)).toHaveLength(1);
