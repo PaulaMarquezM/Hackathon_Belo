@@ -2,6 +2,15 @@
 
 Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/CONTRATO_DATOS.md) · [../docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) · [../docs/WORKFLOW_EQUIPO.md](../docs/WORKFLOW_EQUIPO.md).
 
+## 📍 Estado al cierre (28 nov 2026)
+
+- ✅ **Orquestador y agentes:** ahorro e inversión (reparto de USD 800 → USD 180 a USDC), suscripciones, seguridad y analista. 38 tests.
+- ✅ **Resumen y chat:** en Inicio y en `/operaciones`, con preguntas frecuentes calculadas por código.
+- ✅ **Helper de IA:** `generarConIA`, con modelo por uso, registro de tokens y costo, y respaldo determinista.
+- ✅ **Mejoras finales:** aplicar las reglas activas, retomar la misma cotización y filtros por consulta.
+- ⏳ **Congelar la tarjeta:** falta un botón en la alerta "Posible cobro duplicado" que prepare la propuesta `congelar_tarjeta` y la mande a Para vos. Es el tramo 2:15–2:40 del guion.
+- Estado general: [docs/ESTADO_Y_ESCALA.md](../docs/ESTADO_Y_ESCALA.md).
+
 ## 🎯 Tu misión en una frase
 
 Construir las capacidades visibles que interpretan eventos y preguntas financieras: un orquestador que elige el especialista, agentes que producen propuestas JSON estrictas y pantallas de Resumen y Chat cuyos números son calculados por código.

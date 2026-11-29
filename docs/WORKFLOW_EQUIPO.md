@@ -131,5 +131,12 @@ Antes de grabar:
 - [ ] En el video no se ven datos personales que no se quieran mostrar (saldos, mail, CVU).
 - [ ] La app se ve correctamente en la resolución de grabación.
 - [ ] Todas las pantallas del guion se usan bien a 375 px de ancho (celular).
-- [ ] La tarjeta "Costo de IA" muestra tokens medidos y la cifra de COSTOS.md está actualizada con esos datos.
+- [ ] La tarjeta "Costo de IA" de `/operaciones` muestra tokens medidos y la cifra de COSTOS.md está actualizada con esos datos.
+- [ ] Los recibos de ensayos anteriores se limpiaron, para que el historial muestre solo los del video.
 - [ ] El demo completo se ensayó tres veces con el seed final.
+
+## 10. Deploy y estado al cierre
+
+- **Cómo se publica:** todo entra a `main` por PR. Vercel despliega solo cada merge (proyecto `belo-permisos`, Root Directory `apps/web`, Node 22). Las variables (`BELO_*`, Supabase, `OPENAI_API_KEY`) viven en Vercel y en `.env.local`, nunca en el repo.
+- **Estado al 28 nov:** las cuatro ramas de slice están mergeadas en `main` (PRs #1 a #5) y los 183 tests pasan. Checkpoints hasta el lunes 30 cumplidos en modo mock; el tramo con Belo real funciona desde localhost.
+- **Pendientes** y responsables: [ESTADO_Y_ESCALA.md §2](ESTADO_Y_ESCALA.md#2-hasta-dónde-llegamos-y-qué-falta).

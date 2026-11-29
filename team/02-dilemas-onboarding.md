@@ -2,6 +2,15 @@
 
 Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/CONTRATO_DATOS.md) · [../docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) · [../docs/WORKFLOW_EQUIPO.md](../docs/WORKFLOW_EQUIPO.md).
 
+## 📍 Estado al cierre (28 nov 2026)
+
+- ✅ **Flujo** `/onboarding`: 6 dilemas → **Tus reglas** (editables) → simulador 95 / 13 / 2 → **Activar reglas** → ¡Listo!
+- ✅ **Simulador:** usa siempre el motor real. Al editar una regla se recalcula y los números viejos quedan tachados.
+- ✅ **Proponer con IA:** la IA solo elige explicaciones permitidas. Si cambia una regla o falla, se usa el mapeo fijo. Nada se activa sin tocar **Activar reglas**.
+- ✅ **Textos y diseño:** términos unificados en toda la app (Pago directo / Te pregunto / No pago) y pulido para celular.
+- ⏳ **Explicaciones:** pulir su redacción, que ahora empieza con "Elegiste…". Coordinar con Slice 3.
+- Guion del tramo: [docs/DEMO_SLICE2.md](../docs/DEMO_SLICE2.md) · Flujo completo: [docs/USER_FLOW.md](../docs/USER_FLOW.md).
+
 ## 🎯 Tu misión en una frase
 
 Convertir seis decisiones financieras cotidianas en reglas explícitas y confirmables, y permitir que la persona vea en un simulador de 90 días qué habría ocurrido antes de delegar cualquier operación.

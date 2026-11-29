@@ -2,6 +2,21 @@
 
 Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/CONTRATO_DATOS.md) · [../docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) · [../docs/WORKFLOW_EQUIPO.md](../docs/WORKFLOW_EQUIPO.md) · [../docs/MCP_BELO.md](../docs/MCP_BELO.md).
 
+## 📍 Estado al cierre (28 nov 2026)
+
+- ✅ **Inicio** con pestañas Inicio y Para vos, y estado de Belo arriba a la derecha.
+- ✅ **Tarjeta de propuesta:** Revisar con mis reglas, Ver detalle y Aprobar.
+- ✅ **Aprobación temporal** `/aprobar/:id`:
+  - modo real: Aprobar en Belo;
+  - modo mock: Confirmar y Ejecutar;
+  - vencimiento con nueva cotización.
+- ✅ **Recibos** `/control` con filtros, y Supabase.
+- ✅ **Integración:** las cuatro ramas mergeadas en `main`. Deploy automático en Vercel: https://belo-permisos.vercel.app
+- ⏳ **Antes de la demo:**
+  - limpiar los recibos de ensayo;
+  - revisar que al recargar Para vos no muestre una propuesta vieja ya bloqueada.
+- Estado general: [docs/ESTADO_Y_ESCALA.md](../docs/ESTADO_Y_ESCALA.md).
+
 ## 🎯 Tu misión en una frase
 
 Crear el contrato y la base común desde la hora 1, convertir las decisiones del motor en una experiencia de revisión y aprobación temporal visible, emitir recibos auditables y mantener main integrado durante todo el hackathon.

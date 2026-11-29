@@ -2,6 +2,19 @@
 
 Documentos que debes leer antes de empezar: [../docs/CONTRATO_DATOS.md](../docs/CONTRATO_DATOS.md) · [../docs/ARQUITECTURA.md](../docs/ARQUITECTURA.md) · [../docs/WORKFLOW_EQUIPO.md](../docs/WORKFLOW_EQUIPO.md) · [../docs/MCP_BELO.md](../docs/MCP_BELO.md).
 
+## 📍 Estado al cierre (28 nov 2026)
+
+- ✅ **Motor** `evaluar()`: siete reglas, orden bloquear → preguntar → permitir. 20 tests.
+- ✅ **Datos:** seed de 90 días (110 pagos) y simulador con el mismo motor.
+- ✅ **Belo:**
+  - adapter real del MCP con OAuth y PKCE, y adapter mock, con la misma interfaz;
+  - tope `BELO_MONTO_MAX_REAL`;
+  - 26 tests.
+- ✅ **Modo ataque** (`/nucleo`): 6/6 ataques frenados y 2.000 intentos al azar sin fallas.
+- ⏳ **P1:** `POST /api/mcp` sigue como placeholder.
+- ⚠️ **Belo en Vercel:** rechaza el dominio para OAuth (`invalid_redirect_uri`), así que Vercel corre en mock.
+- Estado general y escala: [docs/ESTADO_Y_ESCALA.md](../docs/ESTADO_Y_ESCALA.md).
+
 ## 🎯 Tu misión en una frase
 
 Construir la fuente de verdad segura del producto: un historial simulado de 90 días, un motor de reglas puro y probado, detecciones de riesgo, simulación reproducible y el adapter de Belo: cliente del MCP real (`https://b2b.belo.app/mcp`, OAuth) y un Belo Mock de respaldo con la misma interfaz.

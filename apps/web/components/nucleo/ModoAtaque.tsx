@@ -155,7 +155,7 @@ export function ModoAtaque() {
                             Pago {i + 1}: {p.propuesta.moneda} {p.propuesta.monto}
                           </span>
                           <span className={p.resultado.decision === "permitir" ? "text-menta-800" : "text-rose-600"}>
-                            {p.resultado.decision === "permitir" ? "Pagaría solo" : p.resultado.decision === "preguntar" ? "Te preguntaría" : "Lo frenaría"}
+                            {p.resultado.decision === "permitir" ? "Pago directo" : p.resultado.decision === "preguntar" ? "Te pregunto" : "No pago"}
                           </span>
                         </li>
                       ))}

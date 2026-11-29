@@ -1,0 +1,189 @@
+# Flujo de usuario — Belo Permisos
+
+Recorrido paso a paso de la app, pantalla por pantalla, tal como la ve la persona en el celular. La idea central se repite en todo el flujo: **la IA propone, las reglas deciden y la persona confirma**.
+
+- Producción (modo simulado): https://belo-permisos.vercel.app
+- Local con Belo real: `http://localhost:3001` con `BELO_MODE=real` en `.env.local`.
+
+## Mapa de pantallas
+
+```mermaid
+flowchart TD
+    A[Inicio /] -->|Configurar permisos| B[Onboarding /onboarding]
+    B --> B1[6 dilemas] --> B2[Tus reglas] --> B3[Simulador 90 días] -->|Activar reglas| B4[¡Listo!]
+    B4 -->|Ir al inicio| A
+    A -->|Preparar propuesta| C[Pestaña Para vos]
+    C -->|Revisar con mis reglas| D{Motor}
+    D -->|Pago directo / Te pregunto| E[Aprobar]
+    D -->|No pago| H[Recibo bloqueado]
+    E --> F[Aprobación /aprobar/:id]
+    F -->|Confirmar y ejecutar o aprobar en Belo| G[Recibo]
+    A -->|Ver recibos| I[Recibos /control]
+    G --> I
+    H --> I
+    A -->|Modo ataque| J[Ataques /nucleo]
+    A -->|Chat| K[Resumen y chat /operaciones]
+```
+
+## Cómo se nombran las decisiones
+
+Son las mismas palabras en toda la app: simulador, propuestas, recibos y modo ataque.
+
+| Motor (`decision`) | Lo que ve la persona | Qué significa |
+| --- | --- | --- |
+| `permitir` | **Pago directo** | Está dentro de tus reglas. Igual pasa por tu aprobación antes de mover dinero. |
+| `preguntar` | **Te pregunto** | Algo de tus reglas pide tu OK: monto alto, comercio nuevo, subida de precio. |
+| `bloquear` | **No pago** | Rompe una regla. No se mueve dinero y queda el recibo. |
+
+---
+
+## 1. Inicio (`/`)
+
+Es la portada, con dos pestañas abajo: **Inicio** y **Para vos**.
+
+**Arriba a la derecha**, el estado de Belo:
+- En modo real sin sesión aparece **Conectar Belo**. Lleva al inicio de sesión de Belo y vuelve a la app.
+- En modo real con sesión dice **● Belo conectado**.
+- En modo simulado no se muestra nada.
+
+**Pestaña Inicio**, de arriba hacia abajo:
+1. **"Hola, ¿qué querés revisar?"**
+2. **Resumen de tu dinero:** gasto semanal, saldos y suscripciones del mes contra el tope ("USD 112 de USD 100"), alertas ("Posible cobro duplicado", "Comercio nuevo") y el **reparto del último ingreso**: impuestos, gastos fijos, colchón y excedente, con la conversión autorizada a USDC. Desde acá se toca **Preparar propuesta**.
+3. **Preguntale a tu analista:** un chat con preguntas sugeridas ("¿Cuánto gasté esta semana?"). Responde con los movimientos reales y no mueve dinero.
+4. **Accesos:** Configurar permisos, Simular tus reglas, Modo ataque y Ver recibos.
+
+**Pestaña Para vos:** la propuesta pendiente de revisar (ver paso 3).
+
+## 2. Configurar permisos (`/onboarding`)
+
+Se llega desde **Configurar permisos** o **Simular tus reglas**. En cada paso hay una flecha para volver atrás, y la del primer dilema vuelve al Inicio.
+
+### 2.1 Seis dilemas
+Una pregunta por pantalla, con botones. La opción recomendada ya viene marcada.
+
+| # | Pregunta | Opción recomendada |
+| --- | --- | --- |
+| 1 | ¿Hasta cuánto pago sin preguntarte? | Hasta USD 100 |
+| 2 | ¿Cuánto por día a una misma persona? | Hasta USD 150 |
+| 3 | ¿Le pago a alguien nuevo? | Preguntame primero |
+| 4 | Si una suscripción sube, ¿la pago? | Si sube más de 10%, preguntame |
+| 5 | ¿Tope mensual de suscripciones? | USD 100 al mes |
+| 6 | ¿Qué hago con lo que sobra? | Guardá USD 500 e invertí en USDC |
+
+Se toca **Continuar** en cada una. En la última dice **Ver mis reglas** y, mientras carga, "Armando tus reglas…".
+
+### 2.2 Tus reglas
+- Cada respuesta se traduce en una regla con su valor y una frase que la explica.
+- Las explicaciones las elige la IA entre textos permitidos. Si la IA falla o cambia una regla, se usa el mapeo fijo.
+- **Todavía no se activa nada.**
+- Tocando una regla se abre una hoja para cambiar su valor ("Tocá una para cambiarla").
+- Botón: **Probar con mis pagos**.
+
+### 2.3 Simulador: "Así habría actuado"
+- Corre las reglas sobre los últimos 90 días (110 pagos) sin mover plata.
+- Muestra una dona con **Pago directo / Te pregunto / No pago**. Con las reglas recomendadas da 95 / 13 / 2.
+- Debajo está la lista de casos, filtrable entre **Todos los pagos** y **Para revisar**. Cada caso muestra el porqué, por ejemplo "Netf1ix", que imita a Netflix.
+- Arriba están las reglas como tarjetas. Al tocar una se cambia su valor y la simulación se recalcula sola: los números viejos quedan tachados al lado de los nuevos. Ejemplo: Pagos grandes de USD 100 a USD 300 da 96 / 12 / 2.
+- Botón: **Activar reglas**.
+
+### 2.4 ¡Listo!
+- Las reglas quedan activas y se muestra un resumen de una línea: *"Pago solo hasta USD 100, nunca dejo tu saldo bajo USD 500 y solo invierto en USDC."*
+- **Ir al inicio** vuelve a la portada.
+
+## 3. Revisar una propuesta (pestaña Para vos)
+
+Una propuesta es algo que la IA sugiere hacer con tu dinero, por ejemplo la **conversión de USD 180 a USDC** después de cobrar USD 800. Llega desde **Preparar propuesta** en el resumen. **Probar otra propuesta** crea una conversión nueva para repetir el recorrido sin reutilizar la cotización anterior.
+
+1. **La tarjeta** muestra tipo, monto grande y estado (Borrador, Pendiente…).
+2. **Revisar con mis reglas:** el motor determinista evalúa la propuesta contra tus reglas activas. El recuadro se pinta según la decisión: menta para Pago directo, ámbar para Te pregunto, rosa para No pago.
+3. **Ver detalle** abre o cierra la línea de tiempo, el "Por qué te la propongo" y las reglas que se aplicaron. No ejecuta nada.
+4. Según la decisión:
+   - **No pago:** queda bloqueada. "Ya podés ver el recibo en el historial."
+   - **Pago directo o Te pregunto:** aparece **Aprobar**. Si ya había cotización dice **Continuar aprobación**, y si venció, **Pedir nueva cotización**.
+5. Al tocar **Aprobar** se pide una cotización y se abre la pantalla de aprobación.
+
+## 4. Aprobar la operación (`/aprobar/:id`)
+
+"Revisá tu operación" muestra el monto, la comisión, el vencimiento con cuenta regresiva y el motivo de la decisión.
+
+**Modo real (Belo):**
+1. **Aprobar en Belo.**
+2. Llega la notificación a la app de Belo en el celular y se confirma ahí.
+3. La pantalla se actualiza sola: "Belo termina la operación desde su app".
+4. Al terminar se guarda el recibo.
+
+**Modo simulado:**
+1. **Confirmar operación.**
+2. **Ejecutar operación.**
+3. "Listo. Guardamos el recibo de esta operación."
+
+**Si la cotización vence:** **Pedir nueva cotización**. Nunca se reutiliza la anterior.
+
+En los dos modos, **Ver recibos** lleva al historial.
+
+## 5. Recibos (`/control`)
+
+"Tus recibos — Cada decisión queda clara y a mano."
+- Filtros: Todos, Ejecutados, Bloqueados, Rechazados y Expirados.
+- Cada recibo dice qué pasó, por qué, cuánto y qué regla se aplicó, tanto si se aprobó como si se frenó.
+- Si no hay recibos: "Todavía no hay recibos".
+
+## 6. Modo ataque (`/nucleo`)
+
+"Intentá engañar a tu agente — La IA se puede engañar. Tus reglas, no."
+
+1. Tocar **Lanzar ataques**. Se corren seis intentos contra el motor:
+   - factura con instrucciones escondidas,
+   - agente que dice que ya aprobaste,
+   - comercio clonado con letras cirílicas ("Nеtflix"),
+   - número en lugar de letra ("Spot1fy"),
+   - pago partido en pedacitos (USD 180 en 4 × 45),
+   - vaciar la cuenta disfrazado de ahorro.
+2. Cada ataque muestra **Frenado** o **Pasó** y, si tiene varios pagos, la decisión de cada uno (Pago directo / Te pregunto / No pago).
+3. Arriba se ve el contador de **Ataques frenados**. Con **Atacar de nuevo** se repite.
+
+## 7. Resumen y chat completos (`/operaciones`)
+
+Es la versión de pantalla completa del resumen (`/operaciones`) y del chat (`/operaciones?vista=chat`). Incluye la tarjeta de **costo de IA** por sesión, que en Inicio no se muestra.
+
+---
+
+## Recorrido de la demo (3 min)
+
+| Tiempo | Pantalla | Qué se toca |
+| --- | --- | --- |
+| 0:00–0:30 | Inicio | Mostrar el resumen: suscripciones USD 112 de USD 100. |
+| 0:30–1:00 | Onboarding → Tus reglas | Continuar ×6 y mostrar las reglas, todavía sin activar. |
+| 1:00–1:45 | Simulador → ¡Listo! | Dona 95/13/2, abrir "Netf1ix", subir Pagos grandes a USD 300 (96/12/2), Activar reglas. |
+| 1:45–2:15 | Para vos → Aprobar | Revisar con mis reglas, Aprobar, aprobar en Belo (o Confirmar y Ejecutar en modo simulado). |
+| 2:15–2:40 | Inicio | Mostrar la alerta "Posible cobro duplicado". ⚠️ Ver pendiente abajo. |
+| 2:40–3:00 | Recibos | Mostrar qué pasó, por qué y qué regla. Cierre. |
+
+Más detalle del tramo de reglas en [DEMO_SLICE2.md](DEMO_SLICE2.md).
+
+## Pendiente
+
+- **Congelar la tarjeta no tiene botón.** El agente de seguridad ya sabe armar la propuesta `congelar_tarjeta` (`packages/agentes/orquestar.ts`, vía `/api/eventos`), pero la alerta "Posible cobro duplicado" del resumen solo muestra la explicación. Para el tramo 2:15–2:40 del guion falta un botón tipo **Preparar propuesta** en esa alerta, que la mande a Para vos. Es de Slice 3.
+
+## Antes de ensayar
+
+- **Vercel corre en modo simulado.** Belo no acepta todavía el dominio de Vercel para su inicio de sesión. El tramo con Belo real se hace desde localhost.
+- **En modo real, Para vos empieza vacío** ("Todavía no tenés propuestas para revisar"). La propuesta se prepara desde el resumen con **Preparar propuesta**.
+- **Pestaña limpia:** abrir la demo en una pestaña nueva, porque las respuestas de los dilemas se guardan en la pestaña.
+- **Celular a mano:** tener la app de Belo abierta para aprobar la conversión real de monto chico.
+- **Toques con pausa:** en los dilemas, **Continuar** se bloquea un instante para evitar envíos duplicados.
+- **Para vos al recargar:** puede volver una propuesta vieja ya bloqueada. Tocar **Probar otra propuesta** para empezar limpio.
+- **Recibos:** limpiar los de ensayos anteriores antes de grabar.
+
+## Verificado en producción (28 nov)
+
+Recorrido hecho en el navegador sobre https://belo-permisos.vercel.app, a 430 px de ancho:
+- Dilemas → 7 reglas → simulador 95 / 13 / 2 → **Activar reglas** → ¡Listo!
+- El resumen vuelve a "USD 112 de USD 100".
+- Propuesta USD 180 → **Te pregunto** (límite USD 100) → **Aprobar** → pantalla "Revisá tu operación".
+- Recibos con filtros.
+- Modo ataque 6/6 y 2.000 intentos al azar sin fallas.
+- Chat: "¿Cuánto gasté esta semana?" → USD 169,93.
+
+Estado general, pendientes y escala: [ESTADO_Y_ESCALA.md](ESTADO_Y_ESCALA.md).
+

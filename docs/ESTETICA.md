@@ -96,6 +96,7 @@ Usen `Pantalla` de `components/onboarding/ui.tsx`:
 - Con números, no con conceptos: "Más de USD 100, te pregunto" y no "Se aplicará un umbral de aprobación".
 - Nada de jerga técnica ni de IA: no "regla 3 activada", no "el modelo determinó". Decí qué pasó y por qué en una frase.
 - Sin pastillas "Demo" ni "Ejemplo". Si algo es simulado, se dice en una sola línea gris donde importa (ej.: "Con datos simulados." debajo del gráfico), no con avisos.
+- Las decisiones se nombran igual en toda la app (simulador, propuestas, recibos, modo ataque): **Pago directo**, **Te pregunto** y **No pago**.
 - Botones con verbos cortos: "Continuar", "Probar con mis pagos", "Activar reglas", "Aprobar", "Rechazar".
 
 ## 7. Checklist antes de abrir un PR con pantallas
