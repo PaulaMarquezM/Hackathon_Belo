@@ -106,7 +106,6 @@ export function ModoAtaque() {
       <Titulo
         titulo="Intentá engañar a tu agente"
         bajada="La IA se puede engañar. Tus reglas, no."
-        extra={<span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">Demo</span>}
       />
 
       {estado !== "listo" && (
@@ -137,7 +136,7 @@ export function ModoAtaque() {
                   <span className="block truncate text-[13px] text-slate-500">{item.intento}</span>
                 </span>
                 {resultado ? (
-                  <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${resultado.frenado ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-700"}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${resultado.frenado ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-700"}`}>
                     {resultado.frenado ? "Frenado" : "Pasó"}
                   </span>
                 ) : esperando ? (

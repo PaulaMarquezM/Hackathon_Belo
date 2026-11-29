@@ -44,7 +44,7 @@ export function Simulador({ resultado, anterior, reglas }: Props) {
               <span className="flex-1 text-sm text-slate-600">{DECISION[d].texto}</span>
               <span className="text-base font-bold tabular-nums text-slate-900">{valores[d]}</span>
               {previos && previos[d] !== valores[d] && (
-                <span className="text-[11px] font-semibold text-slate-400 line-through tabular-nums">{previos[d]}</span>
+                <span className="text-xs font-semibold text-slate-400 line-through tabular-nums">{previos[d]}</span>
               )}
             </li>
           ))}
@@ -81,7 +81,7 @@ export function Simulador({ resultado, anterior, reglas }: Props) {
                           {dinero(caso.propuesta.monto, caso.propuesta.moneda)} · {fecha.format(new Date(caso.propuesta.creadaEn))}
                         </span>
                       )}
-                      <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${estilo.chip}`}>{estilo.texto}</span>
+                      <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${estilo.chip}`}>{estilo.texto}</span>
                     </span>
                     <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition ${expandido ? "rotate-180" : ""}`} />
                   </span>
@@ -139,7 +139,7 @@ function Dona({ valores, total }: { valores: Array<{ valor: number; color: strin
       <div className="absolute inset-0 grid place-items-center text-center">
         <div>
           <p className="text-2xl font-bold leading-none tabular-nums text-slate-900">{total}</p>
-          <p className="mt-1 text-[11px] text-slate-500">pagos</p>
+          <p className="mt-1 text-xs text-slate-500">pagos</p>
         </div>
       </div>
     </div>

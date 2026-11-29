@@ -1,19 +1,17 @@
-import { cookies } from "next/headers";
-
 import { mockPropuestaIngreso } from "@belo/agentes/fixtures";
-import { COOKIE_SESION_IA, resumirUsoIA } from "@belo/agentes/ia";
 import { cargarDatosOperativos } from "@/app/(operaciones)/_lib/datos";
 import { cargarDecision, cargarPropuestaDemo } from "@/app/api/propuestas/_control";
 import { InicioControl } from "@/components/control/InicioControl";
 
+// Datos de la cuenta y propuestas: se leen en cada visita, nunca en el build.
+export const dynamic = "force-dynamic";
+
 export default async function HomePage() {
-  const [datos, cookieStore, propuestaInicial] = await Promise.all([
+  const [datos, propuestaInicial] = await Promise.all([
     cargarDatosOperativos(),
-    cookies(),
     cargarPropuestaDemo(mockPropuestaIngreso),
   ]);
   const decisionInicial = await cargarDecision(propuestaInicial.id);
-  const usoIA = resumirUsoIA(cookieStore.get(COOKIE_SESION_IA)?.value);
 
-  return <InicioControl datos={datos} decisionInicial={decisionInicial} propuestaInicial={propuestaInicial} usoIA={usoIA} />;
+  return <InicioControl datos={datos} decisionInicial={decisionInicial} propuestaInicial={propuestaInicial} />;
 }
