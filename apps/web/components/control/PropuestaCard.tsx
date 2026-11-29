@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowLeftRight, Check, ChevronDown, CircleHelp, Hand, RotateCcw } from "lucide-react";
+import { ExplicacionConsejo } from "@/components/operaciones/ConsejoAgentes";
 import { useState } from "react";
 
 import { BotonPrincipal, IconoCirculo } from "@/components/onboarding/ui";
@@ -12,7 +13,7 @@ type EvaluacionRespuesta = { propuesta: Propuesta; resultado: ResultadoEvaluacio
 
 /** Igual que en la app de Belo: la moneda adelante, sin el signo $ ambiguo. */
 function dinero(monto: number, moneda: string) {
-  return `${moneda} ${monto.toLocaleString("es-AR", { maximumFractionDigits: 2 })}`;
+  return `${moneda} ${monto.toLocaleString("es-AR", { minimumFractionDigits: Number.isInteger(monto) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 const tonoDecision = {
@@ -204,6 +205,7 @@ export function PropuestaCard({
         </div>
       )}
       {!decision && <p className="mt-3 text-sm leading-5 text-slate-500">{propuesta.motivo}</p>}
+      <ExplicacionConsejo propuestaId={propuesta.id} />
 
       {mensaje && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm leading-5 text-rose-600">{mensaje}</p>}
 

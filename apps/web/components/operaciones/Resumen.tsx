@@ -11,7 +11,7 @@ import {
   ultimoIngreso,
   type DatosOperativos,
 } from "@belo/agentes/calculos";
-import { PrepararPropuesta } from "./PrepararPropuesta";
+import { VerPropuestaConsejo } from "./ConsejoAgentes";
 
 const tarjeta = "rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(15,23,42,0.08)]";
 const formatoDia = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -238,11 +238,11 @@ export function Resumen({
           {reparto.autorizada && reparto.excedente > 0 ? (
             <>
               <p className="mt-4 text-sm text-slate-700">
-                Te propongo pasarlos a <strong className="font-semibold text-slate-900">USDC</strong>
+                Se pueden pasar a <strong className="font-semibold text-slate-900">USDC</strong>
                 {reparto.tasa && <> (referencia {formatoNumero.format(reparto.tasa.tasaAnualReferencia)}% al año, variable y con riesgo {reparto.tasa.riesgo})</>}
                 . Vos lo aprobás antes de mover nada.
               </p>
-              <PrepararPropuesta movimientoId={ingreso.id} onPropuestaPreparada={onPropuestaPreparada} destacado />
+              <VerPropuestaConsejo movimientoId={ingreso.id} onPropuestaPreparada={onPropuestaPreparada} />
               <details className="group mt-3">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-sm font-semibold text-[#5300DA] [&::-webkit-details-marker]:hidden">
                   Ver los números

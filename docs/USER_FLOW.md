@@ -12,7 +12,7 @@ flowchart TD
     A[Inicio /] -->|Configurar permisos| B[Onboarding /onboarding]
     B --> B1[6 dilemas] --> B2[Tus reglas] --> B3[Simulador 90 días] -->|Activar reglas| B4[¡Listo!]
     B4 -->|Ir al inicio| A
-    A -->|Preparar propuesta| C[Pestaña Propuestas]
+    A -->|Ver la propuesta| C[Pestaña Propuestas]
     C -->|Revisar con mis reglas| D{Motor}
     D -->|Pago directo / Te pregunto| E[Aprobar]
     D -->|No pago| H[Recibo bloqueado]
@@ -56,6 +56,7 @@ Es la portada. Se pasa entre **Inicio** y **Propuestas** (y el resto de las secc
 3. **Resumen de tu dinero:** gasto semanal, saldos y suscripciones del mes contra el tope ("USD 112 de USD 100").
    - **Lo que cuido con tus reglas:** cada cobro que el motor frenó ("No le pago a Netf1ix", etiqueta **No pago**) o que deja para revisar (**Te pregunto**: cobro repetido, primer cobro), con el porqué en una línea.
    - **Último ingreso:** "Te entraron USD 800" y "Tenés USD 180 para hacer rendir", con impuestos, gastos fijos y colchón. El botón **Ver la propuesta** prepara la conversión a USDC; los números finos están en "Ver los números".
+   - **Por detrás decide el consejo de agentes:** el orquestador consulta a los cuatro y ajusta el monto. Ahorro propone USD 180; Seguridad pide apartar USD 64,30 por el cobro doble de Supermercado Día; Suscripciones pide apartar USD 12 (USD 112 de un tope de USD 100); Analista informa el gasto de 30 días. La propuesta llega por **USD 103,70** y el detalle se explica en su tarjeta, en el desplegable **Cómo lo decidieron tus agentes**.
 4. **Preguntale a tu analista:** un chat con preguntas sugeridas ("¿Cuánto gasté esta semana?", "¿Dónde puedo gastar menos?"). Responde con los movimientos reales y no mueve dinero. A "¿en qué debería ahorrar o dejar de gastar?" responde con las categorías que más pesan en 30 días, aumentos de suscripciones, el exceso sobre el tope y los cobros para revisar.
 
 **Pestaña Propuestas** (`/?ver=propuestas`): lo que el agente propone hacer con tu plata, pendiente de tu OK (ver paso 3). Se llama así y no "Recomendaciones" o "Inversiones" porque la app no da consejo financiero y también propone cosas de seguridad, como congelar la tarjeta.
@@ -102,7 +103,7 @@ Se toca **Continuar** en cada una. En la última dice **Ver mis reglas** y, mien
 
 ## 3. Revisar una propuesta (pestaña Propuestas)
 
-Una propuesta es algo que la IA sugiere hacer con tu dinero, por ejemplo la **conversión de USD 180 a USDC** después de cobrar USD 800. Llega desde **Preparar propuesta** en el resumen. **Probar otra propuesta** crea una conversión nueva para repetir el recorrido sin reutilizar la cotización anterior.
+Una propuesta es algo que la IA sugiere hacer con tu dinero, por ejemplo la **conversión a USDC** que decide el consejo de agentes después de cobrar USD 800 (USD 103,70 con los datos de la demo). Llega desde **Ver la propuesta** en el resumen; en la tarjeta, **Cómo lo decidieron tus agentes** muestra qué dijo cada agente y la cuenta. **Probar otra propuesta** crea una conversión nueva para repetir el recorrido sin reutilizar la cotización anterior.
 
 1. **La tarjeta** muestra tipo, monto grande y estado (Borrador, Pendiente…).
 2. **Revisar con mis reglas:** el motor determinista evalúa la propuesta contra tus reglas activas. El recuadro se pinta según la decisión: menta para Pago directo, ámbar para Te pregunto, rosa para No pago.
@@ -173,7 +174,7 @@ Es la versión de pantalla completa del resumen (`/operaciones`) y del chat (`/o
 | 0:00–0:30 | Inicio | Mostrar el resumen: suscripciones USD 112 de USD 100. |
 | 0:30–1:00 | Onboarding → Tus reglas | Continuar ×6 y mostrar las reglas, todavía sin activar. |
 | 1:00–1:45 | Simulador → ¡Listo! | Dona 95/13/2, abrir "Netf1ix", subir Pagos grandes a USD 300 (96/12/2), Activar reglas. |
-| 1:45–2:15 | Propuestas → Aprobar | Revisar con mis reglas, Aprobar, aprobar en Belo (o Confirmar y Ejecutar en modo simulado). |
+| 1:45–2:15 | Inicio → Propuestas → Aprobar | Ver la propuesta (USD 103,70), abrir **Cómo lo decidieron tus agentes**, Revisar con mis reglas, Aprobar, aprobar en Belo (o Confirmar y Ejecutar en modo simulado). |
 | 2:15–2:40 | Inicio | Mostrar la alerta "Posible cobro duplicado". ⚠️ Ver pendiente abajo. |
 | 2:40–3:00 | Recibos | Mostrar qué pasó, por qué y qué regla. Cierre. |
 
@@ -186,7 +187,7 @@ Más detalle del tramo de reglas en [DEMO_SLICE2.md](DEMO_SLICE2.md).
 ## Antes de ensayar
 
 - **Vercel corre en modo simulado.** Belo no acepta todavía el dominio de Vercel para su inicio de sesión. El tramo con Belo real se hace desde localhost.
-- **En modo real, Propuestas empieza vacío** ("Todavía no tenés propuestas para revisar"). La propuesta se prepara desde el resumen con **Preparar propuesta**.
+- **En modo real, Propuestas empieza vacío** ("Todavía no tenés propuestas para revisar"). La propuesta se prepara desde el resumen con **Ver la propuesta**.
 - **Pestaña limpia:** abrir la demo en una pestaña nueva, porque las respuestas de los dilemas se guardan en la pestaña.
 - **Celular a mano:** tener la app de Belo abierta para aprobar la conversión real de monto chico.
 - **Toques con pausa:** en los dilemas, **Continuar** se bloquea un instante para evitar envíos duplicados.

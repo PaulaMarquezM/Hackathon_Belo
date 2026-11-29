@@ -7,7 +7,8 @@
     "./ia": "./ia.ts",
     "./calculos": "./calculos.ts",
     "./fixtures": "./fixtures.ts",
-    "./orquestar": "./orquestar.ts"
+    "./orquestar": "./orquestar.ts",
+    "./consejo": "./consejo.ts"
   },
   "scripts": {
     "test": "vitest run"
