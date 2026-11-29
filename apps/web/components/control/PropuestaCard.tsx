@@ -205,7 +205,7 @@ export function PropuestaCard({
         </div>
       )}
       {!decision && <p className="mt-3 text-sm leading-5 text-slate-500">{propuesta.motivo}</p>}
-      <ExplicacionConsejo propuestaId={propuesta.id} />
+      <ExplicacionConsejo propuesta={propuesta} />
 
       {mensaje && <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm leading-5 text-rose-600">{mensaje}</p>}
 
