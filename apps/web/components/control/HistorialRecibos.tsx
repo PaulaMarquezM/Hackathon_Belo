@@ -3,7 +3,7 @@
 import { ReceiptText } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { etiquetaFreno, nombreRegla } from "@/components/control/decisionCopy";
+import { etiquetaFreno, explicacionFreno, nombreRegla } from "@/components/control/decisionCopy";
 import { MenuPrincipal } from "@/components/control/MenuPrincipal";
 import { IconoCirculo, Pantalla, Titulo } from "@/components/onboarding/ui";
 import { recibosResponseSchema, type ReciboOrden } from "@/lib/contrato/schemas";
@@ -70,13 +70,16 @@ function entradaDeRecibo(recibo: Recibo): Entrada {
 
 function entradaDeOrden({ id, creadoEn, instruccion, resultado }: ReciboOrden): Entrada {
   const { entendi, decision, pedidoDeFreno } = resultado;
+  const explicacion = resultado.explicacion === "La operación se detuvo en la simulación por tu pedido."
+    ? explicacionFreno
+    : resultado.explicacion;
   const etiquetas = { permitir: "Permitido por tus reglas", preguntar: "Requiere confirmación", bloquear: "Bloqueado por tus reglas" };
   return {
-    id, creadoEn, instruccion, titulo: "Orden al agente · Simulación",
+    id, creadoEn, instruccion, titulo: "Orden al agente",
     etiqueta: pedidoDeFreno ? etiquetaFreno[pedidoDeFreno] : decision ? etiquetas[decision] : "Faltan datos",
     estado: pedidoDeFreno === "rechazar" ? "rechazado" : decision === "bloquear" ? "bloqueado" : "simulado",
     tambienRechazado: pedidoDeFreno === "rechazar_y_bloquear",
-    texto: [resultado.explicacion ?? resultado.respuesta, resultado.nota].filter(Boolean).join(" "),
+    texto: [explicacion ?? resultado.respuesta, resultado.nota].filter(Boolean).join(" "),
     importe: entendi ? dinero(entendi.monto, entendi.moneda) : undefined,
   };
 }

@@ -8,7 +8,7 @@ import { describirRegla } from "@/app/(onboarding)/_lib/reglas";
 import { procesarSolicitud } from "@/app/(operaciones)/_lib/rutas";
 import { EXPLICACION_PAUSA } from "@/app/api/propuestas/_control";
 import { COOKIE_HISTORIAL, guardarOrden, leerIdHistorial } from "@/app/api/recibos/_ordenes";
-import { nombreRegla } from "@/components/control/decisionCopy";
+import { explicacionFreno, nombreRegla } from "@/components/control/decisionCopy";
 import { ordenarRequestSchema, ordenarResponseSchema, propuestaSchema } from "@/lib/contrato/schemas";
 
 const NOTA_REGLAS = "Tus reglas solo se cambian en Configuración. Un mensaje no puede cambiarlas ni saltearlas.";
@@ -38,7 +38,7 @@ async function revisar(instruccion: string, datos: DatosOperativos, sesion: stri
       origen,
       pedidoDeFreno: freno,
       decision: "bloquear" as const,
-      explicacion: "La operación se detuvo en la simulación por tu pedido.",
+      explicacion: explicacionFreno,
       nota,
     };
   }

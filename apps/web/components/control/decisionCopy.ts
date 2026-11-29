@@ -7,6 +7,8 @@ export const decisionCopy: Record<DecisionMotor, { etiqueta: string; clase: stri
   bloquear: { etiqueta: "No pago", clase: "bg-rose-50 text-rose-600" },
 };
 
+export const explicacionFreno = "La operación se detuvo por tu pedido.";
+
 export const etiquetaFreno = {
   bloquear: "Bloqueado por tu pedido",
   rechazar: "Rechazado por tu pedido",

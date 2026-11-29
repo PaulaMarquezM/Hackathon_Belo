@@ -87,7 +87,7 @@ export function OrdenarAgente() {
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-xs text-slate-500">Esta simulación queda en Recibos. No mueve plata.</p>
+          <p className="mt-4 text-xs text-slate-500">Tu orden queda en Recibos. Desde acá no se mueve plata.</p>
     </>
   );
 
@@ -101,7 +101,7 @@ export function OrdenarAgente() {
             <span className="block space-y-1.5">
               <span className="block">El agente convierte tu orden en una operación: qué hacer, a quién y cuánto. El monto y el destino tienen que estar escritos en tu orden.</span>
               <span className="block">Después tus reglas la revisan igual que cualquier propuesta. Un mensaje no puede cambiarlas ni saltearlas.</span>
-              <span className="block text-slate-300">Esta simulación queda en Recibos. No mueve plata.</span>
+              <span className="block text-slate-300">Tu orden queda en Recibos. Desde acá no se mueve plata.</span>
             </span>
           </InfoTip>
         }
