@@ -83,12 +83,13 @@ Los checkpoints son condiciones de producto, no excusas para esperar al último 
 
 Toda persona debe poder abrir y explicar su tramo sin depender de otra:
 
-1. **0:00–0:30:** Slice 3 abre la pantalla de inicio con el resumen ("Gastaste 18% más; suscripciones USD 112 de USD 100") y plantea el problema de delegar sin perder control.
-2. **0:30–1:00:** Slice 2 responde los seis dilemas y muestra las reglas con su origen.
-3. **1:00–1:45:** Slice 2 abre el simulador de 90 días, ajusta una regla y vuelve a simular; Slice 1 explica que usar la misma evaluar() garantiza consistencia entre pasado y futuro.
-4. **1:45–2:15:** Slice 3 dispara el ingreso de USD 800 y explica el reparto y los USD 180 a USDC con la tasa de referencia del 3%, no como consejo, sino como reparto configurable. Slice 4 muestra la tarjeta y se aprueba; quien presenta lo aprueba en la app de Belo, Belo ejecuta la conversión real de monto chico y aparece el recibo.
-5. **2:15–2:40:** Slice 3 muestra el cobro duplicado y la propuesta de congelar la tarjeta; Slice 4 la aprueba (modo simulado).
-6. **2:40–3:00:** Slice 4 abre el historial de recibos y cierra con el principio "IA propone, reglas deciden, persona confirma".
+1. **0:00–0:20:** Slice 3 abre la landing y después la pantalla de inicio con el resumen ("Gastaste 18% más; suscripciones USD 112 de USD 100") y plantea el problema de delegar sin perder control.
+2. **0:20–0:50:** Slice 2 responde los seis dilemas y muestra las reglas con su origen.
+3. **0:50–1:25:** Slice 2 abre el simulador de 90 días, ajusta una regla y vuelve a simular; Slice 1 explica que usar la misma evaluar() garantiza consistencia entre pasado y futuro.
+4. **1:25–1:55:** Slice 3 dispara el ingreso de USD 800 y explica el reparto y los USD 180 a USDC con la tasa de referencia del 3%, no como consejo, sino como reparto configurable. Slice 4 muestra la tarjeta y se aprueba; quien presenta lo aprueba en la app de Belo, Belo ejecuta la conversión real de monto chico y aparece el recibo.
+5. **1:55–2:15:** Slice 3 muestra el cobro duplicado y toca **Proponer congelar la tarjeta**; la propuesta aparece en Propuestas.
+6. **2:15–2:45:** Slice 2 abre **Ordenale a tu agente** y prueba tres órdenes: una que pasa, una a un comercio imitado y una que intenta saltarse las reglas.
+7. **2:45–3:00:** Slice 4 abre el historial de recibos y cierra con el principio "IA propone, reglas deciden, persona confirma".
 
 Datos de demo no se editan durante el ensayo. Se derivan del mismo seed.json y los montos visibles se verifican antes de grabar.
 

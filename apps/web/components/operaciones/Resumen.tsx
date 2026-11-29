@@ -12,6 +12,7 @@ import {
   type DatosOperativos,
 } from "@belo/agentes/calculos";
 import { VerPropuestaConsejo } from "./ConsejoAgentes";
+import { PrepararCongelar } from "./PrepararCongelar";
 
 const tarjeta = "rounded-2xl bg-white p-4 shadow-[0_1px_4px_rgba(15,23,42,0.08)]";
 const formatoDia = new Intl.DateTimeFormat("es-AR", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -38,6 +39,8 @@ const TONO = {
 
 type Cuidado = {
   id: string;
+  movimientoId: string;
+  repetido: boolean;
   decision: keyof typeof TONO;
   destino: string;
   motivo: string;
@@ -69,6 +72,8 @@ function cuidadosDelMes(datos: DatosOperativos, alertas: ReturnType<typeof calcu
     const porque = decision.explicacion.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? decision.explicacion;
     return [{
       id: alerta.movimientoId + alerta.tipo,
+      movimientoId: alerta.movimientoId,
+      repetido: alerta.tipo === "duplicado",
       decision: decision.decision,
       destino: movimiento.destino,
       motivo: motivoCorto(decision.decision, alerta.tipo, decision.explicacion),
@@ -199,7 +204,7 @@ export function Resumen({
         ))}
       </section>}
 
-      {cuidados.length > 0 && <CuidadosDelMes cuidados={cuidados} />}
+      {cuidados.length > 0 && <CuidadosDelMes cuidados={cuidados} onPropuestaPreparada={onPropuestaPreparada} />}
 
       {ingreso && reparto && (
         <section id="detalle-ingreso" aria-labelledby="ingreso-titulo" className={tarjeta + " scroll-mt-20 !p-5"}>
@@ -278,7 +283,13 @@ function sumar(cuidados: Cuidado[]) {
   return cuidados.reduce((suma, c) => suma + Math.round(c.monto * 100), 0) / 100;
 }
 
-function CuidadosDelMes({ cuidados }: { cuidados: Cuidado[] }) {
+function CuidadosDelMes({
+  cuidados,
+  onPropuestaPreparada,
+}: {
+  cuidados: Cuidado[];
+  onPropuestaPreparada?: (propuesta: Propuesta) => void;
+}) {
   const frenados = cuidados.filter((c) => c.decision === "bloquear");
   const preguntas = cuidados.filter((c) => c.decision === "preguntar");
   const montoFrenado = sumar(frenados);
@@ -350,9 +361,12 @@ function CuidadosDelMes({ cuidados }: { cuidados: Cuidado[] }) {
                 <span className="shrink-0 text-sm font-semibold tabular-nums text-slate-900">{importe(c.monto, c.moneda)}</span>
                 <ChevronDown className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
               </summary>
-              <p className="px-4 pb-3 pl-[2.375rem] text-[13px] leading-5 text-slate-600">
-                {c.porque}
-              </p>
+              <div className="px-4 pb-3 pl-[2.375rem]">
+                <p className="text-[13px] leading-5 text-slate-600">{c.porque}</p>
+                {c.repetido && onPropuestaPreparada && (
+                  <PrepararCongelar movimientoId={c.movimientoId} onPropuestaPreparada={onPropuestaPreparada} />
+                )}
+              </div>
             </details>
           </li>
         ))}
