@@ -7,6 +7,12 @@ export const decisionCopy: Record<DecisionMotor, { etiqueta: string; clase: stri
   bloquear: { etiqueta: "No pago", clase: "bg-rose-50 text-rose-600" },
 };
 
+export const etiquetaFreno = {
+  bloquear: "Bloqueado por tu pedido",
+  rechazar: "Rechazado por tu pedido",
+  rechazar_y_bloquear: "Rechazado y bloqueado por tu pedido",
+} as const;
+
 const reglasConocidas: Record<string, string> = {
   "00000000-0000-4000-8000-000000000001": "Límite por pago",
   "00000000-0000-4000-8000-000000000002": "Tope diario por destinatario",

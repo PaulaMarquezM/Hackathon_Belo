@@ -70,6 +70,27 @@ afterEach(() => {
 });
 
 describe("regresiones de UI de Slice 4", () => {
+  it("muestra el mensaje escrito una sola vez y lo incluye en ambos filtros si pidió ambas cosas", async () => {
+    const instruccion = "Rechazá y bloqueá el pago de USD 18 a Netflix";
+    const orden = {
+      id: "f3e4778a-02d7-46b2-9cdc-4a46e07bba82", creadoEn: "2026-11-29T18:00:00Z", instruccion,
+      resultado: {
+        entendi: { accion: "pago", destino: "Netflix", monto: 18, moneda: "USD", texto: instruccion },
+        origen: "sin_ia", pedidoDeFreno: "rechazar_y_bloquear", decision: "bloquear", explicacion: "Por tu pedido.",
+      },
+    };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(respuestaJson({ recibos: [], ordenes: [orden] })));
+    render(<HistorialRecibos />);
+    const mensaje = "«" + instruccion + "»";
+    await screen.findByText(mensaje);
+    for (const nombre of ["Bloqueados", "Rechazados", "Todos"]) {
+      fireEvent.click(screen.getByRole("tab", { name: nombre }));
+      expect(screen.getAllByText(mensaje)).toHaveLength(1);
+    }
+    fireEvent.click(screen.getByRole("tab", { name: "Ejecutados" }));
+    expect(screen.queryByText(mensaje)).toBeNull();
+  });
+
   it("traduce UUIDs de reglas persistidas en el historial", async () => {
     const recibo: Recibo = {
       id: "recibo-prueba",

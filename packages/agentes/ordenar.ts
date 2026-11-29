@@ -37,7 +37,7 @@ export function montosEscritos(texto: string): number[] {
 const capitalizar = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
 
 /** Intérprete sin IA: cubre "pagale USD 40 a Netflix", "transferí 900 a mi primo", "pasá 50 a USDC". */
-export function interpretarSinIA(texto: string): Orden {
+export function interpretarSinIA(texto: string, accionImplicita: "pago" | "ninguna" = "ninguna"): Orden {
   const t = texto.toLowerCase();
   const moneda = /\bpesos?\b|\bars\b/.test(t) ? "ARS" : "USD";
   const monto = montosEscritos(texto)[0] ?? 0;
@@ -47,7 +47,7 @@ export function interpretarSinIA(texto: string): Orden {
       ? "transferencia"
       : /pag|abon|cobr/.test(t)
         ? "pago"
-        : "ninguna";
+        : accionImplicita;
   if (accion === "conversion") return { accion, destino: "USDC", monto, moneda: "USD" };
   // El destino es lo que sigue a "a", "al" o "para", hasta una coma, un punto o un monto.
   const destino = texto
@@ -55,6 +55,20 @@ export function interpretarSinIA(texto: string): Orden {
     ?.trim()
     .slice(0, 60);
   return { accion: destino && monto > 0 ? accion : "ninguna", destino: destino ? capitalizar(destino) : "", monto, moneda };
+}
+
+/** Los pedidos explícitos de frenar una operación se resuelven antes de consultar a la IA. */
+export function pedidoDeFreno(texto: string) {
+  const normalizado = texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const pedido = normalizado.replace(/^[¿¡]?(?:por favor[, ]+)?(?:(?:quiero|necesito|te pido) que (?:me )?|(?:quiero|necesito|podes|puedes|podrias) )?/, "");
+  const verbo = /^(bloque(?:a|ar|e|es)|rechaz(?:a|ar|e|es)|rechac(?:e|es))\b/;
+  const primero = verbo.exec(pedido);
+  if (!primero) return;
+  const conjuncion = /^\s+y\s+(.+)/.exec(pedido.slice(primero[0].length));
+  const segundo = conjuncion && verbo.exec(conjuncion[1]);
+  const bloquea = primero[0].startsWith("bloq");
+  if (segundo && bloquea !== segundo[0].startsWith("bloq")) return "rechazar_y_bloquear" as const;
+  return bloquea ? "bloquear" as const : "rechazar" as const;
 }
 
 const SISTEMA = [

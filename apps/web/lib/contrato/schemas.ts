@@ -310,6 +310,7 @@ export const ordenarResponseSchema = z.object({
     texto: textoCortoSchema,
   }).strict().nullable(),
   origen: z.enum(["ia", "sin_ia"]),
+  pedidoDeFreno: z.enum(["bloquear", "rechazar", "rechazar_y_bloquear"]).optional(),
   decision: decisionMotorSchema.optional(),
   explicacion: textoLargoSchema.optional(),
   reglas: z.array(textoCortoSchema).max(20).optional(),
@@ -333,4 +334,14 @@ export const aprobacionConfirmarRequestSchema = z.object({ accion: z.enum(["conf
 export const aprobacionConfirmarResponseSchema = z.object({ cotizacion: cotizacionOperacionSchema }).strict();
 export const aprobacionEjecutarRequestSchema = z.object({ aprobadoPor: textoCortoSchema }).strict();
 export const aprobacionEjecutarResponseSchema = z.object({ movimiento: movimientoSchema, recibo: reciboSchema }).strict();
-export const recibosResponseSchema = z.object({ recibos: z.array(reciboSchema) }).strict();
+export const reciboOrdenSchema = z.object({
+  id: z.string().uuid(),
+  creadoEn: fechaIsoSchema,
+  instruccion: ordenarRequestSchema.shape.instruccion,
+  resultado: ordenarResponseSchema,
+}).strict();
+export type ReciboOrden = z.infer<typeof reciboOrdenSchema>;
+export const recibosResponseSchema = z.object({
+  recibos: z.array(reciboSchema),
+  ordenes: z.array(reciboOrdenSchema).default([]),
+}).strict();
